@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Imperium Arcanum Liberum Utopicum Novi Saeculi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;700&family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <style>
+    :root {
+      --bg-obsidian: #100E0C;
+      --bg-panel: #181411;
+      --bg-card: #211B16;
+      --gold: #C5A059;
+      --gold-bright: #E5C17B;
+      --gold-dim: rgba(197, 160, 89, 0.25);
+      --parchment: #EAE0D5;
+      --muted: #9E8F7E;
+      --crimson: #8B2635;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-obsidian);
+      background-image: radial-gradient(circle at top center, rgba(197, 160, 89, 0.08), transparent 60%);
+      color: var(--parchment);
+      font-family: 'Noto Serif TC', Georgia, serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      text-align: center;
+      padding: 22px 20px 16px;
+      border-bottom: 1px solid var(--gold-dim);
+      background: linear-gradient(180deg, #1A1511 0%, #100E0C 100%);
+      position: relative;
+    }
+    .art-title {
+      font-family: 'Cinzel Decorative', 'Cinzel', serif;
+      font-size: clamp(1.3rem, 2.7vw, 2.25rem);
+      font-weight: 900;
+      letter-spacing: 2px;
+      background: linear-gradient(180deg, #F3D999 0%, #C5A059 55%, #8A692C 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 2px 18px rgba(197, 160, 89, 0.22);
+      line-height: 1.25;
+    }
+    .motto {
+      font-family: 'Cinzel', serif;
+      font-style: italic;
+      font-size: 0.9rem;
+      color: var(--gold);
+      letter-spacing: 3px;
+      margin-top: 6px;
+      opacity: 0.9;
+    }
+    .header-actions {
+      position: absolute;
+      right: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .app-shell {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      flex: 1;
+      min-height: calc(100vh - 108px);
+    }
+    aside {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--gold-dim);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px;
+      gap: 14px;
+    }
+    .user-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--gold-dim);
+      border-radius: 8px;
+    }
+    .avatar-img {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid var(--gold);
+      background: #2A221B;
+      flex-shrink: 0;
+    }
+    .user-meta { flex: 1; min-width: 0; }
+    .user-name { font-weight: 700; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-badge { font-size: 0.72rem; color: var(--gold); }
+    .cat-title {
+      font-size: 0.75rem;
+      letter-spacing: 2px;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin: 10px 6px 6px;
+      border-bottom: 1px solid rgba(197, 160, 89, 0.15);
+      padding-bottom: 4px;
+    }
+    .channel-item {
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--muted);
+      transition: all 0.2s;
+      font-size: 0.92rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .channel-item:hover { background: rgba(197, 160, 89, 0.1); color: var(--parchment); }
+    .channel-item.active {
+      background: rgba(197, 160, 89, 0.18);
+      color: var(--gold-bright);
+      border-left: 3px solid var(--gold);
+      font-weight: 600;
+    }
+    main {
+      display: flex;
+      flex-direction: column;
+      padding: 18px 24px;
+      gap: 14px;
+      max-height: calc(100vh - 108px);
+      overflow: hidden;
+    }
+    .announcement-card {
+      background: linear-gradient(135deg, rgba(33, 27, 22, 0.95), rgba(24, 20, 17, 0.95));
+      border: 1px solid var(--gold);
+      border-radius: 8px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+    .announcement-title { color: var(--gold-bright); font-weight: 700; font-size: 0.98rem; margin-bottom: 4px; }
+    .announcement-body { font-size: 0.88rem; color: var(--parchment); line-height: 1.5; white-space: pre-wrap; }
+    .crypto-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      background: var(--bg-panel);
+      border: 1px solid var(--gold-dim);
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+    input, textarea, select {
+      background: #120F0D;
+      border: 1px solid var(--gold-dim);
+      color: var(--parchment);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--gold); }
+    button {
+      background: linear-gradient(180deg, #C5A059 0%, #9A7735 100%);
+      color: #120F0D;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    button:hover { opacity: 0.9; }
+    button.secondary {
+      background: transparent;
+      color: var(--gold);
+      border: 1px solid var(--gold-dim);
+    }
+    .chat-box {
+      flex: 1;
+      background: var(--bg-panel);
+      border: 1px solid var(--gold-dim);
+      border-radius: 8px;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg-item {
+      display: flex;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid rgba(197, 160, 89, 0.15);
+      border-radius: 8px;
+      padding: 10px 12px;
+      animation: fadeIn 0.25s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .msg-content { flex: 1; min-width: 0; }
+    .msg-header { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--gold); margin-bottom: 4px; }
+    .msg-text { font-size: 0.94rem; line-height: 1.5; word-break: break-word; }
+    .msg-img { max-width: 320px; max-height: 260px; border-radius: 6px; border: 1px solid var(--gold-dim); margin-top: 6px; display: block; }
+    .input-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .input-row input[type="text"] { flex: 1; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 6, 5, 0.88);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      width: 100%;
+      max-width: 420px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.7);
+    }
+    .modal-title { font-family: 'Cinzel', serif; color: var(--gold-bright); font-size: 1.25rem; text-align: center; }
+    .hidden { display: none !important; }
+    @media (max-width: 768px) {
+      .app-shell { grid-template-columns: 1fr; }
+      aside { border-right: none; border-bottom: 1px solid var(--gold-dim); }
+      .header-actions { position: static; transform: none; justify-content: center; margin-top: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="art-title">Imperium Arcanum Liberum Utopicum Novi Saeculi</div>
+    <div class="motto">Quis custodiet ipsos custodes?</div>
+    <div class="header-actions">
+      <button id="btn-logout" class="secondary hidden" onclick="logout()">登出</button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <aside>
+      <div class="user-box">
+        <img id="my-avatar" class="avatar-img" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23211B16'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23C5A059' font-size='18'>♛</text></svg>" alt="頭像" />
+        <div class="user-meta">
+          <div id="my-username" class="user-name">未登入</div>
+          <div id="my-role" class="user-badge">獨立帳戶（零第三方追蹤）</div>
+        </div>
+        <label style="cursor:pointer; font-size:0.75rem; color:var(--gold); border:1px solid var(--gold-dim); padding:4px 6px; border-radius:4px;">
+          換頭像
+          <input type="file" id="avatar-upload" accept="image/*" class="hidden" onchange="uploadAvatar(this)" />
+        </label>
+      </div>
+
+      <div id="channel-list" style="flex:1; overflow-y:auto;"></div>
+
+      <button id="btn-add-channel" class="secondary hidden" onclick="openChannelModal()">＋ 新增頻道（作者限定）</button>
+    </aside>
+
+    <main>
+      <div class="announcement-card">
+        <div>
+          <div id="ann-title" class="announcement-title">📜 載入公告中...</div>
+          <div id="ann-content" class="announcement-body"></div>
+        </div>
+        <button id="btn-edit-ann" class="secondary hidden" onclick="openAnnModal()">編輯公告</button>
+      </div>
+
+      <div class="crypto-bar">
+        <span style="color:var(--gold); font-size:0.85rem;">🔑 256-bit 密鑰：</span>
+        <input id="key-input" type="text" placeholder="貼上或生成 256-bit 密鑰" style="flex:1; min-width:180px;" />
+        <button onclick="generateKey()">生成密鑰</button>
+        <span style="color:var(--gold); font-size:0.85rem;">🔥 自訂焚毀(秒)：</span>
+        <input id="ttl-input" type="number" min="5" max="86400" value="30" style="width:76px;" />
+      </div>
+
+      <div id="chat-box" class="chat-box">
+        <div style="text-align:center; color:var(--muted); font-size:0.88rem; margin:auto;">
+          請選擇左側頻道並設定密鑰，即可開始端對端加密通訊（圖片會自動抹除 EXIF 定位資訊）。
+        </div>
+      </div>
+
+      <div class="input-row">
+        <label style="cursor:pointer; padding:8px 12px; border:1px solid var(--gold-dim); border-radius:6px; color:var(--gold); font-size:0.85rem;">
+          🖼️ 加密圖片
+          <input type="file" id="img-input" accept="image/*" class="hidden" onchange="sendEncryptedImage(this)" />
+        </label>
+        <input id="msg-input" type="text" placeholder="輸入機密訊息，按 Enter 發送..." onkeydown="if(event.key==='Enter') sendEncryptedText()" />
+        <button onclick="sendEncryptedText()">加密發送</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Auth Modal -->
+  <div id="auth-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-title" id="auth-title">帝國獨立通行證</div>
+      <div style="font-size:0.8rem; color:var(--muted); text-align:center;">
+        本平台不接受 Google / Meta / X 等任何第三方登入，保障絕對獨立。
+      </div>
+      <input id="auth-user" type="text" placeholder="使用者名稱 (2-24 字元)" />
+      <input id="auth-pass" type="password" placeholder="密碼 (至少 6 字元)" />
+      <div id="auth-error" style="color:#E57373; font-size:0.82rem; text-align:center;"></div>
+      <button onclick="submitAuth()">進入帝國</button>
+      <button class="secondary" onclick="toggleAuthMode()" id="auth-toggle-btn">還沒有帳戶？點此註冊</button>
+    </div>
+  </div>
+
+  <!-- Edit Announcement Modal -->
+  <div id="ann-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-title">編輯作者公告欄</div>
+      <input id="edit-ann-title" type="text" placeholder="公告標題" />
+      <textarea id="edit-ann-content" rows="5" placeholder="公告內容"></textarea>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button class="secondary" onclick="closeAnnModal()">取消</button>
+        <button onclick="saveAnnouncement()">發布公告</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Channel Modal -->
+  <div id="channel-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-title">新增帝國頻道</div>
+      <input id="new-ch-cat" type="text" placeholder="分類名稱（例如：帝國議會）" />
+      <input id="new-ch-name" type="text" placeholder="頻道名稱（例如：加密圖書館）" />
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button class="secondary" onclick="closeChannelModal()">取消</button>
+        <button onclick="saveChannel()">建立頻道</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const socket = io();
+    let currentUser = null;
+    let currentRoom = null;
+    let isRegisterMode = false;
+
+    const DEFAULT_AVATAR = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23211B16'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23C5A059' font-size='18'>♛</text></svg>";
+
+    async function checkMe() {
+      const res = await fetch('/api/me');
+      const data = await res.json();
+      if (data.authenticated) {
+        setUser(data.user);
+        document.getElementById('auth-modal').classList.add('hidden');
+      } else {
+        document.getElementById('auth-modal').classList.remove('hidden');
+      }
+    }
+
+    function setUser(user) {
+      currentUser = user;
+      document.getElementById('my-username').textContent = user.username;
+      document.getElementById('my-role').textContent = user.is_admin ? '♛ 帝國作者（管理員）' : '獨立公民';
+      document.getElementById('my-avatar').src = user.avatar || DEFAULT_AVATAR;
+      document.getElementById('btn-logout').classList.remove('hidden');
+      if (user.is_admin) {
+        document.getElementById('btn-edit-ann').classList.remove('hidden');
+        document.getElementById('btn-add-channel').classList.remove('hidden');
+      } else {
+        document.getElementById('btn-edit-ann').classList.add('hidden');
+        document.getElementById('btn-add-channel').classList.add('hidden');
+      }
+    }
+
+    function toggleAuthMode() {
+      isRegisterMode = !isRegisterMode;
+      document.getElementById('auth-title').textContent = isRegisterMode ? '註冊帝國獨立帳戶' : '帝國獨立通行證';
+      document.getElementById('auth-toggle-btn').textContent = isRegisterMode ? '已有帳戶？返回登入' : '還沒有帳戶？點此註冊';
+      document.getElementById('auth-error').textContent = '';
+    }
+
+    async function submitAuth() {
+      const username = document.getElementById('auth-user').value.trim();
+      const password = document.getElementById('auth-pass').value;
+      const endpoint = isRegisterMode ? '/api/register' : '/api/login';
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById('auth-error').textContent = data.error || '操作失敗';
+        return;
+      }
+      setUser(data.user);
+      document.getElementById('auth-modal').classList.add('hidden');
+    }
+
+    async function logout() {
+      await fetch('/api/logout', { method: 'POST' });
+      location.reload();
+    }
+
+    function processImageClean(file, maxDim = 800, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              const ratio = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadAvatar(input) {
+      if (!input.files[0]) return;
+      const cleanDataUrl = await processImageClean(input.files[0], 160, 0.8);
+      const res = await fetch('/api/avatar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ avatar: cleanDataUrl })
+      });
+      if (res.ok) {
+        currentUser.avatar = cleanDataUrl;
+        document.getElementById('my-avatar').src = cleanDataUrl;
+      }
+    }
+
+    async function loadChannels() {
+      const res = await fetch('/api/channels');
+      const channels = await res.json();
+      const grouped = {};
+      channels.forEach(ch => {
+        if (!grouped[ch.category]) grouped[ch.category] = [];
+        grouped[ch.category].push(ch);
+      });
+      const container = document.getElementById('channel-list');
+      container.innerHTML = '';
+      Object.keys(grouped).forEach(cat => {
+        const title = document.createElement('div');
+        title.className = 'cat-title';
+        title.textContent = cat;
+        container.appendChild(title);
+        grouped[cat].forEach(ch => {
+          const item = document.createElement('div');
+          item.className = 'channel-item' + (currentRoom === ch.name ? ' active' : '');
+          item.textContent = '# ' + ch.name;
+          item.onclick = () => selectChannel(ch.name);
+          container.appendChild(item);
+        });
+      });
+      if (!currentRoom && channels.length > 0) {
+        selectChannel(channels[0].name);
+      }
+    }
+
+    function selectChannel(name) {
+      if (currentRoom) socket.emit('leave_channel', { room: currentRoom });
+      currentRoom = name;
+      socket.emit('join_channel', { room: currentRoom });
+      document.getElementById('chat-box').innerHTML = `<div style="text-align:center; color:var(--gold); font-size:0.85rem;">已進入頻道 #${name}（零日誌端對端加密中）</div>`;
+      loadChannels();
+    }
+
+    async function loadAnnouncement() {
+      const res = await fetch('/api/announcement');
+      const data = await res.json();
+      document.getElementById('ann-title').textContent = '📜 ' + data.title;
+      document.getElementById('ann-content').textContent = data.content;
+    }
+
+    function openAnnModal() {
+      document.getElementById('edit-ann-title').value = document.getElementById('ann-title').textContent.replace(/^📜\s*/, '');
+      document.getElementById('edit-ann-content').value = document.getElementById('ann-content').textContent;
+      document.getElementById('ann-modal').classList.remove('hidden');
+    }
+    function closeAnnModal() { document.getElementById('ann-modal').classList.add('hidden'); }
+    async function saveAnnouncement() {
+      const title = document.getElementById('edit-ann-title').value.trim();
+      const content = document.getElementById('edit-ann-content').value.trim();
+      const res = await fetch('/api/announcement', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, content })
+      });
+      if (res.ok) closeAnnModal();
+    }
+
+    function openChannelModal() { document.getElementById('channel-modal').classList.remove('hidden'); }
+    function closeChannelModal() { document.getElementById('channel-modal').classList.add('hidden'); }
+    async function saveChannel() {
+      const category = document.getElementById('new-ch-cat').value.trim() || '自訂頻道';
+      const name = document.getElementById('new-ch-name').value.trim();
+      const res = await fetch('/api/channels', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category, name })
+      });
+      if (res.ok) {
+        closeChannelModal();
+        loadChannels();
+      }
+    }
+
+    socket.on('announcement_updated', (data) => {
+      document.getElementById('ann-title').textContent = '📜 ' + data.title;
+      document.getElementById('ann-content').textContent = data.content;
+    });
+
+    function bufToB64(buf) {
+      const bytes = new Uint8Array(buf);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+    function b64ToBuf(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    async function generateKey() {
+      const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+      const raw = await crypto.subtle.exportKey('raw', key);
+      document.getElementById('key-input').value = bufToB64(raw);
+    }
+
+    async function importKey() {
+      const b64 = document.getElementById('key-input').value.trim();
+      if (!b64) throw new Error('請先輸入或生成 256-bit 密鑰');
+      return crypto.subtle.importKey('raw', b64ToBuf(b64), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+    }
+
+    async function encryptPayload(plaintext) {
+      const key = await importKey();
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const encoded = new TextEncoder().encode(plaintext);
+      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
+      return { ciphertext: bufToB64(cipher), iv: bufToB64(iv) };
+    }
+
+    async function decryptPayload(ciphertextB64, ivB64) {
+      const key = await importKey();
+      const plainBuf = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: b64ToBuf(ivB64) },
+        key,
+        b64ToBuf(ciphertextB64)
+      );
+      return new TextDecoder().decode(plainBuf);
+    }
+
+    async function sendEncryptedText() {
+      const input = document.getElementById('msg-input');
+      const text = input.value.trim();
+      if (!text || !currentRoom || !currentUser) return;
+      try {
+        const { ciphertext, iv } = await encryptPayload(text);
+        const ttl = Math.max(5, parseInt(document.getElementById('ttl-input').value) || 30);
+        socket.emit('encrypted_message', {
+          room: currentRoom,
+          sender: currentUser.username,
+          avatar: currentUser.avatar || '',
+          ciphertext, iv,
+          msg_type: 'text',
+          ttl
+        });
+        input.value = '';
+      } catch (e) {
+        alert(e.message || '加密失敗，請確認密鑰格式正確');
+      }
+    }
+
+    async function sendEncryptedImage(fileInput) {
+      if (!fileInput.files[0] || !currentRoom || !currentUser) return;
+      try {
+        const cleanDataUrl = await processImageClean(fileInput.files[0], 900, 0.78);
+        const { ciphertext, iv } = await encryptPayload(cleanDataUrl);
+        const ttl = Math.max(5, parseInt(document.getElementById('ttl-input').value) || 30);
+        socket.emit('encrypted_message', {
+          room: currentRoom,
+          sender: currentUser.username,
+          avatar: currentUser.avatar || '',
+          ciphertext, iv,
+          msg_type: 'image',
+          ttl
+        });
+        fileInput.value = '';
+      } catch (e) {
+        alert(e.message || '圖片加密失敗，請確認已設定密鑰');
+      }
+    }
+
+    socket.on('encrypted_message', async (data) => {
+      const box = document.getElementById('chat-box');
+      const item = document.createElement('div');
+      item.className = 'msg-item';
+
+      let decrypted = '';
+      let failed = false;
+      try {
+        decrypted = await decryptPayload(data.ciphertext, data.iv);
+      } catch {
+        failed = true;
+      }
+
+      const avatarSrc = data.avatar || DEFAULT_AVATAR;
+      const ttl = parseInt(data.ttl) || 30;
+
+      const bodyHtml = failed
+        ? `<div class="msg-text" style="color:var(--muted); font-style:italic;">🔒 [密鑰不符，無法解密此訊息]</div>`
+        : (data.msg_type === 'image'
+            ? `<img class="msg-img" src="${decrypted}" alt="加密圖片" />`
+            : `<div class="msg-text"></div>`);
+
+      item.innerHTML = `
+        <img class="avatar-img" src="${avatarSrc}" alt="頭像" />
+        <div class="msg-content">
+          <div class="msg-header">
+            <span>${data.sender}</span>
+            <span class="countdown">🔥 ${ttl}s</span>
+          </div>
+          ${bodyHtml}
+        </div>
+      `;
+      if (!failed && data.msg_type === 'text') {
+        item.querySelector('.msg-text').textContent = decrypted;
+      }
+      box.appendChild(item);
+      box.scrollTop = box.scrollHeight;
+
+      let left = ttl;
+      const timer = setInterval(() => {
+        left--;
+        const cd = item.querySelector('.countdown');
+        if (cd) cd.textContent = `🔥 ${left}s`;
+        if (left <= 0) {
+          clearInterval(timer);
+          item.remove();
+        }
+      }, 1000);
+    });
+
+    checkMe();
+    loadChannels();
+    loadAnnouncement();
+  </script>
+</body>
+</html>

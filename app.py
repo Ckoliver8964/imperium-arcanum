@@ -95,7 +95,7 @@ def init_db():
 
     c.execute('''
         INSERT OR IGNORE INTO announcements (id, title, content)
-        VALUES (1, '帝國創世公告 (Phase 2)', '歡迎來到 Imperium Arcanum Liberum Utopicum Novi Saeculi。Phase 2 已全面升級：新增帝國廣場動態牆、好友系統、ECDH 自動密鑰交換私訊，以及站內端對端加密信箱！')
+        VALUES (1, '帝國創世公告 (Phase 3)', 'Phase 3 已上線：全面優化直立式簡潔對話視窗，並正式啟用 WebRTC 點對點加密語音與視訊通話（DTLS-SRTP 保護，不經過伺服器留存）！')
     ''')
     conn.commit()
     conn.close()
@@ -467,7 +467,13 @@ def send_mail():
     conn.close()
     return jsonify({'ok': True})
 
-# --- Socket.IO Blind Relay ---
+# --- Socket.IO Blind Relay & WebRTC Signaling ---
+@socketio.on('register_user_socket')
+def on_register_user(data):
+    username = (data.get('username') or '').strip()
+    if username:
+        join_room(f'user_{username}')
+
 @socketio.on('join_channel')
 def on_join(data):
     room = str(data.get('room', ''))
@@ -495,6 +501,43 @@ def on_encrypted_message(data):
         'ttl': data.get('ttl', 30),
         'is_dm': bool(data.get('is_dm', False))
     }, room=room)
+
+# WebRTC Signaling (P2P Voice / Video)
+@socketio.on('webrtc_offer')
+def on_webrtc_offer(data):
+    target = data.get('target')
+    if target:
+        emit('webrtc_offer', {
+            'caller': data.get('caller'),
+            'call_type': data.get('call_type', 'video'),
+            'offer': data.get('offer')
+        }, room=f'user_{target}')
+
+@socketio.on('webrtc_answer')
+def on_webrtc_answer(data):
+    target = data.get('target')
+    if target:
+        emit('webrtc_answer', {
+            'callee': data.get('callee'),
+            'answer': data.get('answer')
+        }, room=f'user_{target}')
+
+@socketio.on('webrtc_ice')
+def on_webrtc_ice(data):
+    target = data.get('target')
+    if target:
+        emit('webrtc_ice', {
+            'sender': data.get('sender'),
+            'candidate': data.get('candidate')
+        }, room=f'user_{target}')
+
+@socketio.on('webrtc_hangup')
+def on_webrtc_hangup(data):
+    target = data.get('target')
+    if target:
+        emit('webrtc_hangup', {
+            'sender': data.get('sender')
+        }, room=f'user_{target}')
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))

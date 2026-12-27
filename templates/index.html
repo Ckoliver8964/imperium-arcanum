@@ -145,6 +145,13 @@
       border-left: 3px solid var(--gold);
       font-weight: 600;
     }
+    .sidebar-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(197, 160, 89, 0.14);
+    }
     main {
       display: flex;
       flex-direction: column;
@@ -153,7 +160,6 @@
       gap: 12px;
       overflow-y: auto;
     }
-    /* Clean, punchy vertical-rectangle workspace */
     .workspace-column {
       width: 100%;
       max-width: 680px;
@@ -224,7 +230,13 @@
     }
     button.danger { background: var(--crimson); color: var(--parchment); }
     button.success { background: var(--emerald); color: var(--parchment); }
-    /* Plus icon button for uploading images */
+    .ttl-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.8rem;
+      color: var(--gold);
+    }
     .plus-btn {
       width: 38px;
       height: 38px;
@@ -243,7 +255,6 @@
       line-height: 1;
     }
     .plus-btn:hover { background: rgba(197, 160, 89, 0.2); }
-    /* Tall vertical-rectangle chat & feed boxes */
     .chat-box, .feed-box, .mail-box {
       height: 62vh;
       min-height: 460px;
@@ -283,7 +294,6 @@
       flex-direction: column;
       gap: 8px;
     }
-    /* Modals & WebRTC Call Overlay */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -306,10 +316,25 @@
       gap: 12px;
       box-shadow: 0 12px 40px rgba(0,0,0,0.75);
     }
-    .call-card {
-      max-width: 680px;
-      align-items: center;
+    .roster-card { max-width: 560px; }
+    .roster-list {
+      max-height: 360px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
+    .roster-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--bg-card);
+      border: 1px solid rgba(197, 160, 89, 0.18);
+      border-radius: 8px;
+    }
+    .call-card { max-width: 680px; align-items: center; }
     .video-stage {
       width: 100%;
       aspect-ratio: 16 / 10;
@@ -336,6 +361,13 @@
     }
     .call-controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
     .modal-title { font-family: 'Cinzel', serif; color: var(--gold-bright); font-size: 1.2rem; text-align: center; }
+    .otp-input {
+      text-align: center;
+      font-size: 1.5rem;
+      letter-spacing: 8px;
+      font-weight: 700;
+      color: var(--gold-bright);
+    }
     .hidden { display: none !important; }
     @media (max-width: 768px) {
       .app-shell { grid-template-columns: 1fr; }
@@ -378,7 +410,6 @@
       <!-- Sidebar for Channels -->
       <div id="sidebar-channels" style="flex:1; display:flex; flex-direction:column; gap:10px; overflow-y:auto;">
         <div id="channel-list" style="flex:1; overflow-y:auto;"></div>
-        <button id="btn-add-channel" class="secondary hidden" onclick="openChannelModal()">＋ 新增頻道</button>
       </div>
 
       <!-- Sidebar for Friends -->
@@ -390,6 +421,13 @@
         <div id="pending-requests"></div>
         <div class="cat-title">密友清單（ECDH + P2P通話）</div>
         <div id="friend-list" style="flex:1; overflow-y:auto;"></div>
+      </div>
+
+      <!-- Admin & Verification Controls -->
+      <div class="sidebar-footer">
+        <button id="btn-roster" class="secondary hidden" onclick="openRosterModal()">♛ 成員名單（作者限定）</button>
+        <button id="btn-add-channel" class="secondary hidden" onclick="openChannelModal()">＋ 新增頻道（作者限定）</button>
+        <button id="btn-claim-admin" class="secondary hidden" style="font-size:0.78rem; opacity:0.85;" onclick="openClaimAdminModal()">🔐 作者 Gmail 2FA 認證</button>
       </div>
     </aside>
 
@@ -406,14 +444,17 @@
         <!-- VIEW 1: Channels -->
         <div id="view-channels" class="view-section">
           <div class="toolbar-bar">
-            <input id="key-input" type="text" placeholder="🔑 256-bit 頻道密鑰" style="flex:1; min-width:150px;" />
+            <input id="key-input" type="text" placeholder="🔑 256-bit 頻道密鑰" style="flex:1; min-width:140px;" />
             <button onclick="generateKey()">生成密鑰</button>
-            <span style="color:var(--gold); font-size:0.82rem;">🔥 焚毀(秒)</span>
-            <input id="ttl-input" type="number" min="5" max="86400" value="30" style="width:68px;" />
+            <span class="ttl-chip" title="輸入 0 代表永不自毀">
+              <span id="ttl-icon">∞</span>
+              <input id="ttl-input" type="number" min="0" max="86400" value="0" style="width:66px; padding:6px 8px;" oninput="syncTtlLabel('ttl-input','ttl-icon')" />
+              <button class="secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="toggleNoBurn('ttl-input','ttl-icon')" title="切換永不自毀 / 30秒焚毀">不自毀</button>
+            </span>
           </div>
           <div id="chat-box" class="chat-box">
             <div style="text-align:center; color:var(--muted); font-size:0.86rem; margin:auto;">
-              選擇左側頻道並設定密鑰，即可開始端對端加密對話。
+              選擇左側頻道並設定密鑰，即可開始端對端加密對話（秒數設為 0 即永不自毀）。
             </div>
           </div>
           <div class="input-row">
@@ -450,12 +491,15 @@
             <span id="dm-status" style="color:var(--gold-bright); font-size:0.85rem; flex:1;">🔐 請從左側選擇密友</span>
             <button id="btn-voice-call" class="secondary hidden" style="padding:6px 10px;" onclick="startCall('audio')">📞 語音</button>
             <button id="btn-video-call" class="hidden" style="padding:6px 10px;" onclick="startCall('video')">📹 視訊</button>
-            <span style="color:var(--gold); font-size:0.82rem;">🔥</span>
-            <input id="dm-ttl-input" type="number" min="5" max="86400" value="60" style="width:64px;" title="自訂焚毀秒數" />
+            <span class="ttl-chip" title="輸入 0 代表永不自毀">
+              <span id="dm-ttl-icon">∞</span>
+              <input id="dm-ttl-input" type="number" min="0" max="86400" value="0" style="width:62px; padding:6px 8px;" oninput="syncTtlLabel('dm-ttl-input','dm-ttl-icon')" />
+              <button class="secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="toggleNoBurn('dm-ttl-input','dm-ttl-icon')" title="切換永不自毀 / 30秒焚毀">不自毀</button>
+            </span>
           </div>
           <div id="dm-chat-box" class="chat-box">
             <div style="text-align:center; color:var(--muted); font-size:0.86rem; margin:auto;">
-              選擇左側密友後，將自動完成 ECDH 加密連線，並可隨時發起點對點語音或視訊通話。
+              選擇左側密友後，將自動完成 ECDH 加密連線，並可隨時發起點對點語音或視訊通話（秒數 0 即永不自毀）。
             </div>
           </div>
           <div class="input-row">
@@ -514,18 +558,67 @@
     </div>
   </div>
 
-  <!-- Auth Modal -->
+  <!-- Auth Modal (Supports Admin Login 2FA) -->
   <div id="auth-modal" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-title" id="auth-title">帝國獨立通行證</div>
-      <div style="font-size:0.8rem; color:var(--muted); text-align:center;">
-        本平台不接受 Google / Meta / X 等任何第三方登入。登入時將自動於本地產生 ECDH 專屬金鑰對。
+
+      <!-- Step 1: Username / Password -->
+      <div id="auth-step-credentials" style="display:flex; flex-direction:column; gap:12px;">
+        <div style="font-size:0.8rem; color:var(--muted); text-align:center;">
+          本平台不接受 Google / Meta / X 等第三方登入。登入時自動於本地產生 ECDH 專屬金鑰對。
+        </div>
+        <input id="auth-user" type="text" placeholder="使用者名稱 (2-24 字元)" />
+        <input id="auth-pass" type="password" placeholder="密碼 (至少 6 字元)" onkeydown="if(event.key==='Enter') submitAuth()" />
+        <div id="auth-error" style="color:#E57373; font-size:0.82rem; text-align:center;"></div>
+        <button onclick="submitAuth()">進入帝國</button>
+        <button class="secondary" onclick="toggleAuthMode()" id="auth-toggle-btn">還沒有帳戶？點此註冊</button>
       </div>
-      <input id="auth-user" type="text" placeholder="使用者名稱 (2-24 字元)" />
-      <input id="auth-pass" type="password" placeholder="密碼 (至少 6 字元)" />
-      <div id="auth-error" style="color:#E57373; font-size:0.82rem; text-align:center;"></div>
-      <button onclick="submitAuth()">進入帝國</button>
-      <button class="secondary" onclick="toggleAuthMode()" id="auth-toggle-btn">還沒有帳戶？點此註冊</button>
+
+      <!-- Step 2: Admin Gmail 2FA -->
+      <div id="auth-step-2fa" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+        <div id="auth-2fa-msg" style="font-size:0.84rem; color:var(--gold-bright); text-align:center;">
+          已將 6 位數驗證碼寄送至管理員 Gmail 信箱，請於 5 分鐘內輸入。
+        </div>
+        <input id="auth-2fa-code" class="otp-input" type="text" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter') submitLogin2FA()" />
+        <div id="auth-2fa-error" style="color:#E57373; font-size:0.82rem; text-align:center;"></div>
+        <button onclick="submitLogin2FA()">驗證並登入</button>
+        <div style="display:flex; gap:8px;">
+          <button class="secondary" style="flex:1;" onclick="resendLogin2FA()">重新寄送</button>
+          <button class="secondary" style="flex:1;" onclick="cancelLogin2FA()">返回</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Claim Gmail 2FA Modal -->
+  <div id="claim-admin-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-title">♛ 作者 Gmail 雙重認證</div>
+      <div style="font-size:0.82rem; color:var(--muted); text-align:center;">
+        免搶第一個註冊！輸入系統綁定的作者 Gmail 信箱並通過 6 位數驗證碼，即可鎖定本帳號為帝國作者（日後登入亦自動啟用 Gmail 2FA 保護）。
+      </div>
+      <input id="claim-email" type="email" placeholder="輸入作者 Gmail 信箱" />
+      <button id="btn-send-claim-otp" onclick="sendClaimOTP()">寄送 6 位數驗證碼</button>
+      <div id="claim-otp-section" class="hidden" style="display:flex; flex-direction:column; gap:10px; margin-top:4px;">
+        <input id="claim-code" class="otp-input" type="text" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter') verifyClaimOTP()" />
+        <button onclick="verifyClaimOTP()">完成認證並升級為作者</button>
+      </div>
+      <div id="claim-msg" style="font-size:0.82rem; text-align:center; color:var(--gold-bright);"></div>
+      <button class="secondary" onclick="closeClaimAdminModal()">關閉</button>
+    </div>
+  </div>
+
+  <!-- Admin Member Roster Modal -->
+  <div id="roster-modal" class="modal-backdrop hidden">
+    <div class="modal-card roster-card">
+      <div class="modal-title">♛ 帝國註冊成員名單</div>
+      <div id="roster-summary" style="font-size:0.82rem; color:var(--muted); text-align:center;">載入中...</div>
+      <div id="roster-list" class="roster-list"></div>
+      <div style="display:flex; justify-content:space-between; gap:10px;">
+        <button class="secondary" onclick="loadRoster()">🔄 重新整理</button>
+        <button onclick="closeRosterModal()">關閉</button>
+      </div>
     </div>
   </div>
 
@@ -597,6 +690,18 @@
 
     const DEFAULT_AVATAR = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23211B16'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23C5A059' font-size='18'>♛</text></svg>";
 
+    // --- TTL (0 = Never Burn) Helpers ---
+    function syncTtlLabel(inputId, iconId) {
+      const val = parseInt(document.getElementById(inputId).value);
+      document.getElementById(iconId).textContent = (!val || val <= 0) ? '∞' : '🔥';
+    }
+    function toggleNoBurn(inputId, iconId) {
+      const el = document.getElementById(inputId);
+      const val = parseInt(el.value);
+      el.value = (!val || val <= 0) ? 30 : 0;
+      syncTtlLabel(inputId, iconId);
+    }
+
     // --- Navigation ---
     function switchView(view) {
       ['channels', 'plaza', 'dm', 'mail'].forEach(v => {
@@ -649,7 +754,7 @@
       );
     }
 
-    // --- Auth ---
+    // --- Auth & Admin Login 2FA ---
     async function checkMe() {
       const res = await fetch('/api/me');
       const data = await res.json();
@@ -664,15 +769,19 @@
     async function setUser(user) {
       currentUser = user;
       document.getElementById('my-username').textContent = user.username;
-      document.getElementById('my-role').textContent = user.is_admin ? '♛ 帝國作者（管理員）' : '獨立公民';
+      document.getElementById('my-role').textContent = user.is_admin ? '♛ 帝國作者（管理員 · 2FA）' : '獨立公民';
       document.getElementById('my-avatar').src = user.avatar || DEFAULT_AVATAR;
       document.getElementById('btn-logout').classList.remove('hidden');
       if (user.is_admin) {
         document.getElementById('btn-edit-ann').classList.remove('hidden');
         document.getElementById('btn-add-channel').classList.remove('hidden');
+        document.getElementById('btn-roster').classList.remove('hidden');
+        document.getElementById('btn-claim-admin').classList.add('hidden');
       } else {
         document.getElementById('btn-edit-ann').classList.add('hidden');
         document.getElementById('btn-add-channel').classList.add('hidden');
+        document.getElementById('btn-roster').classList.add('hidden');
+        document.getElementById('btn-claim-admin').classList.remove('hidden');
       }
       socket.emit('register_user_socket', { username: user.username });
       const pubKeyStr = await ensureECDHKeys(user.username);
@@ -696,6 +805,7 @@
       const username = document.getElementById('auth-user').value.trim();
       const password = document.getElementById('auth-pass').value;
       const endpoint = isRegisterMode ? '/api/register' : '/api/login';
+      document.getElementById('auth-error').textContent = '';
       let payload = { username, password };
       if (isRegisterMode && username.length >= 2) {
         payload.public_key = await ensureECDHKeys(username);
@@ -710,13 +820,167 @@
         document.getElementById('auth-error').textContent = data.error || '操作失敗';
         return;
       }
+      if (data.requires_2fa) {
+        document.getElementById('auth-title').textContent = '🔐 管理員 Gmail 雙重驗證';
+        document.getElementById('auth-2fa-msg').textContent = data.message || '請輸入寄送至 Gmail 的 6 位數驗證碼';
+        document.getElementById('auth-2fa-error').textContent = '';
+        document.getElementById('auth-2fa-code').value = '';
+        document.getElementById('auth-step-credentials').classList.add('hidden');
+        document.getElementById('auth-step-2fa').classList.remove('hidden');
+        document.getElementById('auth-2fa-code').focus();
+        return;
+      }
       await setUser(data.user);
       document.getElementById('auth-modal').classList.add('hidden');
+    }
+
+    async function submitLogin2FA() {
+      const code = document.getElementById('auth-2fa-code').value.trim();
+      const res = await fetch('/api/login/verify-2fa', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById('auth-2fa-error').textContent = data.error || '驗證失敗';
+        return;
+      }
+      cancelLogin2FA();
+      await setUser(data.user);
+      document.getElementById('auth-modal').classList.add('hidden');
+    }
+
+    async function resendLogin2FA() {
+      const res = await fetch('/api/login/resend-2fa', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById('auth-2fa-error').textContent = data.error || '重新寄送失敗';
+      } else {
+        document.getElementById('auth-2fa-error').textContent = '';
+        document.getElementById('auth-2fa-msg').textContent = data.message;
+      }
+    }
+
+    function cancelLogin2FA() {
+      document.getElementById('auth-title').textContent = isRegisterMode ? '註冊帝國獨立帳戶' : '帝國獨立通行證';
+      document.getElementById('auth-step-2fa').classList.add('hidden');
+      document.getElementById('auth-step-credentials').classList.remove('hidden');
     }
 
     async function logout() {
       await fetch('/api/logout', { method: 'POST' });
       location.reload();
+    }
+
+    // --- Admin Claim via Gmail 2FA ---
+    function openClaimAdminModal() {
+      document.getElementById('claim-msg').textContent = '';
+      document.getElementById('claim-msg').style.color = 'var(--gold-bright)';
+      document.getElementById('claim-otp-section').classList.add('hidden');
+      document.getElementById('claim-code').value = '';
+      document.getElementById('claim-admin-modal').classList.remove('hidden');
+    }
+    function closeClaimAdminModal() {
+      document.getElementById('claim-admin-modal').classList.add('hidden');
+    }
+    async function sendClaimOTP() {
+      const email = document.getElementById('claim-email').value.trim();
+      const msgEl = document.getElementById('claim-msg');
+      msgEl.style.color = 'var(--gold-bright)';
+      msgEl.textContent = '寄送驗證碼中...';
+      const res = await fetch('/api/admin/claim/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msgEl.style.color = '#E57373';
+        msgEl.textContent = data.error || '寄送失敗';
+        return;
+      }
+      msgEl.style.color = 'var(--gold-bright)';
+      msgEl.textContent = data.message;
+      document.getElementById('claim-otp-section').classList.remove('hidden');
+      document.getElementById('claim-code').focus();
+    }
+    async function verifyClaimOTP() {
+      const code = document.getElementById('claim-code').value.trim();
+      const msgEl = document.getElementById('claim-msg');
+      const res = await fetch('/api/admin/claim/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msgEl.style.color = '#E57373';
+        msgEl.textContent = data.error || '驗證失敗';
+        return;
+      }
+      await setUser(data.user);
+      closeClaimAdminModal();
+      alert('♛ 雙重認證成功！你已取得帝國作者（管理員）權限。');
+    }
+
+    // --- Admin Member Roster ---
+    function openRosterModal() {
+      document.getElementById('roster-modal').classList.remove('hidden');
+      loadRoster();
+    }
+    function closeRosterModal() {
+      document.getElementById('roster-modal').classList.add('hidden');
+    }
+    async function loadRoster() {
+      const res = await fetch('/api/admin/users');
+      const listEl = document.getElementById('roster-list');
+      const sumEl = document.getElementById('roster-summary');
+      if (!res.ok) {
+        sumEl.textContent = '無法讀取成員名單';
+        return;
+      }
+      const users = await res.json();
+      sumEl.textContent = `目前共有 ${users.length} 位註冊成員`;
+      listEl.innerHTML = '';
+      users.forEach(u => {
+        const row = document.createElement('div');
+        row.className = 'roster-row';
+        const roleLabel = u.is_admin ? '♛ 帝國作者' : '獨立公民';
+        const keyBadge = u.has_key ? '🔑 已建公鑰' : '尚未建鑰';
+        const infoDiv = document.createElement('div');
+        infoDiv.style.minWidth = '0';
+        const titleDiv = document.createElement('div');
+        titleDiv.style.fontWeight = '700';
+        titleDiv.style.color = u.is_admin ? 'var(--gold-bright)' : 'var(--parchment)';
+        titleDiv.textContent = `#${u.id} ${u.username} `;
+        const roleSpan = document.createElement('span');
+        roleSpan.style.cssText = 'font-size:0.76rem; color:var(--gold); font-weight:400;';
+        roleSpan.textContent = `(${roleLabel})`;
+        titleDiv.appendChild(roleSpan);
+        const subDiv = document.createElement('div');
+        subDiv.style.cssText = 'font-size:0.75rem; color:var(--muted);';
+        subDiv.textContent = `註冊時間：${u.created_at} · ${keyBadge}`;
+        infoDiv.appendChild(titleDiv);
+        infoDiv.appendChild(subDiv);
+        row.appendChild(infoDiv);
+        if (!u.is_admin) {
+          const btn = document.createElement('button');
+          btn.className = 'danger';
+          btn.style.cssText = 'padding:5px 10px; font-size:0.76rem;';
+          btn.textContent = '移除';
+          btn.onclick = () => removeMember(u.id, u.username);
+          row.appendChild(btn);
+        }
+        listEl.appendChild(row);
+      });
+    }
+    async function removeMember(userId, username) {
+      if (!confirm(`確定要移除成員「${username}」嗎？此操作將同步清除該帳號的貼文、好友與信件。`)) return;
+      const res = await fetch(`/api/admin/users/${userId}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) alert(data.error || '移除失敗');
+      else loadRoster();
     }
 
     // --- EXIF-Stripping Image Helper ---
@@ -790,7 +1054,7 @@
       if (currentRoom) socket.emit('leave_channel', { room: currentRoom });
       currentRoom = name;
       socket.emit('join_channel', { room: currentRoom });
-      document.getElementById('chat-box').innerHTML = `<div style="text-align:center; color:var(--gold); font-size:0.84rem;">已進入 #${name}（端對端加密中）</div>`;
+      document.getElementById('chat-box').innerHTML = `<div style="text-align:center; color:var(--gold); font-size:0.84rem;">已進入 #${name}（端對端加密中 · 秒數 0 為永不自毀）</div>`;
       loadChannels();
     }
 
@@ -1247,6 +1511,11 @@
       return new TextDecoder().decode(plainBuf);
     }
 
+    function readTtlValue(isDm) {
+      const raw = parseInt(document.getElementById(isDm ? 'dm-ttl-input' : 'ttl-input').value);
+      return isNaN(raw) ? 0 : Math.max(0, raw);
+    }
+
     async function sendEncryptedText(isDm) {
       const input = document.getElementById(isDm ? 'dm-msg-input' : 'msg-input');
       const text = input.value.trim();
@@ -1256,7 +1525,7 @@
         const key = isDm ? currentDmKey : await importChannelKey();
         if (!key) throw new Error('尚未建立加密連線');
         const { ciphertext, iv } = await encryptWithKey(key, text);
-        const ttl = Math.max(5, parseInt(document.getElementById(isDm ? 'dm-ttl-input' : 'ttl-input').value) || 30);
+        const ttl = readTtlValue(isDm);
         socket.emit('encrypted_message', {
           room: targetRoom,
           sender: currentUser.username,
@@ -1280,7 +1549,7 @@
         if (!key) throw new Error('尚未建立加密連線');
         const cleanDataUrl = await processImageClean(fileInput.files[0], 900, 0.78);
         const { ciphertext, iv } = await encryptWithKey(key, cleanDataUrl);
-        const ttl = Math.max(5, parseInt(document.getElementById(isDm ? 'dm-ttl-input' : 'ttl-input').value) || 30);
+        const ttl = readTtlValue(isDm);
         socket.emit('encrypted_message', {
           room: targetRoom,
           sender: currentUser.username,
@@ -1312,7 +1581,8 @@
       }
 
       const avatarSrc = data.avatar || DEFAULT_AVATAR;
-      const ttl = parseInt(data.ttl) || 30;
+      const ttl = (data.ttl !== undefined && data.ttl !== null) ? parseInt(data.ttl) : 0;
+      const badgeText = ttl > 0 ? `🔥 ${ttl}s` : '∞ 永久保留';
       const bodyHtml = failed
         ? `<div class="msg-text" style="color:var(--muted); font-style:italic;">🔒 [密鑰不符，無法解密此訊息]</div>`
         : (data.msg_type === 'image'
@@ -1324,7 +1594,7 @@
         <div class="msg-content">
           <div class="msg-header">
             <span>${data.sender}</span>
-            <span class="countdown">🔥 ${ttl}s</span>
+            <span class="countdown">${badgeText}</span>
           </div>
           ${bodyHtml}
         </div>
@@ -1335,16 +1605,18 @@
       box.appendChild(item);
       box.scrollTop = box.scrollHeight;
 
-      let left = ttl;
-      const timer = setInterval(() => {
-        left--;
-        const cd = item.querySelector('.countdown');
-        if (cd) cd.textContent = `🔥 ${left}s`;
-        if (left <= 0) {
-          clearInterval(timer);
-          item.remove();
-        }
-      }, 1000);
+      if (ttl > 0) {
+        let left = ttl;
+        const timer = setInterval(() => {
+          left--;
+          const cd = item.querySelector('.countdown');
+          if (cd) cd.textContent = `🔥 ${left}s`;
+          if (left <= 0) {
+            clearInterval(timer);
+            item.remove();
+          }
+        }, 1000);
+      }
     });
 
     checkMe();

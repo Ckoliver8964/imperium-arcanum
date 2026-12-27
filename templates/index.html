@@ -32,14 +32,13 @@
     }
     header {
       text-align: center;
-      padding: 22px 20px 16px;
+      padding: 20px 24px 14px;
       border-bottom: 1px solid var(--gold-dim);
       background: linear-gradient(180deg, #1A1511 0%, #100E0C 100%);
-      position: relative;
     }
     .art-title {
       font-family: 'Cinzel Decorative', 'Cinzel', serif;
-      font-size: clamp(1.3rem, 2.7vw, 2.25rem);
+      font-size: clamp(1.15rem, 2.5vw, 2.1rem);
       font-weight: 900;
       letter-spacing: 2px;
       background: linear-gradient(180deg, #F3D999 0%, #C5A059 55%, #8A692C 100%);
@@ -51,26 +50,41 @@
     .motto {
       font-family: 'Cinzel', serif;
       font-style: italic;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       color: var(--gold);
       letter-spacing: 3px;
-      margin-top: 6px;
+      margin-top: 4px;
       opacity: 0.9;
     }
-    .header-actions {
-      position: absolute;
-      right: 20px;
-      top: 50%;
-      transform: translateY(-50%);
+    .nav-tabs {
       display: flex;
-      align-items: center;
+      justify-content: center;
       gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .nav-tab {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--gold-dim);
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .nav-tab:hover { color: var(--parchment); border-color: var(--gold); }
+    .nav-tab.active {
+      background: linear-gradient(180deg, #C5A059 0%, #9A7735 100%);
+      color: #120F0D;
+      border-color: var(--gold);
+      font-weight: 700;
     }
     .app-shell {
       display: grid;
-      grid-template-columns: 260px 1fr;
+      grid-template-columns: 270px 1fr;
       flex: 1;
-      min-height: calc(100vh - 108px);
+      min-height: calc(100vh - 140px);
     }
     aside {
       background: var(--bg-panel);
@@ -78,17 +92,20 @@
       display: flex;
       flex-direction: column;
       padding: 16px 12px;
-      gap: 14px;
+      gap: 12px;
     }
     .user-box {
       display: flex;
-      align-items: center;
+      flex-direction: column;
       gap: 10px;
-      padding: 10px;
+      padding: 12px;
       background: var(--bg-card);
       border: 1px solid var(--gold-dim);
       border-radius: 8px;
     }
+    .user-top { display: flex; align-items: center; gap: 10px; }
+    .user-actions { display: flex; gap: 8px; }
+    .user-actions > * { flex: 1; text-align: center; }
     .avatar-img {
       width: 40px;
       height: 40px;
@@ -116,10 +133,10 @@
       cursor: pointer;
       color: var(--muted);
       transition: all 0.2s;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
     }
     .channel-item:hover { background: rgba(197, 160, 89, 0.1); color: var(--parchment); }
     .channel-item.active {
@@ -133,8 +150,8 @@
       flex-direction: column;
       padding: 18px 24px;
       gap: 14px;
-      max-height: calc(100vh - 108px);
-      overflow: hidden;
+      overflow-y: auto;
+      max-height: calc(100vh - 140px);
     }
     .announcement-card {
       background: linear-gradient(135deg, rgba(33, 27, 22, 0.95), rgba(24, 20, 17, 0.95));
@@ -144,11 +161,12 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 12px;
+      gap: 14px;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
     }
-    .announcement-title { color: var(--gold-bright); font-weight: 700; font-size: 0.98rem; margin-bottom: 4px; }
-    .announcement-body { font-size: 0.88rem; color: var(--parchment); line-height: 1.5; white-space: pre-wrap; }
+    .announcement-title { color: var(--gold-bright); font-weight: 700; font-size: 0.96rem; margin-bottom: 4px; }
+    .announcement-body { font-size: 0.86rem; color: var(--parchment); line-height: 1.5; white-space: pre-wrap; }
+    .view-section { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
     .crypto-bar {
       display: flex;
       flex-wrap: wrap;
@@ -178,8 +196,10 @@
       border-radius: 6px;
       font-family: inherit;
       font-weight: 700;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
       transition: opacity 0.2s;
     }
     button:hover { opacity: 0.9; }
@@ -188,7 +208,8 @@
       color: var(--gold);
       border: 1px solid var(--gold-dim);
     }
-    .chat-box {
+    button.danger { background: var(--crimson); color: var(--parchment); }
+    .chat-box, .feed-box, .mail-box {
       flex: 1;
       background: var(--bg-panel);
       border: 1px solid var(--gold-dim);
@@ -198,27 +219,34 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+      min-height: 280px;
     }
-    .msg-item {
+    .msg-item, .post-card, .mail-item {
       display: flex;
-      gap: 10px;
+      gap: 12px;
       background: var(--bg-card);
-      border: 1px solid rgba(197, 160, 89, 0.15);
+      border: 1px solid rgba(197, 160, 89, 0.16);
       border-radius: 8px;
-      padding: 10px 12px;
+      padding: 12px 14px;
       animation: fadeIn 0.25s ease;
     }
+    .post-card, .mail-item { flex-direction: column; gap: 8px; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     .msg-content { flex: 1; min-width: 0; }
     .msg-header { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--gold); margin-bottom: 4px; }
-    .msg-text { font-size: 0.94rem; line-height: 1.5; word-break: break-word; }
-    .msg-img { max-width: 320px; max-height: 260px; border-radius: 6px; border: 1px solid var(--gold-dim); margin-top: 6px; display: block; }
-    .input-row {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-    }
+    .msg-text { font-size: 0.94rem; line-height: 1.5; word-break: break-word; white-space: pre-wrap; }
+    .msg-img { max-width: 340px; max-height: 280px; border-radius: 6px; border: 1px solid var(--gold-dim); margin-top: 6px; display: block; }
+    .input-row { display: flex; gap: 10px; align-items: center; }
     .input-row input[type="text"] { flex: 1; }
+    .composer-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--gold-dim);
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -234,7 +262,7 @@
       border: 1px solid var(--gold);
       border-radius: 10px;
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       padding: 24px;
       display: flex;
       flex-direction: column;
@@ -246,7 +274,7 @@
     @media (max-width: 768px) {
       .app-shell { grid-template-columns: 1fr; }
       aside { border-right: none; border-bottom: 1px solid var(--gold-dim); }
-      .header-actions { position: static; transform: none; justify-content: center; margin-top: 10px; }
+      main { max-height: none; }
     }
   </style>
 </head>
@@ -254,28 +282,49 @@
   <header>
     <div class="art-title">Imperium Arcanum Liberum Utopicum Novi Saeculi</div>
     <div class="motto">Quis custodiet ipsos custodes?</div>
-    <div class="header-actions">
-      <button id="btn-logout" class="secondary hidden" onclick="logout()">登出</button>
+    <div class="nav-tabs">
+      <button class="nav-tab active" id="tab-channels" onclick="switchView('channels')">💬 加密頻道</button>
+      <button class="nav-tab" id="tab-plaza" onclick="switchView('plaza')">🏛️ 帝國廣場 (動態牆)</button>
+      <button class="nav-tab" id="tab-dm" onclick="switchView('dm')">🤝 密友私訊 (ECDH)</button>
+      <button class="nav-tab" id="tab-mail" onclick="switchView('mail')">✉️ 站內加密信箱</button>
     </div>
   </header>
 
   <div class="app-shell">
     <aside>
       <div class="user-box">
-        <img id="my-avatar" class="avatar-img" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23211B16'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23C5A059' font-size='18'>♛</text></svg>" alt="頭像" />
-        <div class="user-meta">
-          <div id="my-username" class="user-name">未登入</div>
-          <div id="my-role" class="user-badge">獨立帳戶（零第三方追蹤）</div>
+        <div class="user-top">
+          <img id="my-avatar" class="avatar-img" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23211B16'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23C5A059' font-size='18'>♛</text></svg>" alt="頭像" />
+          <div class="user-meta">
+            <div id="my-username" class="user-name">未登入</div>
+            <div id="my-role" class="user-badge">獨立帳戶（零第三方追蹤）</div>
+          </div>
         </div>
-        <label style="cursor:pointer; font-size:0.75rem; color:var(--gold); border:1px solid var(--gold-dim); padding:4px 6px; border-radius:4px;">
-          換頭像
-          <input type="file" id="avatar-upload" accept="image/*" class="hidden" onchange="uploadAvatar(this)" />
-        </label>
+        <div class="user-actions">
+          <label style="cursor:pointer; font-size:0.78rem; color:var(--gold); border:1px solid var(--gold-dim); padding:5px 8px; border-radius:5px;">
+            換頭像
+            <input type="file" id="avatar-upload" accept="image/*" class="hidden" onchange="uploadAvatar(this)" />
+          </label>
+          <button id="btn-logout" class="secondary hidden" style="padding:5px 8px; font-size:0.78rem;" onclick="logout()">登出</button>
+        </div>
       </div>
 
-      <div id="channel-list" style="flex:1; overflow-y:auto;"></div>
+      <!-- Sidebar for Channels -->
+      <div id="sidebar-channels" style="flex:1; display:flex; flex-direction:column; gap:10px; overflow-y:auto;">
+        <div id="channel-list" style="flex:1; overflow-y:auto;"></div>
+        <button id="btn-add-channel" class="secondary hidden" onclick="openChannelModal()">＋ 新增頻道（作者限定）</button>
+      </div>
 
-      <button id="btn-add-channel" class="secondary hidden" onclick="openChannelModal()">＋ 新增頻道（作者限定）</button>
+      <!-- Sidebar for Friends -->
+      <div id="sidebar-friends" class="hidden" style="flex:1; display:flex; flex-direction:column; gap:10px; overflow-y:auto;">
+        <div style="display:flex; gap:6px;">
+          <input id="add-friend-input" type="text" placeholder="輸入好友名稱..." style="flex:1; min-width:0; padding:6px 8px;" />
+          <button style="padding:6px 10px;" onclick="sendFriendRequest()">加好友</button>
+        </div>
+        <div id="pending-requests"></div>
+        <div class="cat-title">密友清單（自動 ECDH 加密）</div>
+        <div id="friend-list" style="flex:1; overflow-y:auto;"></div>
+      </div>
     </aside>
 
     <main>
@@ -287,27 +336,77 @@
         <button id="btn-edit-ann" class="secondary hidden" onclick="openAnnModal()">編輯公告</button>
       </div>
 
-      <div class="crypto-bar">
-        <span style="color:var(--gold); font-size:0.85rem;">🔑 256-bit 密鑰：</span>
-        <input id="key-input" type="text" placeholder="貼上或生成 256-bit 密鑰" style="flex:1; min-width:180px;" />
-        <button onclick="generateKey()">生成密鑰</button>
-        <span style="color:var(--gold); font-size:0.85rem;">🔥 自訂焚毀(秒)：</span>
-        <input id="ttl-input" type="number" min="5" max="86400" value="30" style="width:76px;" />
-      </div>
-
-      <div id="chat-box" class="chat-box">
-        <div style="text-align:center; color:var(--muted); font-size:0.88rem; margin:auto;">
-          請選擇左側頻道並設定密鑰，即可開始端對端加密通訊（圖片會自動抹除 EXIF 定位資訊）。
+      <!-- VIEW 1: Channels -->
+      <div id="view-channels" class="view-section">
+        <div class="crypto-bar">
+          <span style="color:var(--gold); font-size:0.85rem;">🔑 256-bit 密鑰：</span>
+          <input id="key-input" type="text" placeholder="貼上或生成 256-bit 密鑰" style="flex:1; min-width:180px;" />
+          <button onclick="generateKey()">生成密鑰</button>
+          <span style="color:var(--gold); font-size:0.85rem;">🔥 自訂焚毀(秒)：</span>
+          <input id="ttl-input" type="number" min="5" max="86400" value="30" style="width:76px;" />
+        </div>
+        <div id="chat-box" class="chat-box">
+          <div style="text-align:center; color:var(--muted); font-size:0.88rem; margin:auto;">
+            請選擇左側頻道並設定密鑰，即可開始端對端加密通訊（圖片會自動抹除 EXIF 定位資訊）。
+          </div>
+        </div>
+        <div class="input-row">
+          <label style="cursor:pointer; padding:8px 12px; border:1px solid var(--gold-dim); border-radius:6px; color:var(--gold); font-size:0.85rem; white-space:nowrap;">
+            🖼️ 加密圖片
+            <input type="file" id="img-input" accept="image/*" class="hidden" onchange="sendEncryptedImage(this, false)" />
+          </label>
+          <input id="msg-input" type="text" placeholder="輸入機密訊息，按 Enter 發送..." onkeydown="if(event.key==='Enter') sendEncryptedText(false)" />
+          <button onclick="sendEncryptedText(false)">加密發送</button>
         </div>
       </div>
 
-      <div class="input-row">
-        <label style="cursor:pointer; padding:8px 12px; border:1px solid var(--gold-dim); border-radius:6px; color:var(--gold); font-size:0.85rem;">
-          🖼️ 加密圖片
-          <input type="file" id="img-input" accept="image/*" class="hidden" onchange="sendEncryptedImage(this)" />
-        </label>
-        <input id="msg-input" type="text" placeholder="輸入機密訊息，按 Enter 發送..." onkeydown="if(event.key==='Enter') sendEncryptedText()" />
-        <button onclick="sendEncryptedText()">加密發送</button>
+      <!-- VIEW 2: Plaza (X-style Feed) -->
+      <div id="view-plaza" class="view-section hidden">
+        <div class="composer-card">
+          <textarea id="post-content" rows="3" placeholder="在帝國廣場發表你的想法...（上傳圖片將自動抹除 EXIF 定位資訊）"></textarea>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+            <label style="cursor:pointer; color:var(--gold); font-size:0.84rem; border:1px solid var(--gold-dim); padding:6px 10px; border-radius:6px;">
+              🖼️ 附帶圖片 <span id="post-img-name" style="color:var(--muted);"></span>
+              <input type="file" id="post-img-input" accept="image/*" class="hidden" onchange="previewPostImg(this)" />
+            </label>
+            <button onclick="publishPost()">發布動態</button>
+          </div>
+        </div>
+        <div id="feed-box" class="feed-box"></div>
+      </div>
+
+      <!-- VIEW 3: Friends DM (ECDH Auto Key Exchange) -->
+      <div id="view-dm" class="view-section hidden">
+        <div class="crypto-bar">
+          <span id="dm-status" style="color:var(--gold-bright); font-size:0.88rem; flex:1;">🔐 請從左側選擇一位密友，瀏覽器將自動透過 ECDH 協議完成密鑰交換。</span>
+          <span style="color:var(--gold); font-size:0.85rem;">🔥 自訂焚毀(秒)：</span>
+          <input id="dm-ttl-input" type="number" min="5" max="86400" value="60" style="width:76px;" />
+        </div>
+        <div id="dm-chat-box" class="chat-box">
+          <div style="text-align:center; color:var(--muted); font-size:0.88rem; margin:auto;">
+            尚未選擇私訊對象。加好友並等待對方同意後，即可開始免手動換鑰的端對端加密私訊。
+          </div>
+        </div>
+        <div class="input-row">
+          <label style="cursor:pointer; padding:8px 12px; border:1px solid var(--gold-dim); border-radius:6px; color:var(--gold); font-size:0.85rem; white-space:nowrap;">
+            🖼️ 加密圖片
+            <input type="file" id="dm-img-input" accept="image/*" class="hidden" onchange="sendEncryptedImage(this, true)" />
+          </label>
+          <input id="dm-msg-input" type="text" placeholder="輸入私密訊息（ECDH 自動加密）..." onkeydown="if(event.key==='Enter') sendEncryptedText(true)" />
+          <button onclick="sendEncryptedText(true)">加密私訊</button>
+        </div>
+      </div>
+
+      <!-- VIEW 4: Internal E2EE Mail -->
+      <div id="view-mail" class="view-section hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+          <div style="display:flex; gap:8px;">
+            <button id="btn-mail-inbox" onclick="switchMailTab('inbox')">📥 收件匣</button>
+            <button id="btn-mail-sent" class="secondary" onclick="switchMailTab('sent')">📤 寄件備份</button>
+          </div>
+          <button onclick="openMailModal()">✍️ 撰寫加密信件</button>
+        </div>
+        <div id="mail-box" class="mail-box"></div>
       </div>
     </main>
   </div>
@@ -317,7 +416,7 @@
     <div class="modal-card">
       <div class="modal-title" id="auth-title">帝國獨立通行證</div>
       <div style="font-size:0.8rem; color:var(--muted); text-align:center;">
-        本平台不接受 Google / Meta / X 等任何第三方登入，保障絕對獨立。
+        本平台不接受 Google / Meta / X 等任何第三方登入。登入時將自動於本地產生 ECDH 專屬金鑰對。
       </div>
       <input id="auth-user" type="text" placeholder="使用者名稱 (2-24 字元)" />
       <input id="auth-pass" type="password" placeholder="密碼 (至少 6 字元)" />
@@ -353,26 +452,100 @@
     </div>
   </div>
 
+  <!-- Compose Encrypted Mail Modal -->
+  <div id="mail-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-title">撰寫端對端加密信件</div>
+      <input id="mail-to" type="text" placeholder="收件人使用者名稱" />
+      <input id="mail-subject" type="text" placeholder="信件主旨（將自動加密）" />
+      <textarea id="mail-body" rows="6" placeholder="信件內文（伺服器僅存密文，無法閱讀）"></textarea>
+      <div id="mail-error" style="color:#E57373; font-size:0.82rem;"></div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button class="secondary" onclick="closeMailModal()">取消</button>
+        <button onclick="sendEncryptedMail()">加密寄出</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const socket = io();
     let currentUser = null;
     let currentRoom = null;
+    let currentDmRoom = null;
+    let currentFriend = null;
+    let currentDmKey = null;
+    let myPrivateKey = null;
     let isRegisterMode = false;
+    let currentMailTab = 'inbox';
+    let postImageBase64 = '';
 
     const DEFAULT_AVATAR = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23211B16'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23C5A059' font-size='18'>♛</text></svg>";
 
+    // --- Navigation ---
+    function switchView(view) {
+      ['channels', 'plaza', 'dm', 'mail'].forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
+        document.getElementById('tab-' + v).classList.toggle('active', v === view);
+      });
+      document.getElementById('sidebar-channels').classList.toggle('hidden', view === 'dm');
+      document.getElementById('sidebar-friends').classList.toggle('hidden', view !== 'dm');
+      if (view === 'plaza') loadPosts();
+      if (view === 'dm') loadFriends();
+      if (view === 'mail') loadMails();
+    }
+
+    // --- ECDH Key Management (Local Browser Storage) ---
+    async function ensureECDHKeys(username) {
+      const storageKey = 'imperium_ecdh_' + username;
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        myPrivateKey = await crypto.subtle.importKey(
+          'jwk', parsed.privateJwk,
+          { name: 'ECDH', namedCurve: 'P-256' },
+          true, ['deriveKey']
+        );
+        return JSON.stringify(parsed.publicJwk);
+      }
+      const kp = await crypto.subtle.generateKey(
+        { name: 'ECDH', namedCurve: 'P-256' },
+        true, ['deriveKey']
+      );
+      const privateJwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
+      const publicJwk = await crypto.subtle.exportKey('jwk', kp.publicKey);
+      localStorage.setItem(storageKey, JSON.stringify({ privateJwk, publicJwk }));
+      myPrivateKey = kp.privateKey;
+      return JSON.stringify(publicJwk);
+    }
+
+    async function deriveSharedAesKey(peerPublicKeyStr) {
+      const peerPubJwk = JSON.parse(peerPublicKeyStr);
+      const peerPubKey = await crypto.subtle.importKey(
+        'jwk', peerPubJwk,
+        { name: 'ECDH', namedCurve: 'P-256' },
+        false, []
+      );
+      return crypto.subtle.deriveKey(
+        { name: 'ECDH', public: peerPubKey },
+        myPrivateKey,
+        { name: 'AES-GCM', length: 256 },
+        false, ['encrypt', 'decrypt']
+      );
+    }
+
+    // --- Auth ---
     async function checkMe() {
       const res = await fetch('/api/me');
       const data = await res.json();
       if (data.authenticated) {
-        setUser(data.user);
+        await setUser(data.user);
         document.getElementById('auth-modal').classList.add('hidden');
       } else {
         document.getElementById('auth-modal').classList.remove('hidden');
       }
     }
 
-    function setUser(user) {
+    async function setUser(user) {
       currentUser = user;
       document.getElementById('my-username').textContent = user.username;
       document.getElementById('my-role').textContent = user.is_admin ? '♛ 帝國作者（管理員）' : '獨立公民';
@@ -384,6 +557,14 @@
       } else {
         document.getElementById('btn-edit-ann').classList.add('hidden');
         document.getElementById('btn-add-channel').classList.add('hidden');
+      }
+      const pubKeyStr = await ensureECDHKeys(user.username);
+      if (user.public_key !== pubKeyStr) {
+        await fetch('/api/public_key', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ public_key: pubKeyStr })
+        });
       }
     }
 
@@ -398,17 +579,21 @@
       const username = document.getElementById('auth-user').value.trim();
       const password = document.getElementById('auth-pass').value;
       const endpoint = isRegisterMode ? '/api/register' : '/api/login';
+      let payload = { username, password };
+      if (isRegisterMode && username.length >= 2) {
+        payload.public_key = await ensureECDHKeys(username);
+      }
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password })
+        body: JSON.stringify(payload)
       });
       const data = await res.json();
       if (!res.ok) {
         document.getElementById('auth-error').textContent = data.error || '操作失敗';
         return;
       }
-      setUser(data.user);
+      await setUser(data.user);
       document.getElementById('auth-modal').classList.add('hidden');
     }
 
@@ -417,6 +602,7 @@
       location.reload();
     }
 
+    // --- EXIF-Stripping Image Helper ---
     function processImageClean(file, maxDim = 800, quality = 0.8) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -432,8 +618,7 @@
             const canvas = document.createElement('canvas');
             canvas.width = w;
             canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, w, h);
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
             resolve(canvas.toDataURL('image/jpeg', quality));
           };
           img.onerror = reject;
@@ -457,6 +642,7 @@
       }
     }
 
+    // --- Channels & Announcement ---
     async function loadChannels() {
       const res = await fetch('/api/channels');
       const channels = await res.json();
@@ -480,9 +666,7 @@
           container.appendChild(item);
         });
       });
-      if (!currentRoom && channels.length > 0) {
-        selectChannel(channels[0].name);
-      }
+      if (!currentRoom && channels.length > 0) selectChannel(channels[0].name);
     }
 
     function selectChannel(name) {
@@ -527,10 +711,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ category, name })
       });
-      if (res.ok) {
-        closeChannelModal();
-        loadChannels();
-      }
+      if (res.ok) { closeChannelModal(); loadChannels(); }
     }
 
     socket.on('announcement_updated', (data) => {
@@ -538,6 +719,221 @@
       document.getElementById('ann-content').textContent = data.content;
     });
 
+    // --- X-Style Plaza ---
+    async function previewPostImg(input) {
+      if (!input.files[0]) return;
+      postImageBase64 = await processImageClean(input.files[0], 900, 0.78);
+      document.getElementById('post-img-name').textContent = '已選取圖片 (EXIF已抹除)';
+    }
+
+    async function publishPost() {
+      const content = document.getElementById('post-content').value.trim();
+      if (!content && !postImageBase64) return;
+      const res = await fetch('/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content, image: postImageBase64 })
+      });
+      if (res.ok) {
+        document.getElementById('post-content').value = '';
+        document.getElementById('post-img-input').value = '';
+        document.getElementById('post-img-name').textContent = '';
+        postImageBase64 = '';
+        loadPosts();
+      }
+    }
+
+    async function loadPosts() {
+      const res = await fetch('/api/posts');
+      if (!res.ok) return;
+      const posts = await res.json();
+      const box = document.getElementById('feed-box');
+      box.innerHTML = posts.length ? '' : '<div style="text-align:center; color:var(--muted); margin:auto;">廣場目前空無一人，來發表第一篇動態吧！</div>';
+      posts.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'post-card';
+        const canDel = currentUser && (currentUser.id === p.user_id || currentUser.is_admin);
+        card.innerHTML = `
+          <div style="display:flex; align-items:center; gap:10px;">
+            <img class="avatar-img" src="${p.avatar || DEFAULT_AVATAR}" alt="頭像" />
+            <div style="flex:1;">
+              <div style="font-weight:700; color:var(--gold-bright);">${p.username} ${p.is_admin ? '♛' : ''}</div>
+              <div style="font-size:0.74rem; color:var(--muted);">${p.created_at}</div>
+            </div>
+            ${canDel ? `<button class="secondary" style="padding:4px 8px; font-size:0.75rem;" onclick="deletePost(${p.id})">刪除</button>` : ''}
+          </div>
+          <div class="msg-text"></div>
+          ${p.image ? `<img class="msg-img" src="${p.image}" alt="動態圖片" />` : ''}
+          <div style="display:flex; gap:10px; margin-top:4px;">
+            <button class="secondary" style="padding:4px 10px; font-size:0.8rem;" onclick="likePost(${p.id}, this)">⚜️ 讚 (${p.likes})</button>
+          </div>
+        `;
+        card.querySelector('.msg-text').textContent = p.content;
+        box.appendChild(card);
+      });
+    }
+
+    async function likePost(id, btn) {
+      const res = await fetch(`/api/posts/${id}/like`, { method: 'POST' });
+      const data = await res.json();
+      btn.textContent = `⚜️ 讚 (${data.likes})`;
+    }
+
+    async function deletePost(id) {
+      await fetch(`/api/posts/${id}`, { method: 'DELETE' });
+      loadPosts();
+    }
+
+    // --- Friends & ECDH DM ---
+    async function loadFriends() {
+      const res = await fetch('/api/friends');
+      if (!res.ok) return;
+      const data = await res.json();
+
+      const pendingBox = document.getElementById('pending-requests');
+      pendingBox.innerHTML = '';
+      if (data.pending.length) {
+        pendingBox.innerHTML = '<div class="cat-title">待確認邀請</div>';
+        data.pending.forEach(req => {
+          const div = document.createElement('div');
+          div.style.cssText = 'display:flex; align-items:center; justify-content:space-between; padding:6px 8px; background:var(--bg-card); border-radius:6px; margin-bottom:6px; font-size:0.84rem;';
+          div.innerHTML = `<span>${req.username}</span><div style="display:flex; gap:4px;"><button style="padding:3px 8px; font-size:0.75rem;" onclick="respondFriend(${req.req_id}, 'accept')">同意</button><button class="secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="respondFriend(${req.req_id}, 'reject')">拒絕</button></div>`;
+          pendingBox.appendChild(div);
+        });
+      }
+
+      const list = document.getElementById('friend-list');
+      list.innerHTML = data.friends.length ? '' : '<div style="color:var(--muted); font-size:0.82rem; padding:8px;">尚無密友，請在上方輸入名稱加好友。</div>';
+      data.friends.forEach(f => {
+        const item = document.createElement('div');
+        item.className = 'channel-item' + (currentFriend && currentFriend.id === f.id ? ' active' : '');
+        item.innerHTML = `<img class="avatar-img" style="width:26px; height:26px;" src="${f.avatar || DEFAULT_AVATAR}" /> <span>${f.username}</span>`;
+        item.onclick = () => selectFriend(f);
+        list.appendChild(item);
+      });
+    }
+
+    async function sendFriendRequest() {
+      const input = document.getElementById('add-friend-input');
+      const username = input.value.trim();
+      if (!username) return;
+      const res = await fetch('/api/friends/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username })
+      });
+      const data = await res.json();
+      if (!res.ok) alert(data.error || '邀請失敗');
+      else { alert('已送出好友邀請！'); input.value = ''; }
+    }
+
+    async function respondFriend(req_id, action) {
+      await fetch('/api/friends/respond', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ req_id, action })
+      });
+      loadFriends();
+    }
+
+    async function selectFriend(friend) {
+      if (!friend.public_key) {
+        alert('對方尚未產生 ECDH 公鑰，請對方重新整理網頁一次。');
+        return;
+      }
+      if (currentDmRoom) socket.emit('leave_channel', { room: currentDmRoom });
+      currentFriend = friend;
+      const ids = [currentUser.id, friend.id].sort((a, b) => a - b);
+      currentDmRoom = `dm_${ids[0]}_${ids[1]}`;
+      currentDmKey = await deriveSharedAesKey(friend.public_key);
+      socket.emit('join_channel', { room: currentDmRoom });
+      document.getElementById('dm-status').textContent = `🔐 已與 ${friend.username} 完成 ECDH 自動密鑰交換（AES-256-GCM 保護中）`;
+      document.getElementById('dm-chat-box').innerHTML = `<div style="text-align:center; color:var(--gold); font-size:0.85rem;">與 ${friend.username} 的端對端加密私訊已建立</div>`;
+      loadFriends();
+    }
+
+    // --- Internal E2EE Mail ---
+    function switchMailTab(tab) {
+      currentMailTab = tab;
+      document.getElementById('btn-mail-inbox').className = tab === 'inbox' ? '' : 'secondary';
+      document.getElementById('btn-mail-sent').className = tab === 'sent' ? '' : 'secondary';
+      loadMails();
+    }
+    function openMailModal() {
+      document.getElementById('mail-error').textContent = '';
+      document.getElementById('mail-modal').classList.remove('hidden');
+    }
+    function closeMailModal() { document.getElementById('mail-modal').classList.add('hidden'); }
+
+    async function sendEncryptedMail() {
+      const toName = document.getElementById('mail-to').value.trim();
+      const subject = document.getElementById('mail-subject').value.trim();
+      const body = document.getElementById('mail-body').value.trim();
+      if (!toName || !subject || !body) {
+        document.getElementById('mail-error').textContent = '所有欄位皆不可為空';
+        return;
+      }
+      const lookup = await fetch('/api/users/lookup/' + encodeURIComponent(toName));
+      const peer = await lookup.json();
+      if (!lookup.ok) {
+        document.getElementById('mail-error').textContent = peer.error || '找不到收件人';
+        return;
+      }
+      const sharedKey = await deriveSharedAesKey(peer.public_key);
+      const subEnc = await encryptWithKey(sharedKey, subject);
+      const bodyEnc = await encryptWithKey(sharedKey, body);
+      const res = await fetch('/api/mail', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          recipient_id: peer.id,
+          subject_cipher: subEnc.ciphertext, subject_iv: subEnc.iv,
+          body_cipher: bodyEnc.ciphertext, body_iv: bodyEnc.iv
+        })
+      });
+      if (res.ok) {
+        document.getElementById('mail-to').value = '';
+        document.getElementById('mail-subject').value = '';
+        document.getElementById('mail-body').value = '';
+        closeMailModal();
+        loadMails();
+      }
+    }
+
+    async function loadMails() {
+      const res = await fetch('/api/mail');
+      if (!res.ok) return;
+      const data = await res.json();
+      const list = currentMailTab === 'inbox' ? data.inbox : data.sent;
+      const box = document.getElementById('mail-box');
+      box.innerHTML = list.length ? '' : '<div style="text-align:center; color:var(--muted); margin:auto;">信箱目前為空</div>';
+      for (const m of list) {
+        let sub = '🔒 [無法解密]', body = '🔒 [金鑰不符或本地私鑰已重置]';
+        try {
+          if (m.peer_public_key) {
+            const key = await deriveSharedAesKey(m.peer_public_key);
+            sub = await decryptWithKey(key, m.subject_cipher, m.subject_iv);
+            body = await decryptWithKey(key, m.body_cipher, m.body_iv);
+          }
+        } catch {}
+        const item = document.createElement('div');
+        item.className = 'mail-item';
+        const label = currentMailTab === 'inbox' ? `寄件人：${m.peer_name}` : `收件人：${m.peer_name}`;
+        item.innerHTML = `
+          <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--gold);">
+            <span>${label}</span>
+            <span>${m.created_at}</span>
+          </div>
+          <div style="font-weight:700; color:var(--gold-bright); font-size:1rem;" class="mail-sub"></div>
+          <div class="msg-text mail-body"></div>
+        `;
+        item.querySelector('.mail-sub').textContent = sub;
+        item.querySelector('.mail-body').textContent = body;
+        box.appendChild(item);
+      }
+    }
+
+    // --- Core AES-256-GCM Helpers ---
     function bufToB64(buf) {
       const bytes = new Uint8Array(buf);
       let bin = '';
@@ -550,29 +946,23 @@
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       return bytes;
     }
-
     async function generateKey() {
       const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
       const raw = await crypto.subtle.exportKey('raw', key);
       document.getElementById('key-input').value = bufToB64(raw);
     }
-
-    async function importKey() {
+    async function importChannelKey() {
       const b64 = document.getElementById('key-input').value.trim();
       if (!b64) throw new Error('請先輸入或生成 256-bit 密鑰');
       return crypto.subtle.importKey('raw', b64ToBuf(b64), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
     }
-
-    async function encryptPayload(plaintext) {
-      const key = await importKey();
+    async function encryptWithKey(key, plaintext) {
       const iv = crypto.getRandomValues(new Uint8Array(12));
       const encoded = new TextEncoder().encode(plaintext);
       const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
       return { ciphertext: bufToB64(cipher), iv: bufToB64(iv) };
     }
-
-    async function decryptPayload(ciphertextB64, ivB64) {
-      const key = await importKey();
+    async function decryptWithKey(key, ciphertextB64, ivB64) {
       const plainBuf = await crypto.subtle.decrypt(
         { name: 'AES-GCM', iv: b64ToBuf(ivB64) },
         key,
@@ -581,63 +971,72 @@
       return new TextDecoder().decode(plainBuf);
     }
 
-    async function sendEncryptedText() {
-      const input = document.getElementById('msg-input');
+    async function sendEncryptedText(isDm) {
+      const input = document.getElementById(isDm ? 'dm-msg-input' : 'msg-input');
       const text = input.value.trim();
-      if (!text || !currentRoom || !currentUser) return;
+      const targetRoom = isDm ? currentDmRoom : currentRoom;
+      if (!text || !targetRoom || !currentUser) return;
       try {
-        const { ciphertext, iv } = await encryptPayload(text);
-        const ttl = Math.max(5, parseInt(document.getElementById('ttl-input').value) || 30);
+        const key = isDm ? currentDmKey : await importChannelKey();
+        if (!key) throw new Error('尚未建立加密連線');
+        const { ciphertext, iv } = await encryptWithKey(key, text);
+        const ttl = Math.max(5, parseInt(document.getElementById(isDm ? 'dm-ttl-input' : 'ttl-input').value) || 30);
         socket.emit('encrypted_message', {
-          room: currentRoom,
+          room: targetRoom,
           sender: currentUser.username,
           avatar: currentUser.avatar || '',
           ciphertext, iv,
           msg_type: 'text',
-          ttl
+          ttl,
+          is_dm: isDm
         });
         input.value = '';
       } catch (e) {
-        alert(e.message || '加密失敗，請確認密鑰格式正確');
+        alert(e.message || '加密失敗，請確認密鑰設定');
       }
     }
 
-    async function sendEncryptedImage(fileInput) {
-      if (!fileInput.files[0] || !currentRoom || !currentUser) return;
+    async function sendEncryptedImage(fileInput, isDm) {
+      const targetRoom = isDm ? currentDmRoom : currentRoom;
+      if (!fileInput.files[0] || !targetRoom || !currentUser) return;
       try {
+        const key = isDm ? currentDmKey : await importChannelKey();
+        if (!key) throw new Error('尚未建立加密連線');
         const cleanDataUrl = await processImageClean(fileInput.files[0], 900, 0.78);
-        const { ciphertext, iv } = await encryptPayload(cleanDataUrl);
-        const ttl = Math.max(5, parseInt(document.getElementById('ttl-input').value) || 30);
+        const { ciphertext, iv } = await encryptWithKey(key, cleanDataUrl);
+        const ttl = Math.max(5, parseInt(document.getElementById(isDm ? 'dm-ttl-input' : 'ttl-input').value) || 30);
         socket.emit('encrypted_message', {
-          room: currentRoom,
+          room: targetRoom,
           sender: currentUser.username,
           avatar: currentUser.avatar || '',
           ciphertext, iv,
           msg_type: 'image',
-          ttl
+          ttl,
+          is_dm: isDm
         });
         fileInput.value = '';
       } catch (e) {
-        alert(e.message || '圖片加密失敗，請確認已設定密鑰');
+        alert(e.message || '圖片加密失敗');
       }
     }
 
     socket.on('encrypted_message', async (data) => {
-      const box = document.getElementById('chat-box');
+      const isDm = !!data.is_dm;
+      const box = document.getElementById(isDm ? 'dm-chat-box' : 'chat-box');
       const item = document.createElement('div');
       item.className = 'msg-item';
 
       let decrypted = '';
       let failed = false;
       try {
-        decrypted = await decryptPayload(data.ciphertext, data.iv);
+        const key = isDm ? currentDmKey : await importChannelKey();
+        decrypted = await decryptWithKey(key, data.ciphertext, data.iv);
       } catch {
         failed = true;
       }
 
       const avatarSrc = data.avatar || DEFAULT_AVATAR;
       const ttl = parseInt(data.ttl) || 30;
-
       const bodyHtml = failed
         ? `<div class="msg-text" style="color:var(--muted); font-style:italic;">🔒 [密鑰不符，無法解密此訊息]</div>`
         : (data.msg_type === 'image'

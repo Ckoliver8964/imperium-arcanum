@@ -236,10 +236,10 @@ def init_db():
                 (name, cat, desc)
             )
 
-    ann_title = '帝國創世公告 (Phase 5)'
+    ann_title = '帝國創世公告 (Phase 6)'
     ann_content = (
-        'Phase 5 升級完成：已啟用永久雲端資料庫架構（Supabase PostgreSQL）、'
-        '修正圖片原比例顯示與大圖預覽，以及貼文防重複愛心按讚系統！'
+        'Phase 6 古典美學改版上線：全新哈修塔特晨霧湖景、標題雅典雙柱、'
+        '左側極簡線條導覽列與未讀紅點通知，以及文藝復興大理石雕像留白美學！'
     )
     if db.is_pg:
         db.execute(
@@ -295,7 +295,7 @@ def send_2fa_email(to_email, code, action_label):
             headers={
                 'Authorization': f'Bearer {resend_key}',
                 'Content-Type': 'application/json',
-                'User-Agent': 'ImperiumArcanum/5.0'
+                'User-Agent': 'ImperiumArcanum/6.0'
             },
             method='POST'
         )
@@ -323,7 +323,7 @@ def send_2fa_email(to_email, code, action_label):
         req = urllib.request.Request(
             webhook_url,
             data=payload,
-            headers={'Content-Type': 'application/json', 'User-Agent': 'ImperiumArcanum/5.0'},
+            headers={'Content-Type': 'application/json', 'User-Agent': 'ImperiumArcanum/6.0'},
             method='POST'
         )
         try:
@@ -430,7 +430,7 @@ def index():
 def health():
     return jsonify({
         'status': 'ok',
-        'phase': 5,
+        'phase': 6,
         'database': 'postgresql' if USE_PG else 'sqlite'
     })
 
@@ -981,6 +981,37 @@ def send_mail():
     db.commit()
     db.close()
     return jsonify({'ok': True})
+
+
+
+@app.route('/api/notifications/summary', methods=['GET'])
+@login_required
+def notifications_summary():
+    uid = session['user_id']
+    try:
+        since_mail_id = int(request.args.get('since_mail_id', 0))
+    except (TypeError, ValueError):
+        since_mail_id = 0
+
+    db = get_db()
+    pending_row = db.fetchone(
+        "SELECT COUNT(*) AS cnt FROM friends WHERE addressee_id = ? AND status = 'pending'",
+        (uid,)
+    )
+    mail_max_row = db.fetchone(
+        "SELECT COALESCE(MAX(id), 0) AS max_id FROM mails WHERE recipient_id = ?",
+        (uid,)
+    )
+    unread_mail_row = db.fetchone(
+        "SELECT COUNT(*) AS cnt FROM mails WHERE recipient_id = ? AND id > ?",
+        (uid, since_mail_id)
+    )
+    db.close()
+    return jsonify({
+        'pending_friends': int(pending_row['cnt']) if pending_row else 0,
+        'latest_mail_id': int(mail_max_row['max_id']) if mail_max_row else 0,
+        'unread_mails': int(unread_mail_row['cnt']) if unread_mail_row else 0
+    })
 
 
 # --- Socket.IO Blind Relay & WebRTC Signaling ---

@@ -1,11 +1,14 @@
 import os
 import json
 import time
+import hashlib
 import sqlite3
 import secrets
 import smtplib
 import urllib.request
 import urllib.error
+import urllib.parse
+from datetime import datetime
 from email.mime.text import MIMEText
 from email.header import Header
 from functools import wraps
@@ -13,12 +16,32 @@ from flask import Flask, render_template, request, jsonify, session
 from flask_socketio import SocketIO, join_room, leave_room, emit
 from werkzeug.security import generate_password_hash, check_password_hash
 
-app = Flask(__name__)
-app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', secrets.token_hex(32))
-app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
+try:
+    import psycopg2
+    import psycopg2.extras
+    HAS_PSYCOPG2 = True
+except ImportError:
+    psycopg2 = None
+    HAS_PSYCOPG2 = False
 
-socketio = SocketIO(app, cors_allowed_origins="*", async_mode='threading', max_http_buffer_size=16 * 1024 * 1024)
+# --- Configuration ---
+RAW_DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
+USE_PG = RAW_DATABASE_URL.startswith('postgres://') or RAW_DATABASE_URL.startswith('postgresql://')
 
+if USE_PG and not HAS_PSYCOPG2:
+    raise RuntimeError("已設定 DATABASE_URL 但尚未安裝 psycopg2-binary，請確認 requirements.txt")
+
+def _normalize_pg_url(url: str) -> str:
+    if url.startswith('postgres://'):
+        url = 'postgresql://' + url[len('postgres://'):]
+    parsed = urllib.parse.urlsplit(url)
+    qs = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
+    if 'sslmode' not in qs and parsed.hostname not in ('localhost', '127.0.0.1'):
+        qs['sslmode'] = ['require']
+    new_query = urllib.parse.urlencode(qs, doseq=True)
+    return urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, parsed.path, new_query, parsed.fragment))
+
+PG_DSN = _normalize_pg_url(RAW_DATABASE_URL) if USE_PG else ''
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'imperium.db')
 
 # Admin Gmail 2FA Configuration (overridable via Render Environment Variables)
@@ -27,22 +50,104 @@ OTP_EXPIRE_SECONDS = 300
 OTP_COOLDOWN_SECONDS = 30
 OTP_MAX_ATTEMPTS = 5
 
+# Stable SECRET_KEY across Render restarts when DATABASE_URL is configured
+_default_secret = (
+    hashlib.sha256(f"imperium-secret::{PG_DSN}::{ADMIN_EMAIL}".encode('utf-8')).hexdigest()
+    if USE_PG else secrets.token_hex(32)
+)
+
+app = Flask(__name__)
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', _default_secret)
+app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
+
+socketio = SocketIO(app, cors_allowed_origins="*", async_mode='threading', max_http_buffer_size=16 * 1024 * 1024)
+
 # In-memory OTP store: key -> {code, expires_at, sent_at, attempts, user_id, purpose}
 otp_store = {}
 
+DB_INTEGRITY_ERRORS = (sqlite3.IntegrityError, psycopg2.IntegrityError) if HAS_PSYCOPG2 else (sqlite3.IntegrityError,)
+
+
+def _serialize_val(v):
+    if isinstance(v, datetime):
+        return v.strftime('%Y-%m-%d %H:%M:%S')
+    return v
+
+
+def row_to_dict(row):
+    if row is None:
+        return None
+    return {k: _serialize_val(row[k]) for k in row.keys()}
+
+
+class DBWrapper:
+    """Unified lightweight wrapper supporting Supabase PostgreSQL & local SQLite."""
+    def __init__(self):
+        self.is_pg = USE_PG
+        if self.is_pg:
+            self.conn = psycopg2.connect(PG_DSN, connect_timeout=10)
+        else:
+            self.conn = sqlite3.connect(DB_PATH)
+            self.conn.row_factory = sqlite3.Row
+            self.conn.execute('PRAGMA foreign_keys = ON')
+
+    def _sql(self, sql: str) -> str:
+        if self.is_pg:
+            return sql.replace('?', '%s')
+        return sql
+
+    def execute(self, sql: str, params=()):
+        q = self._sql(sql)
+        if self.is_pg:
+            cur = self.conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+            cur.execute(q, params)
+            return cur
+        return self.conn.execute(q, params)
+
+    def fetchone(self, sql: str, params=()):
+        cur = self.execute(sql, params)
+        row = cur.fetchone()
+        if self.is_pg:
+            cur.close()
+        return row_to_dict(row)
+
+    def fetchall(self, sql: str, params=()):
+        cur = self.execute(sql, params)
+        rows = cur.fetchall()
+        if self.is_pg:
+            cur.close()
+        return [row_to_dict(r) for r in rows]
+
+    def insert_returning_id(self, sql: str, params=()):
+        if self.is_pg:
+            cur = self.execute(sql + ' RETURNING id', params)
+            row = cur.fetchone()
+            cur.close()
+            return row['id']
+        cur = self.execute(sql, params)
+        return cur.lastrowid
+
+    def commit(self):
+        self.conn.commit()
+
+    def rollback(self):
+        self.conn.rollback()
+
+    def close(self):
+        self.conn.close()
+
 
 def get_db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
+    return DBWrapper()
 
 
 def init_db():
-    conn = get_db()
-    c = conn.cursor()
-    c.execute("""
+    db = get_db()
+    pk = 'SERIAL PRIMARY KEY' if db.is_pg else 'INTEGER PRIMARY KEY AUTOINCREMENT'
+
+    db.execute(f"""
         CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id {pk},
             username TEXT UNIQUE NOT NULL,
             password_hash TEXT NOT NULL,
             avatar TEXT DEFAULT '',
@@ -51,15 +156,15 @@ def init_db():
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
-    c.execute("""
+    db.execute(f"""
         CREATE TABLE IF NOT EXISTS channels (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id {pk},
             name TEXT UNIQUE NOT NULL,
             category TEXT NOT NULL,
             description TEXT DEFAULT ''
         )
     """)
-    c.execute("""
+    db.execute("""
         CREATE TABLE IF NOT EXISTS announcements (
             id INTEGER PRIMARY KEY CHECK (id = 1),
             title TEXT NOT NULL,
@@ -67,20 +172,30 @@ def init_db():
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
-    c.execute("""
+    db.execute(f"""
         CREATE TABLE IF NOT EXISTS posts (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id {pk},
             user_id INTEGER NOT NULL,
             content TEXT NOT NULL,
             image TEXT DEFAULT '',
             likes INTEGER DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY(user_id) REFERENCES users(id)
+            FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
         )
     """)
-    c.execute("""
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS post_likes (
+            post_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (post_id, user_id),
+            FOREIGN KEY(post_id) REFERENCES posts(id) ON DELETE CASCADE,
+            FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+    db.execute(f"""
         CREATE TABLE IF NOT EXISTS friends (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id {pk},
             requester_id INTEGER NOT NULL,
             addressee_id INTEGER NOT NULL,
             status TEXT NOT NULL DEFAULT 'pending',
@@ -88,9 +203,9 @@ def init_db():
             UNIQUE(requester_id, addressee_id)
         )
     """)
-    c.execute("""
+    db.execute(f"""
         CREATE TABLE IF NOT EXISTS mails (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id {pk},
             sender_id INTEGER NOT NULL,
             recipient_id INTEGER NOT NULL,
             subject_cipher TEXT NOT NULL,
@@ -98,10 +213,11 @@ def init_db():
             body_cipher TEXT NOT NULL,
             body_iv TEXT NOT NULL,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY(sender_id) REFERENCES users(id),
-            FOREIGN KEY(recipient_id) REFERENCES users(id)
+            FOREIGN KEY(sender_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY(recipient_id) REFERENCES users(id) ON DELETE CASCADE
         )
     """)
+
     default_channels = [
         ('總部大廳', '帝國議會', '公開加密討論區，請先與夥伴同步密鑰。'),
         ('密鑰議會', '帝國議會', '高機密情報交換頻道。'),
@@ -109,14 +225,35 @@ def init_db():
         ('暗影酒館', '自由廣場', '輕鬆閒聊與秘密聚會。')
     ]
     for name, cat, desc in default_channels:
-        c.execute('INSERT OR IGNORE INTO channels (name, category, description) VALUES (?, ?, ?)', (name, cat, desc))
+        if db.is_pg:
+            db.execute(
+                'INSERT INTO channels (name, category, description) VALUES (?, ?, ?) ON CONFLICT (name) DO NOTHING',
+                (name, cat, desc)
+            )
+        else:
+            db.execute(
+                'INSERT OR IGNORE INTO channels (name, category, description) VALUES (?, ?, ?)',
+                (name, cat, desc)
+            )
 
-    c.execute("""
-        INSERT OR IGNORE INTO announcements (id, title, content)
-        VALUES (1, '帝國創世公告 (Phase 4)', '歡迎來到 Imperium Arcanum。Phase 4 升級：支援訊息「0 秒永久保留（不自毀）」、管理員專屬成員名單，以及 Gmail 雙重驗證（2FA）鎖定作者權限！')
-    """)
-    conn.commit()
-    conn.close()
+    ann_title = '帝國創世公告 (Phase 5)'
+    ann_content = (
+        'Phase 5 升級完成：已啟用永久雲端資料庫架構（Supabase PostgreSQL）、'
+        '修正圖片原比例顯示與大圖預覽，以及貼文防重複愛心按讚系統！'
+    )
+    if db.is_pg:
+        db.execute(
+            'INSERT INTO announcements (id, title, content) VALUES (1, ?, ?) ON CONFLICT (id) DO NOTHING',
+            (ann_title, ann_content)
+        )
+    else:
+        db.execute(
+            'INSERT OR IGNORE INTO announcements (id, title, content) VALUES (1, ?, ?)',
+            (ann_title, ann_content)
+        )
+
+    db.commit()
+    db.close()
 
 
 init_db()
@@ -142,7 +279,6 @@ def send_2fa_email(to_email, code, action_label):
     )
     text_body = f"Imperium Arcanum 作者雙重驗證碼（{action_label}）：{code}，5 分鐘內有效。"
 
-    # 1) Resend HTTP API (Recommended for Render Free Tier since SMTP ports 25/465/587 are blocked)
     resend_key = os.environ.get('RESEND_API_KEY', '').strip()
     if resend_key:
         from_addr = os.environ.get('RESEND_FROM', 'Imperium Arcanum <onboarding@resend.dev>').strip()
@@ -159,7 +295,7 @@ def send_2fa_email(to_email, code, action_label):
             headers={
                 'Authorization': f'Bearer {resend_key}',
                 'Content-Type': 'application/json',
-                'User-Agent': 'ImperiumArcanum/4.0'
+                'User-Agent': 'ImperiumArcanum/5.0'
             },
             method='POST'
         )
@@ -174,7 +310,6 @@ def send_2fa_email(to_email, code, action_label):
         except Exception as e:
             return False, f'寄信連線失敗：{str(e)}'
 
-    # 2) Optional Google Apps Script HTTPS Webhook
     webhook_url = os.environ.get('MAIL_WEBHOOK_URL', '').strip()
     if webhook_url:
         payload = json.dumps({
@@ -188,7 +323,7 @@ def send_2fa_email(to_email, code, action_label):
         req = urllib.request.Request(
             webhook_url,
             data=payload,
-            headers={'Content-Type': 'application/json', 'User-Agent': 'ImperiumArcanum/4.0'},
+            headers={'Content-Type': 'application/json', 'User-Agent': 'ImperiumArcanum/5.0'},
             method='POST'
         )
         try:
@@ -199,7 +334,6 @@ def send_2fa_email(to_email, code, action_label):
         except Exception as e:
             return False, f'Webhook 寄信失敗：{str(e)}'
 
-    # 3) Standard Gmail SMTP (works locally or on paid Render plans)
     smtp_email = os.environ.get('SMTP_EMAIL', '').strip()
     smtp_pass = os.environ.get('SMTP_APP_PASSWORD', '').strip()
     if smtp_email and smtp_pass:
@@ -213,9 +347,9 @@ def send_2fa_email(to_email, code, action_label):
                 server.sendmail(smtp_email, [to_email], msg.as_string())
             return True, None
         except Exception as e:
-            return False, f'SMTP 寄信失敗（提醒：Render 免費方案封鎖 SMTP 埠號，建議改用 RESEND_API_KEY）：{str(e)}'
+            return False, f'SMTP 寄信失敗（Render 免費方案封鎖 SMTP 埠號，請改用 RESEND_API_KEY）：{str(e)}'
 
-    return False, '尚未在 Render Environment 設定寄信金鑰（請新增 RESEND_API_KEY 或 MAIL_WEBHOOK_URL）'
+    return False, '尚未在 Render Environment 設定寄信金鑰（請新增 RESEND_API_KEY）'
 
 
 def issue_otp(store_key, user_id, purpose, action_label):
@@ -278,9 +412,9 @@ def admin_required(f):
     def decorated(*args, **kwargs):
         if 'user_id' not in session:
             return jsonify({'error': '請先登入'}), 401
-        conn = get_db()
-        user = conn.execute('SELECT is_admin FROM users WHERE id = ?', (session['user_id'],)).fetchone()
-        conn.close()
+        db = get_db()
+        user = db.fetchone('SELECT is_admin FROM users WHERE id = ?', (session['user_id'],))
+        db.close()
         if not user or not user['is_admin']:
             return jsonify({'error': '僅帝國作者（管理員）可執行此操作'}), 403
         return f(*args, **kwargs)
@@ -292,18 +426,29 @@ def index():
     return render_template('index.html')
 
 
+@app.route('/api/health')
+def health():
+    return jsonify({
+        'status': 'ok',
+        'phase': 5,
+        'database': 'postgresql' if USE_PG else 'sqlite'
+    })
+
+
 @app.route('/api/me')
 def get_me():
+    db_mode = 'postgresql' if USE_PG else 'sqlite'
     if 'user_id' not in session:
-        return jsonify({'authenticated': False})
-    conn = get_db()
-    user = conn.execute('SELECT id, username, avatar, public_key, is_admin FROM users WHERE id = ?', (session['user_id'],)).fetchone()
-    conn.close()
+        return jsonify({'authenticated': False, 'db_mode': db_mode})
+    db = get_db()
+    user = db.fetchone('SELECT id, username, avatar, public_key, is_admin FROM users WHERE id = ?', (session['user_id'],))
+    db.close()
     if not user:
         session.clear()
-        return jsonify({'authenticated': False})
+        return jsonify({'authenticated': False, 'db_mode': db_mode})
     return jsonify({
         'authenticated': True,
+        'db_mode': db_mode,
         'user': {
             'id': user['id'],
             'username': user['username'],
@@ -326,22 +471,22 @@ def register():
     if len(password) < 6:
         return jsonify({'error': '密碼長度至少需要 6 個字元'}), 400
 
-    conn = get_db()
-    # Admin is never auto-granted to the first registrant; must pass Gmail 2FA!
+    db = get_db()
     try:
-        cur = conn.execute(
+        user_id = db.insert_returning_id(
             'INSERT INTO users (username, password_hash, public_key, is_admin) VALUES (?, ?, ?, 0)',
             (username, generate_password_hash(password), public_key)
         )
-        conn.commit()
-        user_id = cur.lastrowid
-    except sqlite3.IntegrityError:
-        conn.close()
+        db.commit()
+    except DB_INTEGRITY_ERRORS:
+        db.rollback()
+        db.close()
         return jsonify({'error': '此名稱已被使用，請換一個'}), 409
 
-    conn.close()
+    db.close()
     session['user_id'] = user_id
     return jsonify({
+        'db_mode': 'postgresql' if USE_PG else 'sqlite',
         'user': {
             'id': user_id,
             'username': username,
@@ -358,14 +503,13 @@ def login():
     username = (data.get('username') or '').strip()
     password = data.get('password') or ''
 
-    conn = get_db()
-    user = conn.execute('SELECT * FROM users WHERE username = ?', (username,)).fetchone()
-    conn.close()
+    db = get_db()
+    user = db.fetchone('SELECT * FROM users WHERE username = ?', (username,))
+    db.close()
 
     if not user or not check_password_hash(user['password_hash'], password):
         return jsonify({'error': '帳號或密碼錯誤'}), 401
 
-    # Admin accounts MUST complete Gmail 2FA before session is granted
     if user['is_admin']:
         store_key = f"login_2fa_{user['id']}"
         ok, err = issue_otp(store_key, user['id'], 'login_2fa', f"管理員帳號「{user['username']}」登入驗證")
@@ -380,6 +524,7 @@ def login():
 
     session['user_id'] = user['id']
     return jsonify({
+        'db_mode': 'postgresql' if USE_PG else 'sqlite',
         'user': {
             'id': user['id'],
             'username': user['username'],
@@ -402,9 +547,9 @@ def verify_login_2fa():
     if not ok:
         return jsonify({'error': err}), 401
 
-    conn = get_db()
-    user = conn.execute('SELECT id, username, avatar, public_key, is_admin FROM users WHERE id = ?', (pending_uid,)).fetchone()
-    conn.close()
+    db = get_db()
+    user = db.fetchone('SELECT id, username, avatar, public_key, is_admin FROM users WHERE id = ?', (pending_uid,))
+    db.close()
     if not user:
         session.clear()
         return jsonify({'error': '找不到帳號'}), 404
@@ -412,6 +557,7 @@ def verify_login_2fa():
     session.pop('pending_2fa_user_id', None)
     session['user_id'] = user['id']
     return jsonify({
+        'db_mode': 'postgresql' if USE_PG else 'sqlite',
         'user': {
             'id': user['id'],
             'username': user['username'],
@@ -427,9 +573,9 @@ def resend_login_2fa():
     pending_uid = session.get('pending_2fa_user_id')
     if not pending_uid:
         return jsonify({'error': '沒有進行中的雙重驗證請求'}), 400
-    conn = get_db()
-    user = conn.execute('SELECT username FROM users WHERE id = ?', (pending_uid,)).fetchone()
-    conn.close()
+    db = get_db()
+    user = db.fetchone('SELECT username FROM users WHERE id = ?', (pending_uid,))
+    db.close()
     if not user:
         return jsonify({'error': '找不到帳號'}), 404
     ok, err = issue_otp(f"login_2fa_{pending_uid}", pending_uid, 'login_2fa', f"管理員帳號「{user['username']}」登入驗證")
@@ -438,7 +584,7 @@ def resend_login_2fa():
     return jsonify({'ok': True, 'message': '驗證碼已重新寄出，請檢查 Gmail 信箱。'})
 
 
-# --- Admin Claim via Gmail 2FA (replaces racing to register first!) ---
+# --- Admin Claim via Gmail 2FA ---
 @app.route('/api/admin/claim/request', methods=['POST'])
 @login_required
 def request_admin_claim():
@@ -448,9 +594,9 @@ def request_admin_claim():
         return jsonify({'error': '信箱與系統綁定的作者 Gmail 不符'}), 403
 
     uid = session['user_id']
-    conn = get_db()
-    user = conn.execute('SELECT username, is_admin FROM users WHERE id = ?', (uid,)).fetchone()
-    conn.close()
+    db = get_db()
+    user = db.fetchone('SELECT username, is_admin FROM users WHERE id = ?', (uid,))
+    db.close()
     if not user:
         return jsonify({'error': '找不到帳號'}), 404
     if user['is_admin']:
@@ -473,11 +619,11 @@ def verify_admin_claim():
     if not ok:
         return jsonify({'error': err}), 401
 
-    conn = get_db()
-    conn.execute('UPDATE users SET is_admin = 1 WHERE id = ?', (uid,))
-    conn.commit()
-    user = conn.execute('SELECT id, username, avatar, public_key, is_admin FROM users WHERE id = ?', (uid,)).fetchone()
-    conn.close()
+    db = get_db()
+    db.execute('UPDATE users SET is_admin = 1 WHERE id = ?', (uid,))
+    db.commit()
+    user = db.fetchone('SELECT id, username, avatar, public_key, is_admin FROM users WHERE id = ?', (uid,))
+    db.close()
     return jsonify({
         'ok': True,
         'user': {
@@ -494,15 +640,18 @@ def verify_admin_claim():
 @app.route('/api/admin/users', methods=['GET'])
 @admin_required
 def admin_list_users():
-    conn = get_db()
-    rows = conn.execute("""
+    db = get_db()
+    rows = db.fetchall("""
         SELECT id, username, is_admin, created_at,
                CASE WHEN public_key != '' THEN 1 ELSE 0 END AS has_key
         FROM users
         ORDER BY id ASC
-    """).fetchall()
-    conn.close()
-    return jsonify([dict(r) for r in rows])
+    """)
+    db.close()
+    return jsonify({
+        'db_mode': 'postgresql' if USE_PG else 'sqlite',
+        'users': rows
+    })
 
 
 @app.route('/api/admin/users/<int:target_id>', methods=['DELETE'])
@@ -510,21 +659,22 @@ def admin_list_users():
 def admin_delete_user(target_id):
     if target_id == session['user_id']:
         return jsonify({'error': '無法移除自己的管理員帳號'}), 400
-    conn = get_db()
-    target = conn.execute('SELECT id, is_admin FROM users WHERE id = ?', (target_id,)).fetchone()
+    db = get_db()
+    target = db.fetchone('SELECT id, is_admin FROM users WHERE id = ?', (target_id,))
     if not target:
-        conn.close()
+        db.close()
         return jsonify({'error': '找不到此成員'}), 404
     if target['is_admin']:
-        conn.close()
+        db.close()
         return jsonify({'error': '無法移除其他管理員帳號'}), 403
 
-    conn.execute('DELETE FROM posts WHERE user_id = ?', (target_id,))
-    conn.execute('DELETE FROM friends WHERE requester_id = ? OR addressee_id = ?', (target_id, target_id))
-    conn.execute('DELETE FROM mails WHERE sender_id = ? OR recipient_id = ?', (target_id, target_id))
-    conn.execute('DELETE FROM users WHERE id = ?', (target_id,))
-    conn.commit()
-    conn.close()
+    db.execute('DELETE FROM post_likes WHERE user_id = ? OR post_id IN (SELECT id FROM posts WHERE user_id = ?)', (target_id, target_id))
+    db.execute('DELETE FROM posts WHERE user_id = ?', (target_id,))
+    db.execute('DELETE FROM friends WHERE requester_id = ? OR addressee_id = ?', (target_id, target_id))
+    db.execute('DELETE FROM mails WHERE sender_id = ? OR recipient_id = ?', (target_id, target_id))
+    db.execute('DELETE FROM users WHERE id = ?', (target_id,))
+    db.commit()
+    db.close()
     return jsonify({'ok': True})
 
 
@@ -541,10 +691,10 @@ def update_public_key():
     public_key = data.get('public_key') or ''
     if not public_key:
         return jsonify({'error': '缺少公鑰'}), 400
-    conn = get_db()
-    conn.execute('UPDATE users SET public_key = ? WHERE id = ?', (public_key, session['user_id']))
-    conn.commit()
-    conn.close()
+    db = get_db()
+    db.execute('UPDATE users SET public_key = ? WHERE id = ?', (public_key, session['user_id']))
+    db.commit()
+    db.close()
     return jsonify({'ok': True})
 
 
@@ -553,22 +703,22 @@ def update_public_key():
 def update_avatar():
     data = request.get_json() or {}
     avatar = data.get('avatar') or ''
-    if len(avatar) > 500000:
+    if len(avatar) > 600000:
         return jsonify({'error': '頭像檔案過大'}), 400
-    conn = get_db()
-    conn.execute('UPDATE users SET avatar = ? WHERE id = ?', (avatar, session['user_id']))
-    conn.commit()
-    conn.close()
+    db = get_db()
+    db.execute('UPDATE users SET avatar = ? WHERE id = ?', (avatar, session['user_id']))
+    db.commit()
+    db.close()
     return jsonify({'ok': True, 'avatar': avatar})
 
 
 # --- Channels & Announcement ---
 @app.route('/api/channels', methods=['GET'])
 def get_channels():
-    conn = get_db()
-    rows = conn.execute('SELECT id, name, category, description FROM channels ORDER BY category, id').fetchall()
-    conn.close()
-    return jsonify([dict(r) for r in rows])
+    db = get_db()
+    rows = db.fetchall('SELECT id, name, category, description FROM channels ORDER BY category, id')
+    db.close()
+    return jsonify(rows)
 
 
 @app.route('/api/channels', methods=['POST'])
@@ -580,23 +730,24 @@ def create_channel():
     description = (data.get('description') or '').strip()
     if not name:
         return jsonify({'error': '頻道名稱不可為空'}), 400
-    conn = get_db()
+    db = get_db()
     try:
-        conn.execute('INSERT INTO channels (name, category, description) VALUES (?, ?, ?)', (name, category, description))
-        conn.commit()
-    except sqlite3.IntegrityError:
-        conn.close()
+        db.execute('INSERT INTO channels (name, category, description) VALUES (?, ?, ?)', (name, category, description))
+        db.commit()
+    except DB_INTEGRITY_ERRORS:
+        db.rollback()
+        db.close()
         return jsonify({'error': '頻道名稱已存在'}), 409
-    conn.close()
+    db.close()
     return jsonify({'ok': True})
 
 
 @app.route('/api/announcement', methods=['GET'])
 def get_announcement():
-    conn = get_db()
-    row = conn.execute('SELECT title, content, updated_at FROM announcements WHERE id = 1').fetchone()
-    conn.close()
-    return jsonify(dict(row))
+    db = get_db()
+    row = db.fetchone('SELECT title, content, updated_at FROM announcements WHERE id = 1')
+    db.close()
+    return jsonify(row or {'title': '帝國創世公告', 'content': ''})
 
 
 @app.route('/api/announcement', methods=['POST'])
@@ -607,31 +758,39 @@ def update_announcement():
     content = (data.get('content') or '').strip()
     if not title or not content:
         return jsonify({'error': '標題與內容不可為空'}), 400
-    conn = get_db()
-    conn.execute(
+    db = get_db()
+    db.execute(
         'UPDATE announcements SET title = ?, content = ?, updated_at = CURRENT_TIMESTAMP WHERE id = 1',
         (title, content)
     )
-    conn.commit()
-    conn.close()
+    db.commit()
+    db.close()
     socketio.emit('announcement_updated', {'title': title, 'content': content})
     return jsonify({'ok': True})
 
 
-# --- X-Style Plaza Feed ---
+# --- Plaza Feed (Single-Like Heart Toggle & Full-Ratio Images) ---
 @app.route('/api/posts', methods=['GET'])
 @login_required
 def get_posts():
-    conn = get_db()
-    rows = conn.execute("""
-        SELECT p.id, p.content, p.image, p.likes, p.created_at, p.user_id,
-               u.username, u.avatar, u.is_admin
+    uid = session['user_id']
+    db = get_db()
+    rows = db.fetchall("""
+        SELECT p.id, p.content, p.image, p.created_at, p.user_id,
+               u.username, u.avatar, u.is_admin,
+               (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id) AS likes,
+               CASE WHEN EXISTS (
+                   SELECT 1 FROM post_likes pl WHERE pl.post_id = p.id AND pl.user_id = ?
+               ) THEN 1 ELSE 0 END AS liked_by_me
         FROM posts p
         JOIN users u ON p.user_id = u.id
         ORDER BY p.id DESC LIMIT 50
-    """).fetchall()
-    conn.close()
-    return jsonify([dict(r) for r in rows])
+    """, (uid,))
+    db.close()
+    for r in rows:
+        r['liked_by_me'] = bool(r['liked_by_me'])
+        r['is_admin'] = bool(r['is_admin'])
+    return jsonify(rows)
 
 
 @app.route('/api/posts', methods=['POST'])
@@ -642,41 +801,61 @@ def create_post():
     image = data.get('image') or ''
     if not content and not image:
         return jsonify({'error': '內容或圖片不可皆為空'}), 400
-    if len(image) > 1500000:
-        return jsonify({'error': '圖片過大'}), 400
-    conn = get_db()
-    conn.execute('INSERT INTO posts (user_id, content, image) VALUES (?, ?, ?)', (session['user_id'], content, image))
-    conn.commit()
-    conn.close()
+    if len(image) > 4000000:
+        return jsonify({'error': '圖片過大，請選擇較小的圖片'}), 400
+    db = get_db()
+    db.execute('INSERT INTO posts (user_id, content, image) VALUES (?, ?, ?)', (session['user_id'], content, image))
+    db.commit()
+    db.close()
     return jsonify({'ok': True})
 
 
 @app.route('/api/posts/<int:post_id>/like', methods=['POST'])
 @login_required
-def like_post(post_id):
-    conn = get_db()
-    conn.execute('UPDATE posts SET likes = likes + 1 WHERE id = ?', (post_id,))
-    conn.commit()
-    row = conn.execute('SELECT likes FROM posts WHERE id = ?', (post_id,)).fetchone()
-    conn.close()
-    return jsonify({'likes': row['likes'] if row else 0})
+def toggle_like_post(post_id):
+    uid = session['user_id']
+    db = get_db()
+    post = db.fetchone('SELECT id FROM posts WHERE id = ?', (post_id,))
+    if not post:
+        db.close()
+        return jsonify({'error': '找不到貼文'}), 404
+
+    existing = db.fetchone('SELECT 1 AS hit FROM post_likes WHERE post_id = ? AND user_id = ?', (post_id, uid))
+    if existing:
+        db.execute('DELETE FROM post_likes WHERE post_id = ? AND user_id = ?', (post_id, uid))
+        liked = False
+    else:
+        try:
+            db.execute('INSERT INTO post_likes (post_id, user_id) VALUES (?, ?)', (post_id, uid))
+            liked = True
+        except DB_INTEGRITY_ERRORS:
+            db.rollback()
+            liked = True
+
+    cnt_row = db.fetchone('SELECT COUNT(*) AS cnt FROM post_likes WHERE post_id = ?', (post_id,))
+    likes_count = int(cnt_row['cnt']) if cnt_row else 0
+    db.execute('UPDATE posts SET likes = ? WHERE id = ?', (likes_count, post_id))
+    db.commit()
+    db.close()
+    return jsonify({'likes': likes_count, 'liked': liked})
 
 
 @app.route('/api/posts/<int:post_id>', methods=['DELETE'])
 @login_required
 def delete_post(post_id):
-    conn = get_db()
-    me = conn.execute('SELECT is_admin FROM users WHERE id = ?', (session['user_id'],)).fetchone()
-    post = conn.execute('SELECT user_id FROM posts WHERE id = ?', (post_id,)).fetchone()
+    db = get_db()
+    me = db.fetchone('SELECT is_admin FROM users WHERE id = ?', (session['user_id'],))
+    post = db.fetchone('SELECT user_id FROM posts WHERE id = ?', (post_id,))
     if not post:
-        conn.close()
+        db.close()
         return jsonify({'error': '找不到貼文'}), 404
     if post['user_id'] != session['user_id'] and not (me and me['is_admin']):
-        conn.close()
+        db.close()
         return jsonify({'error': '無權限刪除此貼文'}), 403
-    conn.execute('DELETE FROM posts WHERE id = ?', (post_id,))
-    conn.commit()
-    conn.close()
+    db.execute('DELETE FROM post_likes WHERE post_id = ?', (post_id,))
+    db.execute('DELETE FROM posts WHERE id = ?', (post_id,))
+    db.commit()
+    db.close()
     return jsonify({'ok': True})
 
 
@@ -685,24 +864,24 @@ def delete_post(post_id):
 @login_required
 def get_friends():
     uid = session['user_id']
-    conn = get_db()
-    accepted = conn.execute("""
+    db = get_db()
+    accepted = db.fetchall("""
         SELECT u.id, u.username, u.avatar, u.public_key, u.is_admin
         FROM friends f
         JOIN users u ON (CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END) = u.id
         WHERE (f.requester_id = ? OR f.addressee_id = ?) AND f.status = 'accepted'
-    """, (uid, uid, uid)).fetchall()
+    """, (uid, uid, uid))
 
-    pending = conn.execute("""
+    pending = db.fetchall("""
         SELECT f.id as req_id, u.id, u.username, u.avatar
         FROM friends f
         JOIN users u ON f.requester_id = u.id
         WHERE f.addressee_id = ? AND f.status = 'pending'
-    """, (uid,)).fetchall()
-    conn.close()
+    """, (uid,))
+    db.close()
     return jsonify({
-        'friends': [dict(r) for r in accepted],
-        'pending': [dict(r) for r in pending]
+        'friends': accepted,
+        'pending': pending
     })
 
 
@@ -712,24 +891,24 @@ def request_friend():
     data = request.get_json() or {}
     target_name = (data.get('username') or '').strip()
     uid = session['user_id']
-    conn = get_db()
-    target = conn.execute('SELECT id FROM users WHERE username = ?', (target_name,)).fetchone()
+    db = get_db()
+    target = db.fetchone('SELECT id FROM users WHERE username = ?', (target_name,))
     if not target:
-        conn.close()
+        db.close()
         return jsonify({'error': '找不到此使用者'}), 404
     if target['id'] == uid:
-        conn.close()
+        db.close()
         return jsonify({'error': '不能加自己為好友'}), 400
-    exists = conn.execute("""
+    exists = db.fetchone("""
         SELECT id, status FROM friends
         WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)
-    """, (uid, target['id'], target['id'], uid)).fetchone()
+    """, (uid, target['id'], target['id'], uid))
     if exists:
-        conn.close()
+        db.close()
         return jsonify({'error': '你們已經是好友或已送出邀請'}), 409
-    conn.execute('INSERT INTO friends (requester_id, addressee_id, status) VALUES (?, ?, "pending")', (uid, target['id']))
-    conn.commit()
-    conn.close()
+    db.execute("INSERT INTO friends (requester_id, addressee_id, status) VALUES (?, ?, 'pending')", (uid, target['id']))
+    db.commit()
+    db.close()
     return jsonify({'ok': True})
 
 
@@ -739,13 +918,13 @@ def respond_friend():
     data = request.get_json() or {}
     req_id = data.get('req_id')
     action = data.get('action')
-    conn = get_db()
+    db = get_db()
     if action == 'accept':
-        conn.execute('UPDATE friends SET status = "accepted" WHERE id = ? AND addressee_id = ?', (req_id, session['user_id']))
+        db.execute("UPDATE friends SET status = 'accepted' WHERE id = ? AND addressee_id = ?", (req_id, session['user_id']))
     else:
-        conn.execute('DELETE FROM friends WHERE id = ? AND addressee_id = ?', (req_id, session['user_id']))
-    conn.commit()
-    conn.close()
+        db.execute('DELETE FROM friends WHERE id = ? AND addressee_id = ?', (req_id, session['user_id']))
+    db.commit()
+    db.close()
     return jsonify({'ok': True})
 
 
@@ -753,35 +932,35 @@ def respond_friend():
 @app.route('/api/users/lookup/<username>', methods=['GET'])
 @login_required
 def lookup_user(username):
-    conn = get_db()
-    u = conn.execute('SELECT id, username, public_key FROM users WHERE username = ?', (username,)).fetchone()
-    conn.close()
+    db = get_db()
+    u = db.fetchone('SELECT id, username, public_key FROM users WHERE username = ?', (username,))
+    db.close()
     if not u:
         return jsonify({'error': '找不到此收件人'}), 404
     if not u['public_key']:
         return jsonify({'error': '該使用者尚未產生 ECDH 公鑰，請對方重新登入一次'}), 400
-    return jsonify(dict(u))
+    return jsonify(u)
 
 
 @app.route('/api/mail', methods=['GET'])
 @login_required
 def get_mails():
     uid = session['user_id']
-    conn = get_db()
-    inbox = conn.execute("""
+    db = get_db()
+    inbox = db.fetchall("""
         SELECT m.*, u.username as peer_name, u.public_key as peer_public_key
         FROM mails m JOIN users u ON m.sender_id = u.id
         WHERE m.recipient_id = ? ORDER BY m.id DESC LIMIT 50
-    """, (uid,)).fetchall()
-    sent = conn.execute("""
+    """, (uid,))
+    sent = db.fetchall("""
         SELECT m.*, u.username as peer_name, u.public_key as peer_public_key
         FROM mails m JOIN users u ON m.recipient_id = u.id
         WHERE m.sender_id = ? ORDER BY m.id DESC LIMIT 50
-    """, (uid,)).fetchall()
-    conn.close()
+    """, (uid,))
+    db.close()
     return jsonify({
-        'inbox': [dict(r) for r in inbox],
-        'sent': [dict(r) for r in sent]
+        'inbox': inbox,
+        'sent': sent
     })
 
 
@@ -790,8 +969,8 @@ def get_mails():
 def send_mail():
     data = request.get_json() or {}
     recipient_id = data.get('recipient_id')
-    conn = get_db()
-    conn.execute("""
+    db = get_db()
+    db.execute("""
         INSERT INTO mails (sender_id, recipient_id, subject_cipher, subject_iv, body_cipher, body_iv)
         VALUES (?, ?, ?, ?, ?, ?)
     """, (
@@ -799,8 +978,8 @@ def send_mail():
         data.get('subject_cipher'), data.get('subject_iv'),
         data.get('body_cipher'), data.get('body_iv')
     ))
-    conn.commit()
-    conn.close()
+    db.commit()
+    db.close()
     return jsonify({'ok': True})
 
 

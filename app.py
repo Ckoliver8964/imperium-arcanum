@@ -1,20 +1,24 @@
 import os
+import io
+import re
+import gzip
 import json
 import time
 import base64
-import threading
 import hashlib
 import sqlite3
 import secrets
 import smtplib
+import threading
 import urllib.request
 import urllib.error
 import urllib.parse
-from datetime import datetime
+from collections import OrderedDict
+from datetime import datetime, timedelta
 from email.mime.text import MIMEText
 from email.header import Header
 from functools import wraps
-from flask import Flask, render_template, request, jsonify, session, Response
+from flask import Flask, render_template, request, jsonify, session, Response, redirect
 from flask_socketio import SocketIO, join_room, leave_room, emit
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -22,6 +26,7 @@ try:
     import psycopg2
     import psycopg2.extras
     import psycopg2.pool
+    import psycopg2.extensions
     HAS_PSYCOPG2 = True
 except ImportError:
     psycopg2 = None
@@ -34,6 +39,13 @@ USE_PG = RAW_DATABASE_URL.startswith('postgres://') or RAW_DATABASE_URL.startswi
 if USE_PG and not HAS_PSYCOPG2:
     raise RuntimeError("已設定 DATABASE_URL 但尚未安裝 psycopg2-binary，請確認 requirements.txt")
 
+# Optional Supabase Storage (works automatically if configured; otherwise falls back seamlessly to PostgreSQL/SQLite media_files)
+SUPABASE_URL = os.environ.get('SUPABASE_URL', '').strip().rstrip('/')
+SUPABASE_SERVICE_KEY = os.environ.get('SUPABASE_SERVICE_KEY', '').strip()
+SUPABASE_BUCKET = os.environ.get('SUPABASE_BUCKET', 'imperium-media').strip()
+USE_SUPABASE_STORAGE = bool(SUPABASE_URL and SUPABASE_SERVICE_KEY)
+
+
 def _normalize_pg_url(url: str) -> str:
     if url.startswith('postgres://'):
         url = 'postgresql://' + url[len('postgres://'):]
@@ -44,16 +56,17 @@ def _normalize_pg_url(url: str) -> str:
     new_query = urllib.parse.urlencode(qs, doseq=True)
     return urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, parsed.path, new_query, parsed.fragment))
 
+
 PG_DSN = _normalize_pg_url(RAW_DATABASE_URL) if USE_PG else ''
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'imperium.db')
 
-# Admin Gmail 2FA Configuration (overridable via Render Environment Variables)
+# Admin Gmail 2FA Configuration
 ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', 'oilver1010913@gmail.com').strip().lower()
 OTP_EXPIRE_SECONDS = 300
 OTP_COOLDOWN_SECONDS = 30
 OTP_MAX_ATTEMPTS = 5
+MAX_MEDIA_UPLOAD_BYTES = 18 * 1024 * 1024  # 18 MB per video/image
 
-# Stable SECRET_KEY across Render restarts when DATABASE_URL is configured
 _default_secret = (
     hashlib.sha256(f"imperium-secret::{PG_DSN}::{ADMIN_EMAIL}".encode('utf-8')).hexdigest()
     if USE_PG else secrets.token_hex(32)
@@ -65,15 +78,107 @@ app.config['MAX_CONTENT_LENGTH'] = 24 * 1024 * 1024
 
 socketio = SocketIO(app, cors_allowed_origins="*", async_mode='threading', max_http_buffer_size=16 * 1024 * 1024)
 
-# In-memory OTP store: key -> {code, expires_at, sent_at, attempts, user_id, purpose}
 otp_store = {}
-
 DB_INTEGRITY_ERRORS = (sqlite3.IntegrityError, psycopg2.IntegrityError) if HAS_PSYCOPG2 else (sqlite3.IntegrityError,)
+
+
+# ==============================================================================
+# PERFORMANCE: GZIP COMPRESSION + FAST IN-MEMORY TTL & LRU CACHES
+# ==============================================================================
+@app.after_request
+def compress_response(response):
+    if (
+        response.status_code < 200 or response.status_code >= 300
+        or response.direct_passthrough
+        or 'Content-Encoding' in response.headers
+        or 'gzip' not in request.headers.get('Accept-Encoding', '').lower()
+    ):
+        return response
+    ctype = (response.content_type or '').lower()
+    if not any(t in ctype for t in ('text/html', 'application/json', 'text/css', 'application/javascript')):
+        return response
+    body = response.get_data()
+    if len(body) < 1024:
+        return response
+    gz = gzip.compress(body, compresslevel=5)
+    response.set_data(gz)
+    response.headers['Content-Encoding'] = 'gzip'
+    response.headers['Content-Length'] = str(len(gz))
+    response.headers['Vary'] = 'Accept-Encoding'
+    return response
+
+
+class SimpleTTLCache:
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._store = {}
+
+    def get(self, key):
+        with self._lock:
+            item = self._store.get(key)
+            if not item:
+                return None
+            exp, val = item
+            if time.time() > exp:
+                self._store.pop(key, None)
+                return None
+            return val
+
+    def set(self, key, val, ttl=30.0):
+        with self._lock:
+            self._store[key] = (time.time() + ttl, val)
+
+    def invalidate(self, *keys):
+        with self._lock:
+            for k in keys:
+                self._store.pop(k, None)
+
+
+class ByteLRUCache:
+    """Thread-safe bounded RAM cache for hot media & avatars."""
+    def __init__(self, max_bytes=48 * 1024 * 1024):
+        self._lock = threading.Lock()
+        self._max_bytes = max_bytes
+        self._cur_bytes = 0
+        self._data = OrderedDict()
+
+    def get(self, key):
+        with self._lock:
+            val = self._data.get(key)
+            if val is not None:
+                self._data.move_to_end(key)
+            return val
+
+    def set(self, key, val, size_bytes):
+        if size_bytes > self._max_bytes // 2:
+            return
+        with self._lock:
+            old = self._data.pop(key, None)
+            if old is not None:
+                self._cur_bytes -= old[0]
+            while self._cur_bytes + size_bytes > self._max_bytes and self._data:
+                _, evicted = self._data.popitem(last=False)
+                self._cur_bytes -= evicted[0]
+            self._data[key] = (size_bytes, val)
+            self._cur_bytes += size_bytes
+
+    def delete(self, key):
+        with self._lock:
+            old = self._data.pop(key, None)
+            if old is not None:
+                self._cur_bytes -= old[0]
+
+
+ttl_cache = SimpleTTLCache()
+media_ram_cache = ByteLRUCache(max_bytes=48 * 1024 * 1024)
+avatar_ram_cache = ByteLRUCache(max_bytes=12 * 1024 * 1024)
 
 
 def _serialize_val(v):
     if isinstance(v, datetime):
         return v.strftime('%Y-%m-%d %H:%M:%S')
+    if isinstance(v, memoryview):
+        return bytes(v)
     return v
 
 
@@ -83,8 +188,12 @@ def row_to_dict(row):
     return {k: _serialize_val(row[k]) for k in row.keys()}
 
 
+# ==============================================================================
+# ULTRA-FAST CONNECTION POOL (Eliminates redundant SELECT 1 & rollback RTTs!)
+# ==============================================================================
 _pg_pool = None
 _pg_pool_lock = threading.Lock()
+_conn_last_used = {}
 
 
 def _get_pg_pool():
@@ -93,8 +202,8 @@ def _get_pg_pool():
         with _pg_pool_lock:
             if _pg_pool is None:
                 _pg_pool = psycopg2.pool.ThreadedConnectionPool(
-                    minconn=1,
-                    maxconn=8,
+                    minconn=2,
+                    maxconn=10,
                     dsn=PG_DSN,
                     connect_timeout=10,
                     keepalives=1,
@@ -106,7 +215,7 @@ def _get_pg_pool():
 
 
 class DBWrapper:
-    """Unified high-performance wrapper supporting pooled Supabase PostgreSQL & local SQLite."""
+    """High-performance DB wrapper: zero-overhead pooled PG (no per-call SELECT 1) & SQLite."""
     def __init__(self):
         self.is_pg = USE_PG
         self._from_pool = False
@@ -114,18 +223,23 @@ class DBWrapper:
         if self.is_pg:
             pool = _get_pg_pool()
             conn = pool.getconn()
-            # Ensure pooled connection is still alive
-            try:
-                if conn.closed:
-                    raise psycopg2.OperationalError("connection closed")
-                with conn.cursor() as c:
-                    c.execute("SELECT 1")
-            except Exception:
+            now = time.time()
+            last = _conn_last_used.get(id(conn), 0)
+            # Only health-ping connections idle > 60s instead of EVERY request!
+            if conn.closed or (last > 0 and now - last > 60):
                 try:
-                    pool.putconn(conn, close=True)
+                    if conn.closed:
+                        raise psycopg2.OperationalError("closed")
+                    with conn.cursor() as c:
+                        c.execute("SELECT 1")
+                    conn.rollback()
                 except Exception:
-                    pass
-                conn = pool.getconn()
+                    try:
+                        pool.putconn(conn, close=True)
+                    except Exception:
+                        pass
+                    conn = pool.getconn()
+            _conn_last_used[id(conn)] = now
             self.conn = conn
             self._from_pool = True
         else:
@@ -134,20 +248,32 @@ class DBWrapper:
             self.conn.execute('PRAGMA foreign_keys = ON')
 
     def _sql(self, sql: str) -> str:
-        if self.is_pg:
-            return sql.replace('?', '%s')
-        return sql
+        return sql.replace('?', '%s') if self.is_pg else sql
+
+    def _reacquire_pg(self):
+        pool = _get_pg_pool()
+        try:
+            pool.putconn(self.conn, close=True)
+        except Exception:
+            pass
+        self.conn = pool.getconn()
+        self._broken = False
+        _conn_last_used[id(self.conn)] = time.time()
 
     def execute(self, sql: str, params=()):
         q = self._sql(sql)
         if self.is_pg:
-            try:
-                cur = self.conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-                cur.execute(q, params)
-                return cur
-            except (psycopg2.OperationalError, psycopg2.InterfaceError):
-                self._broken = True
-                raise
+            for attempt in range(2):
+                try:
+                    cur = self.conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+                    cur.execute(q, params)
+                    return cur
+                except (psycopg2.OperationalError, psycopg2.InterfaceError):
+                    self._broken = True
+                    if attempt == 0:
+                        self._reacquire_pg()
+                        continue
+                    raise
         return self.conn.execute(q, params)
 
     def fetchone(self, sql: str, params=()):
@@ -185,11 +311,15 @@ class DBWrapper:
     def close(self):
         if self.is_pg and self._from_pool:
             try:
+                _conn_last_used[id(self.conn)] = time.time()
                 if not self._broken and not self.conn.closed:
-                    try:
-                        self.conn.rollback()
-                    except Exception:
-                        self._broken = True
+                    status = self.conn.info.transaction_status
+                    # Only rollback if an open transaction exists — saves a full network RTT on clean reads!
+                    if status != psycopg2.extensions.TRANSACTION_STATUS_IDLE:
+                        try:
+                            self.conn.rollback()
+                        except Exception:
+                            self._broken = True
                 _get_pg_pool().putconn(self.conn, close=self._broken)
             except Exception:
                 try:
@@ -208,9 +338,19 @@ def _gen_aes256_b64():
     return base64.b64encode(secrets.token_bytes(32)).decode('ascii')
 
 
+def _safe_add_column(db, table, col_name, col_def):
+    if db.is_pg:
+        db.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {col_name} {col_def}")
+    else:
+        cols = [c['name'] for c in db.fetchall(f"PRAGMA table_info({table})")]
+        if col_name not in cols:
+            db.execute(f"ALTER TABLE {table} ADD COLUMN {col_name} {col_def}")
+
+
 def init_db():
     db = get_db()
     pk = 'SERIAL PRIMARY KEY' if db.is_pg else 'INTEGER PRIMARY KEY AUTOINCREMENT'
+    blob_col = 'BYTEA' if db.is_pg else 'BLOB'
 
     db.execute(f"""
         CREATE TABLE IF NOT EXISTS users (
@@ -218,11 +358,16 @@ def init_db():
             username TEXT UNIQUE NOT NULL,
             password_hash TEXT NOT NULL,
             avatar TEXT DEFAULT '',
+            bio TEXT DEFAULT '',
+            avatar_version TEXT DEFAULT '',
             public_key TEXT DEFAULT '',
             is_admin INTEGER DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
+    _safe_add_column(db, 'users', 'bio', "TEXT DEFAULT ''")
+    _safe_add_column(db, 'users', 'avatar_version', "TEXT DEFAULT ''")
+
     db.execute(f"""
         CREATE TABLE IF NOT EXISTS channels (
             id {pk},
@@ -232,13 +377,8 @@ def init_db():
             channel_key TEXT DEFAULT ''
         )
     """)
-    # Safe migration for existing databases created before Phase 6.6
-    if db.is_pg:
-        db.execute("ALTER TABLE channels ADD COLUMN IF NOT EXISTS channel_key TEXT DEFAULT ''")
-    else:
-        ch_cols = [c['name'] for c in db.fetchall("PRAGMA table_info(channels)")]
-        if 'channel_key' not in ch_cols:
-            db.execute("ALTER TABLE channels ADD COLUMN channel_key TEXT DEFAULT ''")
+    _safe_add_column(db, 'channels', 'channel_key', "TEXT DEFAULT ''")
+
     db.execute("""
         CREATE TABLE IF NOT EXISTS announcements (
             id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -247,17 +387,41 @@ def init_db():
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
+
+    db.execute(f"""
+        CREATE TABLE IF NOT EXISTS media_files (
+            id {pk},
+            user_id INTEGER NOT NULL,
+            mime_type TEXT NOT NULL,
+            media_kind TEXT NOT NULL DEFAULT 'image',
+            data_bin {blob_col},
+            external_url TEXT DEFAULT '',
+            size_bytes INTEGER DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+
     db.execute(f"""
         CREATE TABLE IF NOT EXISTS posts (
             id {pk},
             user_id INTEGER NOT NULL,
             content TEXT NOT NULL,
             image TEXT DEFAULT '',
+            media_id INTEGER,
+            media_type TEXT DEFAULT '',
+            visibility TEXT DEFAULT 'public',
+            is_reel INTEGER DEFAULT 0,
             likes INTEGER DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
         )
     """)
+    _safe_add_column(db, 'posts', 'media_id', 'INTEGER')
+    _safe_add_column(db, 'posts', 'media_type', "TEXT DEFAULT ''")
+    _safe_add_column(db, 'posts', 'visibility', "TEXT DEFAULT 'public'")
+    _safe_add_column(db, 'posts', 'is_reel', 'INTEGER DEFAULT 0')
+
     db.execute("""
         CREATE TABLE IF NOT EXISTS post_likes (
             post_id INTEGER NOT NULL,
@@ -268,6 +432,59 @@ def init_db():
             FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
         )
     """)
+
+    db.execute(f"""
+        CREATE TABLE IF NOT EXISTS post_comments (
+            id {pk},
+            post_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            content TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(post_id) REFERENCES posts(id) ON DELETE CASCADE,
+            FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+
+    db.execute(f"""
+        CREATE TABLE IF NOT EXISTS stories (
+            id {pk},
+            user_id INTEGER NOT NULL,
+            media_id INTEGER NOT NULL,
+            media_type TEXT NOT NULL DEFAULT 'image',
+            caption TEXT DEFAULT '',
+            visibility TEXT NOT NULL DEFAULT 'public',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            expires_at TIMESTAMP NOT NULL,
+            FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY(media_id) REFERENCES media_files(id) ON DELETE CASCADE
+        )
+    """)
+
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS story_views (
+            story_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            viewed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (story_id, user_id),
+            FOREIGN KEY(story_id) REFERENCES stories(id) ON DELETE CASCADE,
+            FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+
+    db.execute(f"""
+        CREATE TABLE IF NOT EXISTS mentions (
+            id {pk},
+            mentioned_user_id INTEGER NOT NULL,
+            actor_user_id INTEGER NOT NULL,
+            post_id INTEGER,
+            comment_id INTEGER,
+            is_read INTEGER DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(mentioned_user_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY(actor_user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+
     db.execute(f"""
         CREATE TABLE IF NOT EXISTS friends (
             id {pk},
@@ -278,6 +495,7 @@ def init_db():
             UNIQUE(requester_id, addressee_id)
         )
     """)
+
     db.execute(f"""
         CREATE TABLE IF NOT EXISTS mails (
             id {pk},
@@ -303,6 +521,20 @@ def init_db():
         )
     """)
 
+    # Performance indexes
+    for idx_sql in (
+        'CREATE INDEX IF NOT EXISTS idx_posts_reel_id ON posts(is_reel, id DESC)',
+        'CREATE INDEX IF NOT EXISTS idx_posts_user ON posts(user_id, id DESC)',
+        'CREATE INDEX IF NOT EXISTS idx_comments_post ON post_comments(post_id, id ASC)',
+        'CREATE INDEX IF NOT EXISTS idx_stories_exp ON stories(expires_at DESC)',
+        'CREATE INDEX IF NOT EXISTS idx_mentions_user ON mentions(mentioned_user_id, is_read)',
+        'CREATE INDEX IF NOT EXISTS idx_friends_pair ON friends(requester_id, addressee_id, status)'
+    ):
+        try:
+            db.execute(idx_sql)
+        except Exception:
+            pass
+
     default_channels = [
         ('總部大廳', '帝國議會', '公開自動加密討論區，進入即可安全對話。'),
         ('密鑰議會', '帝國議會', '高機密自動加密情報頻道。'),
@@ -322,15 +554,20 @@ def init_db():
                 (name, cat, desc, ckey)
             )
 
-    # Backfill automatic AES-256 keys for any existing channels that lack one
     missing_key_channels = db.fetchall("SELECT id FROM channels WHERE channel_key IS NULL OR channel_key = ''")
     for ch in missing_key_channels:
         db.execute("UPDATE channels SET channel_key = ? WHERE id = ?", (_gen_aes256_b64(), ch['id']))
 
-    ann_title = '帝國創世公告 (Phase 6.5)'
+    # Ensure existing users with avatars have an avatar_version for fast URL-based avatar caching
+    users_with_av = db.fetchall("SELECT id FROM users WHERE avatar != '' AND (avatar_version IS NULL OR avatar_version = '')")
+    for u in users_with_av:
+        db.execute("UPDATE users SET avatar_version = ? WHERE id = ?", (secrets.token_hex(4), u['id']))
+
+    ann_title = '帝國創世公告 (Phase 7)'
     ann_content = (
-        'Phase 6.5 實景奢華版上線：真實奧地利哈修塔特晨霧湖景、卡拉拉大理石《大衛像》與《雅典娜像》展台、'
-        '標題兩側實拍級雅典愛奧尼亞石柱，並啟用 Supabase 資料庫連線池全面加速！'
+        'Phase 7 IG 社群影音與極速優化上線：新增影片上傳、Reels 短影音、24 小時限時動態、'
+        '個人檔案與簡介、公開/好友/私密貼文權限、@ 標記好友、即時搜尋自動提示與貼文留言功能，'
+        '同時全面加速連線池與畫面渲染！'
     )
     if db.is_pg:
         db.execute(
@@ -350,8 +587,116 @@ def init_db():
 init_db()
 
 
+# ==============================================================================
+# HELPERS: AVATARS, MENTIONS, FRIENDSHIP, MEDIA STORAGE
+# ==============================================================================
+MENTION_RE = re.compile(r'@([A-Za-z0-9_\-\u4e00-\u9fff]{2,24})')
+
+
+def avatar_url_for(user_id, avatar_version, has_avatar=True):
+    if avatar_version:
+        return f'/avatar/{user_id}?v={avatar_version}'
+    if has_avatar:
+        return f'/avatar/{user_id}'
+    return ''
+
+
+def _get_friend_ids(db, uid):
+    rows = db.fetchall("""
+        SELECT CASE WHEN requester_id = ? THEN addressee_id ELSE requester_id END AS fid
+        FROM friends
+        WHERE (requester_id = ? OR addressee_id = ?) AND status = 'accepted'
+    """, (uid, uid, uid))
+    return {r['fid'] for r in rows}
+
+
+def _record_mentions(db, actor_id, text, post_id=None, comment_id=None):
+    if not text:
+        return []
+    names = list(dict.fromkeys(MENTION_RE.findall(text)))[:10]
+    if not names:
+        return []
+    notified = []
+    for uname in names:
+        row = db.fetchone('SELECT id, username FROM users WHERE username = ?', (uname,))
+        if row and row['id'] != actor_id:
+            db.execute(
+                'INSERT INTO mentions (mentioned_user_id, actor_user_id, post_id, comment_id, is_read) VALUES (?, ?, ?, ?, 0)',
+                (row['id'], actor_id, post_id, comment_id)
+            )
+            notified.append(row['username'])
+    return notified
+
+
+def _upload_to_supabase_storage(raw_bytes: bytes, mime_type: str, ext: str):
+    if not USE_SUPABASE_STORAGE:
+        return ''
+    obj_name = f"{datetime.utcnow().strftime('%Y%m')}/{secrets.token_hex(12)}.{ext}"
+    url = f"{SUPABASE_URL}/storage/v1/object/{SUPABASE_BUCKET}/{obj_name}"
+    req = urllib.request.Request(
+        url,
+        data=raw_bytes,
+        headers={
+            'Authorization': f'Bearer {SUPABASE_SERVICE_KEY}',
+            'apikey': SUPABASE_SERVICE_KEY,
+            'Content-Type': mime_type,
+            'x-upsert': 'true'
+        },
+        method='POST'
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            if 200 <= resp.status < 300:
+                return f"{SUPABASE_URL}/storage/v1/object/public/{SUPABASE_BUCKET}/{obj_name}"
+    except Exception:
+        return ''
+    return ''
+
+
+def _save_media_bytes(db, user_id: int, raw_bytes: bytes, mime_type: str, media_kind: str):
+    ext_map = {
+        'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif',
+        'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'video/ogg': 'ogv'
+    }
+    ext = ext_map.get(mime_type, 'bin')
+    external_url = _upload_to_supabase_storage(raw_bytes, mime_type, ext) if USE_SUPABASE_STORAGE else ''
+    if external_url:
+        media_id = db.insert_returning_id(
+            'INSERT INTO media_files (user_id, mime_type, media_kind, data_bin, external_url, size_bytes) VALUES (?, ?, ?, NULL, ?, ?)',
+            (user_id, mime_type, media_kind, external_url, len(raw_bytes))
+        )
+    else:
+        blob_val = psycopg2.Binary(raw_bytes) if db.is_pg else sqlite3.Binary(raw_bytes)
+        media_id = db.insert_returning_id(
+            'INSERT INTO media_files (user_id, mime_type, media_kind, data_bin, external_url, size_bytes) VALUES (?, ?, ?, ?, ?, ?)',
+            (user_id, mime_type, media_kind, blob_val, '', len(raw_bytes))
+        )
+        media_ram_cache.set(media_id, {'mime': mime_type, 'bytes': raw_bytes, 'external_url': ''}, len(raw_bytes))
+    return media_id
+
+
+def _load_media_record(media_id: int):
+    cached = media_ram_cache.get(media_id)
+    if cached is not None:
+        return cached
+    db = get_db()
+    try:
+        row = db.fetchone('SELECT mime_type, data_bin, external_url, size_bytes FROM media_files WHERE id = ?', (media_id,))
+    finally:
+        db.close()
+    if not row:
+        return None
+    raw = bytes(row['data_bin']) if row.get('data_bin') is not None else b''
+    entry = {'mime': row['mime_type'], 'bytes': raw, 'external_url': row.get('external_url') or ''}
+    if raw:
+        media_ram_cache.set(media_id, entry, len(raw))
+    return entry
+
+
+# ==============================================================================
+# 2FA EMAIL & AUTH DECORATORS
+# ==============================================================================
 def send_2fa_email(to_email, code, action_label):
-    """Send 6-digit OTP email via Resend HTTPS API (Render Free friendly), Webhook, or SMTP."""
     subject = f"[Imperium Arcanum] 作者雙重驗證碼：{code}"
     html_body = (
         '<div style="background:#100E0C;color:#EAE0D5;padding:28px;font-family:Georgia,serif;'
@@ -374,11 +719,8 @@ def send_2fa_email(to_email, code, action_label):
     if resend_key:
         from_addr = os.environ.get('RESEND_FROM', 'Imperium Arcanum <onboarding@resend.dev>').strip()
         payload = json.dumps({
-            'from': from_addr,
-            'to': [to_email],
-            'subject': subject,
-            'html': html_body,
-            'text': text_body
+            'from': from_addr, 'to': [to_email], 'subject': subject,
+            'html': html_body, 'text': text_body
         }).encode('utf-8')
         req = urllib.request.Request(
             'https://api.resend.com/emails',
@@ -386,7 +728,7 @@ def send_2fa_email(to_email, code, action_label):
             headers={
                 'Authorization': f'Bearer {resend_key}',
                 'Content-Type': 'application/json',
-                'User-Agent': 'ImperiumArcanum/6.0'
+                'User-Agent': 'ImperiumArcanum/7.0'
             },
             method='POST'
         )
@@ -404,17 +746,13 @@ def send_2fa_email(to_email, code, action_label):
     webhook_url = os.environ.get('MAIL_WEBHOOK_URL', '').strip()
     if webhook_url:
         payload = json.dumps({
-            'to': to_email,
-            'subject': subject,
-            'body': text_body,
-            'html': html_body,
-            'code': code,
+            'to': to_email, 'subject': subject, 'body': text_body,
+            'html': html_body, 'code': code,
             'secret': os.environ.get('MAIL_WEBHOOK_SECRET', '')
         }).encode('utf-8')
         req = urllib.request.Request(
-            webhook_url,
-            data=payload,
-            headers={'Content-Type': 'application/json', 'User-Agent': 'ImperiumArcanum/6.0'},
+            webhook_url, data=payload,
+            headers={'Content-Type': 'application/json', 'User-Agent': 'ImperiumArcanum/7.0'},
             method='POST'
         )
         try:
@@ -438,7 +776,7 @@ def send_2fa_email(to_email, code, action_label):
                 server.sendmail(smtp_email, [to_email], msg.as_string())
             return True, None
         except Exception as e:
-            return False, f'SMTP 寄信失敗（Render 免費方案封鎖 SMTP 埠號，請改用 RESEND_API_KEY）：{str(e)}'
+            return False, f'SMTP 寄信失敗：{str(e)}'
 
     return False, '尚未在 Render Environment 設定寄信金鑰（請新增 RESEND_API_KEY）'
 
@@ -449,19 +787,13 @@ def issue_otp(store_key, user_id, purpose, action_label):
     if existing and (now - existing['sent_at']) < OTP_COOLDOWN_SECONDS:
         wait = int(OTP_COOLDOWN_SECONDS - (now - existing['sent_at'])) + 1
         return False, f'請等待 {wait} 秒後再重新寄送驗證碼'
-
     code = f"{secrets.randbelow(1000000):06d}"
     ok, err = send_2fa_email(ADMIN_EMAIL, code, action_label)
     if not ok:
         return False, err
-
     otp_store[store_key] = {
-        'code': code,
-        'expires_at': now + OTP_EXPIRE_SECONDS,
-        'sent_at': now,
-        'attempts': 0,
-        'user_id': user_id,
-        'purpose': purpose
+        'code': code, 'expires_at': now + OTP_EXPIRE_SECONDS,
+        'sent_at': now, 'attempts': 0, 'user_id': user_id, 'purpose': purpose
     }
     return True, None
 
@@ -476,12 +808,10 @@ def verify_otp(store_key, user_id, purpose, submitted_code):
     if record['attempts'] >= OTP_MAX_ATTEMPTS:
         otp_store.pop(store_key, None)
         return False, '錯誤次數過多，驗證碼已作廢，請重新發送'
-
     record['attempts'] += 1
     if secrets.compare_digest(record['code'], (submitted_code or '').strip()):
         otp_store.pop(store_key, None)
         return True, None
-
     left = OTP_MAX_ATTEMPTS - record['attempts']
     if left <= 0:
         otp_store.pop(store_key, None)
@@ -504,630 +834,18 @@ def admin_required(f):
         if 'user_id' not in session:
             return jsonify({'error': '請先登入'}), 401
         db = get_db()
-        user = db.fetchone('SELECT is_admin FROM users WHERE id = ?', (session['user_id'],))
-        db.close()
+        try:
+            user = db.fetchone('SELECT is_admin FROM users WHERE id = ?', (session['user_id'],))
+        finally:
+            db.close()
         if not user or not user['is_admin']:
             return jsonify({'error': '僅帝國作者（管理員）可執行此操作'}), 403
         return f(*args, **kwargs)
     return decorated
 
 
-@app.route('/')
-def index():
-    return render_template('index.html')
-
-
-@app.route('/api/health')
-def health():
-    return jsonify({
-        'status': 'ok',
-        'phase': '6.6',
-        'database': 'postgresql' if USE_PG else 'sqlite'
-    })
-
-
-@app.route('/api/me')
-def get_me():
-    db_mode = 'postgresql' if USE_PG else 'sqlite'
-    if 'user_id' not in session:
-        return jsonify({'authenticated': False, 'db_mode': db_mode})
-    db = get_db()
-    user = db.fetchone('SELECT id, username, avatar, public_key, is_admin FROM users WHERE id = ?', (session['user_id'],))
-    db.close()
-    if not user:
-        session.clear()
-        return jsonify({'authenticated': False, 'db_mode': db_mode})
-    return jsonify({
-        'authenticated': True,
-        'db_mode': db_mode,
-        'user': {
-            'id': user['id'],
-            'username': user['username'],
-            'avatar': user['avatar'],
-            'public_key': user['public_key'],
-            'is_admin': bool(user['is_admin'])
-        }
-    })
-
-
-@app.route('/api/register', methods=['POST'])
-def register():
-    data = request.get_json() or {}
-    username = (data.get('username') or '').strip()
-    password = data.get('password') or ''
-    public_key = data.get('public_key') or ''
-
-    if len(username) < 2 or len(username) > 24:
-        return jsonify({'error': '使用者名稱長度需為 2 至 24 字元'}), 400
-    if len(password) < 6:
-        return jsonify({'error': '密碼長度至少需要 6 個字元'}), 400
-
-    db = get_db()
-    try:
-        user_id = db.insert_returning_id(
-            'INSERT INTO users (username, password_hash, public_key, is_admin) VALUES (?, ?, ?, 0)',
-            (username, generate_password_hash(password), public_key)
-        )
-        db.commit()
-    except DB_INTEGRITY_ERRORS:
-        db.rollback()
-        db.close()
-        return jsonify({'error': '此名稱已被使用，請換一個'}), 409
-
-    db.close()
-    session['user_id'] = user_id
-    return jsonify({
-        'db_mode': 'postgresql' if USE_PG else 'sqlite',
-        'user': {
-            'id': user_id,
-            'username': username,
-            'avatar': '',
-            'public_key': public_key,
-            'is_admin': False
-        }
-    })
-
-
-@app.route('/api/login', methods=['POST'])
-def login():
-    data = request.get_json() or {}
-    username = (data.get('username') or '').strip()
-    password = data.get('password') or ''
-
-    db = get_db()
-    user = db.fetchone('SELECT * FROM users WHERE username = ?', (username,))
-    db.close()
-
-    if not user or not check_password_hash(user['password_hash'], password):
-        return jsonify({'error': '帳號或密碼錯誤'}), 401
-
-    if user['is_admin']:
-        store_key = f"login_2fa_{user['id']}"
-        ok, err = issue_otp(store_key, user['id'], 'login_2fa', f"管理員帳號「{user['username']}」登入驗證")
-        if not ok:
-            return jsonify({'error': err}), 503
-        session.pop('user_id', None)
-        session['pending_2fa_user_id'] = user['id']
-        return jsonify({
-            'requires_2fa': True,
-            'message': '偵測到管理員登入，已將 6 位數驗證碼寄送至綁定的 Gmail 信箱。'
-        })
-
-    session['user_id'] = user['id']
-    return jsonify({
-        'db_mode': 'postgresql' if USE_PG else 'sqlite',
-        'user': {
-            'id': user['id'],
-            'username': user['username'],
-            'avatar': user['avatar'],
-            'public_key': user['public_key'],
-            'is_admin': False
-        }
-    })
-
-
-@app.route('/api/login/verify-2fa', methods=['POST'])
-def verify_login_2fa():
-    pending_uid = session.get('pending_2fa_user_id')
-    if not pending_uid:
-        return jsonify({'error': '沒有進行中的雙重驗證請求，請重新登入'}), 400
-    data = request.get_json() or {}
-    code = (data.get('code') or '').strip()
-
-    ok, err = verify_otp(f"login_2fa_{pending_uid}", pending_uid, 'login_2fa', code)
-    if not ok:
-        return jsonify({'error': err}), 401
-
-    db = get_db()
-    user = db.fetchone('SELECT id, username, avatar, public_key, is_admin FROM users WHERE id = ?', (pending_uid,))
-    db.close()
-    if not user:
-        session.clear()
-        return jsonify({'error': '找不到帳號'}), 404
-
-    session.pop('pending_2fa_user_id', None)
-    session['user_id'] = user['id']
-    return jsonify({
-        'db_mode': 'postgresql' if USE_PG else 'sqlite',
-        'user': {
-            'id': user['id'],
-            'username': user['username'],
-            'avatar': user['avatar'],
-            'public_key': user['public_key'],
-            'is_admin': bool(user['is_admin'])
-        }
-    })
-
-
-@app.route('/api/login/resend-2fa', methods=['POST'])
-def resend_login_2fa():
-    pending_uid = session.get('pending_2fa_user_id')
-    if not pending_uid:
-        return jsonify({'error': '沒有進行中的雙重驗證請求'}), 400
-    db = get_db()
-    user = db.fetchone('SELECT username FROM users WHERE id = ?', (pending_uid,))
-    db.close()
-    if not user:
-        return jsonify({'error': '找不到帳號'}), 404
-    ok, err = issue_otp(f"login_2fa_{pending_uid}", pending_uid, 'login_2fa', f"管理員帳號「{user['username']}」登入驗證")
-    if not ok:
-        return jsonify({'error': err}), 429 if '等待' in (err or '') else 503
-    return jsonify({'ok': True, 'message': '驗證碼已重新寄出，請檢查 Gmail 信箱。'})
-
-
-# --- Admin Claim via Gmail 2FA ---
-@app.route('/api/admin/claim/request', methods=['POST'])
-@login_required
-def request_admin_claim():
-    data = request.get_json() or {}
-    submitted_email = (data.get('email') or '').strip().lower()
-    if not submitted_email or not secrets.compare_digest(submitted_email, ADMIN_EMAIL):
-        return jsonify({'error': '信箱與系統綁定的作者 Gmail 不符'}), 403
-
-    uid = session['user_id']
-    db = get_db()
-    user = db.fetchone('SELECT username, is_admin FROM users WHERE id = ?', (uid,))
-    db.close()
-    if not user:
-        return jsonify({'error': '找不到帳號'}), 404
-    if user['is_admin']:
-        return jsonify({'error': '你已經是帝國作者（管理員）'}), 400
-
-    ok, err = issue_otp(f"claim_admin_{uid}", uid, 'claim_admin', f"驗證「{user['username']}」成為帝國作者（管理員）")
-    if not ok:
-        return jsonify({'error': err}), 429 if '等待' in (err or '') else 503
-    return jsonify({'ok': True, 'message': '已寄出 6 位數驗證碼至你的 Gmail，請查收並輸入。'})
-
-
-@app.route('/api/admin/claim/verify', methods=['POST'])
-@login_required
-def verify_admin_claim():
-    uid = session['user_id']
-    data = request.get_json() or {}
-    code = (data.get('code') or '').strip()
-
-    ok, err = verify_otp(f"claim_admin_{uid}", uid, 'claim_admin', code)
-    if not ok:
-        return jsonify({'error': err}), 401
-
-    db = get_db()
-    db.execute('UPDATE users SET is_admin = 1 WHERE id = ?', (uid,))
-    db.commit()
-    user = db.fetchone('SELECT id, username, avatar, public_key, is_admin FROM users WHERE id = ?', (uid,))
-    db.close()
-    return jsonify({
-        'ok': True,
-        'user': {
-            'id': user['id'],
-            'username': user['username'],
-            'avatar': user['avatar'],
-            'public_key': user['public_key'],
-            'is_admin': bool(user['is_admin'])
-        }
-    })
-
-
-# --- Admin Member Roster ---
-@app.route('/api/admin/users', methods=['GET'])
-@admin_required
-def admin_list_users():
-    db = get_db()
-    rows = db.fetchall("""
-        SELECT id, username, is_admin, created_at,
-               CASE WHEN public_key != '' THEN 1 ELSE 0 END AS has_key
-        FROM users
-        ORDER BY id ASC
-    """)
-    db.close()
-    return jsonify({
-        'db_mode': 'postgresql' if USE_PG else 'sqlite',
-        'users': rows
-    })
-
-
-@app.route('/api/admin/users/<int:target_id>', methods=['DELETE'])
-@admin_required
-def admin_delete_user(target_id):
-    if target_id == session['user_id']:
-        return jsonify({'error': '無法移除自己的管理員帳號'}), 400
-    db = get_db()
-    target = db.fetchone('SELECT id, is_admin FROM users WHERE id = ?', (target_id,))
-    if not target:
-        db.close()
-        return jsonify({'error': '找不到此成員'}), 404
-    if target['is_admin']:
-        db.close()
-        return jsonify({'error': '無法移除其他管理員帳號'}), 403
-
-    db.execute('DELETE FROM post_likes WHERE user_id = ? OR post_id IN (SELECT id FROM posts WHERE user_id = ?)', (target_id, target_id))
-    db.execute('DELETE FROM posts WHERE user_id = ?', (target_id,))
-    db.execute('DELETE FROM friends WHERE requester_id = ? OR addressee_id = ?', (target_id, target_id))
-    db.execute('DELETE FROM mails WHERE sender_id = ? OR recipient_id = ?', (target_id, target_id))
-    db.execute('DELETE FROM users WHERE id = ?', (target_id,))
-    db.commit()
-    db.close()
-    return jsonify({'ok': True})
-
-
-@app.route('/api/logout', methods=['POST'])
-def logout():
-    session.clear()
-    return jsonify({'ok': True})
-
-
-@app.route('/api/public_key', methods=['POST'])
-@login_required
-def update_public_key():
-    data = request.get_json() or {}
-    public_key = data.get('public_key') or ''
-    if not public_key:
-        return jsonify({'error': '缺少公鑰'}), 400
-    db = get_db()
-    db.execute('UPDATE users SET public_key = ? WHERE id = ?', (public_key, session['user_id']))
-    db.commit()
-    db.close()
-    return jsonify({'ok': True})
-
-
-@app.route('/api/avatar', methods=['POST'])
-@login_required
-def update_avatar():
-    data = request.get_json() or {}
-    avatar = data.get('avatar') or ''
-    if len(avatar) > 600000:
-        return jsonify({'error': '頭像檔案過大'}), 400
-    db = get_db()
-    db.execute('UPDATE users SET avatar = ? WHERE id = ?', (avatar, session['user_id']))
-    db.commit()
-    db.close()
-    return jsonify({'ok': True, 'avatar': avatar})
-
-
-# --- Channels & Announcement ---
-@app.route('/api/channels', methods=['GET'])
-def get_channels():
-    is_authed = 'user_id' in session
-    db = get_db()
-    try:
-        rows = db.fetchall('SELECT id, name, category, description, channel_key FROM channels ORDER BY category, id')
-        updated = False
-        for r in rows:
-            if not r.get('channel_key'):
-                new_key = _gen_aes256_b64()
-                db.execute('UPDATE channels SET channel_key = ? WHERE id = ?', (new_key, r['id']))
-                r['channel_key'] = new_key
-                updated = True
-        if updated:
-            db.commit()
-    finally:
-        db.close()
-    if not is_authed:
-        for r in rows:
-            r.pop('channel_key', None)
-    return jsonify(rows)
-
-
-@app.route('/api/channels', methods=['POST'])
-@admin_required
-def create_channel():
-    data = request.get_json() or {}
-    name = (data.get('name') or '').strip()
-    category = (data.get('category') or '自訂頻道').strip()
-    description = (data.get('description') or '').strip()
-    if not name:
-        return jsonify({'error': '頻道名稱不可為空'}), 400
-    db = get_db()
-    try:
-        db.execute(
-            'INSERT INTO channels (name, category, description, channel_key) VALUES (?, ?, ?, ?)',
-            (name, category, description, _gen_aes256_b64())
-        )
-        db.commit()
-    except DB_INTEGRITY_ERRORS:
-        db.rollback()
-        db.close()
-        return jsonify({'error': '頻道名稱已存在'}), 409
-    db.close()
-    return jsonify({'ok': True})
-
-
-@app.route('/api/announcement', methods=['GET'])
-def get_announcement():
-    db = get_db()
-    row = db.fetchone('SELECT title, content, updated_at FROM announcements WHERE id = 1')
-    db.close()
-    return jsonify(row or {'title': '帝國創世公告', 'content': ''})
-
-
-@app.route('/api/announcement', methods=['POST'])
-@admin_required
-def update_announcement():
-    data = request.get_json() or {}
-    title = (data.get('title') or '').strip()
-    content = (data.get('content') or '').strip()
-    if not title or not content:
-        return jsonify({'error': '標題與內容不可為空'}), 400
-    db = get_db()
-    db.execute(
-        'UPDATE announcements SET title = ?, content = ?, updated_at = CURRENT_TIMESTAMP WHERE id = 1',
-        (title, content)
-    )
-    db.commit()
-    db.close()
-    socketio.emit('announcement_updated', {'title': title, 'content': content})
-    return jsonify({'ok': True})
-
-
-# --- Plaza Feed (Single-Like Heart Toggle & Full-Ratio Images) ---
-@app.route('/api/posts', methods=['GET'])
-@login_required
-def get_posts():
-    uid = session['user_id']
-    db = get_db()
-    rows = db.fetchall("""
-        SELECT p.id, p.content, p.image, p.created_at, p.user_id,
-               u.username, u.avatar, u.is_admin,
-               (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id) AS likes,
-               CASE WHEN EXISTS (
-                   SELECT 1 FROM post_likes pl WHERE pl.post_id = p.id AND pl.user_id = ?
-               ) THEN 1 ELSE 0 END AS liked_by_me
-        FROM posts p
-        JOIN users u ON p.user_id = u.id
-        ORDER BY p.id DESC LIMIT 50
-    """, (uid,))
-    db.close()
-    for r in rows:
-        r['liked_by_me'] = bool(r['liked_by_me'])
-        r['is_admin'] = bool(r['is_admin'])
-    return jsonify(rows)
-
-
-@app.route('/api/posts', methods=['POST'])
-@login_required
-def create_post():
-    data = request.get_json() or {}
-    content = (data.get('content') or '').strip()
-    image = data.get('image') or ''
-    if not content and not image:
-        return jsonify({'error': '內容或圖片不可皆為空'}), 400
-    if len(image) > 4000000:
-        return jsonify({'error': '圖片過大，請選擇較小的圖片'}), 400
-    db = get_db()
-    db.execute('INSERT INTO posts (user_id, content, image) VALUES (?, ?, ?)', (session['user_id'], content, image))
-    db.commit()
-    db.close()
-    return jsonify({'ok': True})
-
-
-@app.route('/api/posts/<int:post_id>/like', methods=['POST'])
-@login_required
-def toggle_like_post(post_id):
-    uid = session['user_id']
-    db = get_db()
-    post = db.fetchone('SELECT id FROM posts WHERE id = ?', (post_id,))
-    if not post:
-        db.close()
-        return jsonify({'error': '找不到貼文'}), 404
-
-    existing = db.fetchone('SELECT 1 AS hit FROM post_likes WHERE post_id = ? AND user_id = ?', (post_id, uid))
-    if existing:
-        db.execute('DELETE FROM post_likes WHERE post_id = ? AND user_id = ?', (post_id, uid))
-        liked = False
-    else:
-        try:
-            db.execute('INSERT INTO post_likes (post_id, user_id) VALUES (?, ?)', (post_id, uid))
-            liked = True
-        except DB_INTEGRITY_ERRORS:
-            db.rollback()
-            liked = True
-
-    cnt_row = db.fetchone('SELECT COUNT(*) AS cnt FROM post_likes WHERE post_id = ?', (post_id,))
-    likes_count = int(cnt_row['cnt']) if cnt_row else 0
-    db.execute('UPDATE posts SET likes = ? WHERE id = ?', (likes_count, post_id))
-    db.commit()
-    db.close()
-    return jsonify({'likes': likes_count, 'liked': liked})
-
-
-@app.route('/api/posts/<int:post_id>', methods=['DELETE'])
-@login_required
-def delete_post(post_id):
-    db = get_db()
-    me = db.fetchone('SELECT is_admin FROM users WHERE id = ?', (session['user_id'],))
-    post = db.fetchone('SELECT user_id FROM posts WHERE id = ?', (post_id,))
-    if not post:
-        db.close()
-        return jsonify({'error': '找不到貼文'}), 404
-    if post['user_id'] != session['user_id'] and not (me and me['is_admin']):
-        db.close()
-        return jsonify({'error': '無權限刪除此貼文'}), 403
-    db.execute('DELETE FROM post_likes WHERE post_id = ?', (post_id,))
-    db.execute('DELETE FROM posts WHERE id = ?', (post_id,))
-    db.commit()
-    db.close()
-    return jsonify({'ok': True})
-
-
-# --- Friends & ECDH Public Keys ---
-@app.route('/api/friends', methods=['GET'])
-@login_required
-def get_friends():
-    uid = session['user_id']
-    db = get_db()
-    accepted = db.fetchall("""
-        SELECT u.id, u.username, u.avatar, u.public_key, u.is_admin
-        FROM friends f
-        JOIN users u ON (CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END) = u.id
-        WHERE (f.requester_id = ? OR f.addressee_id = ?) AND f.status = 'accepted'
-    """, (uid, uid, uid))
-
-    pending = db.fetchall("""
-        SELECT f.id as req_id, u.id, u.username, u.avatar
-        FROM friends f
-        JOIN users u ON f.requester_id = u.id
-        WHERE f.addressee_id = ? AND f.status = 'pending'
-    """, (uid,))
-    db.close()
-    return jsonify({
-        'friends': accepted,
-        'pending': pending
-    })
-
-
-@app.route('/api/friends/request', methods=['POST'])
-@login_required
-def request_friend():
-    data = request.get_json() or {}
-    target_name = (data.get('username') or '').strip()
-    uid = session['user_id']
-    db = get_db()
-    target = db.fetchone('SELECT id FROM users WHERE username = ?', (target_name,))
-    if not target:
-        db.close()
-        return jsonify({'error': '找不到此使用者'}), 404
-    if target['id'] == uid:
-        db.close()
-        return jsonify({'error': '不能加自己為好友'}), 400
-    exists = db.fetchone("""
-        SELECT id, status FROM friends
-        WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)
-    """, (uid, target['id'], target['id'], uid))
-    if exists:
-        db.close()
-        return jsonify({'error': '你們已經是好友或已送出邀請'}), 409
-    db.execute("INSERT INTO friends (requester_id, addressee_id, status) VALUES (?, ?, 'pending')", (uid, target['id']))
-    db.commit()
-    db.close()
-    return jsonify({'ok': True})
-
-
-@app.route('/api/friends/respond', methods=['POST'])
-@login_required
-def respond_friend():
-    data = request.get_json() or {}
-    req_id = data.get('req_id')
-    action = data.get('action')
-    db = get_db()
-    if action == 'accept':
-        db.execute("UPDATE friends SET status = 'accepted' WHERE id = ? AND addressee_id = ?", (req_id, session['user_id']))
-    else:
-        db.execute('DELETE FROM friends WHERE id = ? AND addressee_id = ?', (req_id, session['user_id']))
-    db.commit()
-    db.close()
-    return jsonify({'ok': True})
-
-
-# --- Internal E2EE Mail ---
-@app.route('/api/users/lookup/<username>', methods=['GET'])
-@login_required
-def lookup_user(username):
-    db = get_db()
-    u = db.fetchone('SELECT id, username, public_key FROM users WHERE username = ?', (username,))
-    db.close()
-    if not u:
-        return jsonify({'error': '找不到此收件人'}), 404
-    if not u['public_key']:
-        return jsonify({'error': '該使用者尚未產生 ECDH 公鑰，請對方重新登入一次'}), 400
-    return jsonify(u)
-
-
-@app.route('/api/mail', methods=['GET'])
-@login_required
-def get_mails():
-    uid = session['user_id']
-    db = get_db()
-    inbox = db.fetchall("""
-        SELECT m.*, u.username as peer_name, u.public_key as peer_public_key
-        FROM mails m JOIN users u ON m.sender_id = u.id
-        WHERE m.recipient_id = ? ORDER BY m.id DESC LIMIT 50
-    """, (uid,))
-    sent = db.fetchall("""
-        SELECT m.*, u.username as peer_name, u.public_key as peer_public_key
-        FROM mails m JOIN users u ON m.recipient_id = u.id
-        WHERE m.sender_id = ? ORDER BY m.id DESC LIMIT 50
-    """, (uid,))
-    db.close()
-    return jsonify({
-        'inbox': inbox,
-        'sent': sent
-    })
-
-
-@app.route('/api/mail', methods=['POST'])
-@login_required
-def send_mail():
-    data = request.get_json() or {}
-    recipient_id = data.get('recipient_id')
-    db = get_db()
-    db.execute("""
-        INSERT INTO mails (sender_id, recipient_id, subject_cipher, subject_iv, body_cipher, body_iv)
-        VALUES (?, ?, ?, ?, ?, ?)
-    """, (
-        session['user_id'], recipient_id,
-        data.get('subject_cipher'), data.get('subject_iv'),
-        data.get('body_cipher'), data.get('body_iv')
-    ))
-    db.commit()
-    db.close()
-    return jsonify({'ok': True})
-
-
-
-@app.route('/api/notifications/summary', methods=['GET'])
-@login_required
-def notifications_summary():
-    uid = session['user_id']
-    try:
-        since_mail_id = int(request.args.get('since_mail_id', 0))
-    except (TypeError, ValueError):
-        since_mail_id = 0
-
-    db = get_db()
-    pending_row = db.fetchone(
-        "SELECT COUNT(*) AS cnt FROM friends WHERE addressee_id = ? AND status = 'pending'",
-        (uid,)
-    )
-    mail_max_row = db.fetchone(
-        "SELECT COALESCE(MAX(id), 0) AS max_id FROM mails WHERE recipient_id = ?",
-        (uid,)
-    )
-    unread_mail_row = db.fetchone(
-        "SELECT COUNT(*) AS cnt FROM mails WHERE recipient_id = ? AND id > ?",
-        (uid, since_mail_id)
-    )
-    db.close()
-    return jsonify({
-        'pending_friends': int(pending_row['cnt']) if pending_row else 0,
-        'latest_mail_id': int(mail_max_row['max_id']) if mail_max_row else 0,
-        'unread_mails': int(unread_mail_row['cnt']) if unread_mail_row else 0
-    })
-
-
-# --- Socket.IO Blind Relay & WebRTC Signaling ---
-
 # ==============================================================================
-# REAL VISUAL ASSETS (HALLSTATT / DAVID / ATHENA / ATHENIAN IONIC COLUMN)
-# Stored permanently in Supabase PostgreSQL + in-memory cache + HTTP immutable cache
+# CACHED CORE HELPERS (Channels, Announcement, Site Assets)
 # ==============================================================================
 ALLOWED_SITE_ASSETS = ('hallstatt', 'david', 'athena', 'column')
 _asset_cache = {}
@@ -1180,13 +898,62 @@ def _get_asset_cached(key: str):
     return None
 
 
-@app.route('/api/site-assets', methods=['GET'])
-def list_site_assets():
-    db = get_db()
+def _get_channels_cached(db=None, include_keys=False):
+    cached = ttl_cache.get('channels_full')
+    if cached is None:
+        own_db = db is None
+        if own_db:
+            db = get_db()
+        try:
+            rows = db.fetchall('SELECT id, name, category, description, channel_key FROM channels ORDER BY category, id')
+            updated = False
+            for r in rows:
+                if not r.get('channel_key'):
+                    new_key = _gen_aes256_b64()
+                    db.execute('UPDATE channels SET channel_key = ? WHERE id = ?', (new_key, r['id']))
+                    r['channel_key'] = new_key
+                    updated = True
+            if updated:
+                db.commit()
+        finally:
+            if own_db:
+                db.close()
+        cached = rows
+        ttl_cache.set('channels_full', cached, ttl=60.0)
+    if include_keys:
+        return [dict(r) for r in cached]
+    return [{k: v for k, v in r.items() if k != 'channel_key'} for r in cached]
+
+
+def _get_announcement_cached(db=None):
+    cached = ttl_cache.get('announcement')
+    if cached is not None:
+        return cached
+    own_db = db is None
+    if own_db:
+        db = get_db()
+    try:
+        row = db.fetchone('SELECT title, content, updated_at FROM announcements WHERE id = 1')
+    finally:
+        if own_db:
+            db.close()
+    res = row or {'title': '帝國創世公告', 'content': ''}
+    ttl_cache.set('announcement', res, ttl=60.0)
+    return res
+
+
+def _get_site_assets_manifest_cached(db=None):
+    cached = ttl_cache.get('site_assets_manifest')
+    if cached is not None:
+        return cached
+    own_db = db is None
+    if own_db:
+        db = get_db()
     try:
         rows = db.fetchall('SELECT asset_key, version FROM site_assets')
     finally:
-        db.close()
+        if own_db:
+            db.close()
     ver_map = {r['asset_key']: r['version'] for r in rows}
     result = {}
     for key in ALLOWED_SITE_ASSETS:
@@ -1200,7 +967,1332 @@ def list_site_assets():
                 result[key] = {'exists': True, 'version': v, 'url': f'/asset/{key}?v={v}'}
             else:
                 result[key] = {'exists': False, 'version': '', 'url': ''}
-    return jsonify(result)
+    ttl_cache.set('site_assets_manifest', result, ttl=120.0)
+    return result
+
+
+# ==============================================================================
+# CORE ROUTES & SINGLE-CALL BOOTSTRAP (Eliminates 6-request startup waterfall!)
+# ==============================================================================
+@app.route('/')
+def index():
+    return render_template('index.html')
+
+
+@app.route('/api/health')
+def health():
+    return jsonify({
+        'status': 'ok',
+        'phase': 7,
+        'database': 'postgresql' if USE_PG else 'sqlite',
+        'media_storage': 'supabase_storage' if USE_SUPABASE_STORAGE else 'database_stream'
+    })
+
+
+@app.route('/api/bootstrap')
+def bootstrap():
+    db_mode = 'postgresql' if USE_PG else 'sqlite'
+    uid = session.get('user_id')
+    try:
+        since_mail_id = int(request.args.get('since_mail_id', 0))
+    except (TypeError, ValueError):
+        since_mail_id = 0
+
+    user_payload = None
+    notif = {'pending_friends': 0, 'latest_mail_id': 0, 'unread_mails': 0, 'unread_mentions': 0}
+
+    db = get_db()
+    try:
+        if uid:
+            u = db.fetchone(
+                'SELECT id, username, bio, avatar_version, CASE WHEN avatar != \'\' THEN 1 ELSE 0 END AS has_av, public_key, is_admin FROM users WHERE id = ?',
+                (uid,)
+            )
+            if u:
+                user_payload = {
+                    'id': u['id'],
+                    'username': u['username'],
+                    'bio': u.get('bio') or '',
+                    'avatar': avatar_url_for(u['id'], u.get('avatar_version'), bool(u.get('has_av'))),
+                    'public_key': u['public_key'],
+                    'is_admin': bool(u['is_admin'])
+                }
+                stats = db.fetchone("""
+                    SELECT
+                        (SELECT COUNT(*) FROM friends WHERE addressee_id = ? AND status = 'pending') AS pending_friends,
+                        (SELECT COALESCE(MAX(id), 0) FROM mails WHERE recipient_id = ?) AS latest_mail_id,
+                        (SELECT COUNT(*) FROM mails WHERE recipient_id = ? AND id > ?) AS unread_mails,
+                        (SELECT COUNT(*) FROM mentions WHERE mentioned_user_id = ? AND is_read = 0) AS unread_mentions
+                """, (uid, uid, uid, since_mail_id, uid))
+                if stats:
+                    notif = {k: int(stats[k] or 0) for k in notif}
+            else:
+                session.clear()
+
+        channels = _get_channels_cached(db=db, include_keys=bool(user_payload))
+        announcement = _get_announcement_cached(db=db)
+        site_assets = _get_site_assets_manifest_cached(db=db)
+    finally:
+        db.close()
+
+    return jsonify({
+        'authenticated': bool(user_payload),
+        'db_mode': db_mode,
+        'user': user_payload,
+        'channels': channels,
+        'announcement': announcement,
+        'site_assets': site_assets,
+        'notifications': notif
+    })
+
+
+@app.route('/api/me')
+def get_me():
+    db_mode = 'postgresql' if USE_PG else 'sqlite'
+    if 'user_id' not in session:
+        return jsonify({'authenticated': False, 'db_mode': db_mode})
+    db = get_db()
+    try:
+        user = db.fetchone(
+            "SELECT id, username, bio, avatar_version, CASE WHEN avatar != '' THEN 1 ELSE 0 END AS has_av, public_key, is_admin FROM users WHERE id = ?",
+            (session['user_id'],)
+        )
+    finally:
+        db.close()
+    if not user:
+        session.clear()
+        return jsonify({'authenticated': False, 'db_mode': db_mode})
+    return jsonify({
+        'authenticated': True,
+        'db_mode': db_mode,
+        'user': {
+            'id': user['id'],
+            'username': user['username'],
+            'bio': user.get('bio') or '',
+            'avatar': avatar_url_for(user['id'], user.get('avatar_version'), bool(user.get('has_av'))),
+            'public_key': user['public_key'],
+            'is_admin': bool(user['is_admin'])
+        }
+    })
+
+
+@app.route('/api/register', methods=['POST'])
+def register():
+    data = request.get_json() or {}
+    username = (data.get('username') or '').strip()
+    password = data.get('password') or ''
+    public_key = data.get('public_key') or ''
+
+    if len(username) < 2 or len(username) > 24:
+        return jsonify({'error': '使用者名稱長度需為 2 至 24 字元'}), 400
+    if len(password) < 6:
+        return jsonify({'error': '密碼長度至少需要 6 個字元'}), 400
+
+    db = get_db()
+    try:
+        user_id = db.insert_returning_id(
+            'INSERT INTO users (username, password_hash, public_key, is_admin) VALUES (?, ?, ?, 0)',
+            (username, generate_password_hash(password), public_key)
+        )
+        db.commit()
+    except DB_INTEGRITY_ERRORS:
+        db.rollback()
+        db.close()
+        return jsonify({'error': '此名稱已被使用，請換一個'}), 409
+    db.close()
+    session['user_id'] = user_id
+    return jsonify({
+        'db_mode': 'postgresql' if USE_PG else 'sqlite',
+        'user': {
+            'id': user_id, 'username': username, 'bio': '',
+            'avatar': '', 'public_key': public_key, 'is_admin': False
+        }
+    })
+
+
+@app.route('/api/login', methods=['POST'])
+def login():
+    data = request.get_json() or {}
+    username = (data.get('username') or '').strip()
+    password = data.get('password') or ''
+
+    db = get_db()
+    try:
+        user = db.fetchone('SELECT * FROM users WHERE username = ?', (username,))
+    finally:
+        db.close()
+
+    if not user or not check_password_hash(user['password_hash'], password):
+        return jsonify({'error': '帳號或密碼錯誤'}), 401
+
+    if user['is_admin']:
+        store_key = f"login_2fa_{user['id']}"
+        ok, err = issue_otp(store_key, user['id'], 'login_2fa', f"管理員帳號「{user['username']}」登入驗證")
+        if not ok:
+            return jsonify({'error': err}), 503
+        session.pop('user_id', None)
+        session['pending_2fa_user_id'] = user['id']
+        return jsonify({
+            'requires_2fa': True,
+            'message': '偵測到管理員登入，已將 6 位數驗證碼寄送至綁定的 Gmail 信箱。'
+        })
+
+    session['user_id'] = user['id']
+    return jsonify({
+        'db_mode': 'postgresql' if USE_PG else 'sqlite',
+        'user': {
+            'id': user['id'], 'username': user['username'],
+            'bio': user.get('bio') or '',
+            'avatar': avatar_url_for(user['id'], user.get('avatar_version'), bool(user.get('avatar'))),
+            'public_key': user['public_key'], 'is_admin': False
+        }
+    })
+
+
+@app.route('/api/login/verify-2fa', methods=['POST'])
+def verify_login_2fa():
+    pending_uid = session.get('pending_2fa_user_id')
+    if not pending_uid:
+        return jsonify({'error': '沒有進行中的雙重驗證請求，請重新登入'}), 400
+    data = request.get_json() or {}
+    code = (data.get('code') or '').strip()
+    ok, err = verify_otp(f"login_2fa_{pending_uid}", pending_uid, 'login_2fa', code)
+    if not ok:
+        return jsonify({'error': err}), 401
+
+    db = get_db()
+    try:
+        user = db.fetchone(
+            "SELECT id, username, bio, avatar_version, CASE WHEN avatar != '' THEN 1 ELSE 0 END AS has_av, public_key, is_admin FROM users WHERE id = ?",
+            (pending_uid,)
+        )
+    finally:
+        db.close()
+    if not user:
+        session.clear()
+        return jsonify({'error': '找不到帳號'}), 404
+
+    session.pop('pending_2fa_user_id', None)
+    session['user_id'] = user['id']
+    return jsonify({
+        'db_mode': 'postgresql' if USE_PG else 'sqlite',
+        'user': {
+            'id': user['id'], 'username': user['username'],
+            'bio': user.get('bio') or '',
+            'avatar': avatar_url_for(user['id'], user.get('avatar_version'), bool(user.get('has_av'))),
+            'public_key': user['public_key'], 'is_admin': bool(user['is_admin'])
+        }
+    })
+
+
+@app.route('/api/login/resend-2fa', methods=['POST'])
+def resend_login_2fa():
+    pending_uid = session.get('pending_2fa_user_id')
+    if not pending_uid:
+        return jsonify({'error': '沒有進行中的雙重驗證請求'}), 400
+    db = get_db()
+    try:
+        user = db.fetchone('SELECT username FROM users WHERE id = ?', (pending_uid,))
+    finally:
+        db.close()
+    if not user:
+        return jsonify({'error': '找不到帳號'}), 404
+    ok, err = issue_otp(f"login_2fa_{pending_uid}", pending_uid, 'login_2fa', f"管理員帳號「{user['username']}」登入驗證")
+    if not ok:
+        return jsonify({'error': err}), 429 if '等待' in (err or '') else 503
+    return jsonify({'ok': True, 'message': '驗證碼已重新寄出，請檢查 Gmail 信箱。'})
+
+
+# --- Admin Claim & Roster ---
+@app.route('/api/admin/claim/request', methods=['POST'])
+@login_required
+def request_admin_claim():
+    data = request.get_json() or {}
+    submitted_email = (data.get('email') or '').strip().lower()
+    if not submitted_email or not secrets.compare_digest(submitted_email, ADMIN_EMAIL):
+        return jsonify({'error': '信箱與系統綁定的作者 Gmail 不符'}), 403
+    uid = session['user_id']
+    db = get_db()
+    try:
+        user = db.fetchone('SELECT username, is_admin FROM users WHERE id = ?', (uid,))
+    finally:
+        db.close()
+    if not user:
+        return jsonify({'error': '找不到帳號'}), 404
+    if user['is_admin']:
+        return jsonify({'error': '你已經是帝國作者（管理員）'}), 400
+    ok, err = issue_otp(f"claim_admin_{uid}", uid, 'claim_admin', f"驗證「{user['username']}」成為帝國作者（管理員）")
+    if not ok:
+        return jsonify({'error': err}), 429 if '等待' in (err or '') else 503
+    return jsonify({'ok': True, 'message': '已寄出 6 位數驗證碼至你的 Gmail，請查收並輸入。'})
+
+
+@app.route('/api/admin/claim/verify', methods=['POST'])
+@login_required
+def verify_admin_claim():
+    uid = session['user_id']
+    data = request.get_json() or {}
+    code = (data.get('code') or '').strip()
+    ok, err = verify_otp(f"claim_admin_{uid}", uid, 'claim_admin', code)
+    if not ok:
+        return jsonify({'error': err}), 401
+    db = get_db()
+    try:
+        db.execute('UPDATE users SET is_admin = 1 WHERE id = ?', (uid,))
+        db.commit()
+        user = db.fetchone(
+            "SELECT id, username, bio, avatar_version, CASE WHEN avatar != '' THEN 1 ELSE 0 END AS has_av, public_key, is_admin FROM users WHERE id = ?",
+            (uid,)
+        )
+    finally:
+        db.close()
+    return jsonify({
+        'ok': True,
+        'user': {
+            'id': user['id'], 'username': user['username'],
+            'bio': user.get('bio') or '',
+            'avatar': avatar_url_for(user['id'], user.get('avatar_version'), bool(user.get('has_av'))),
+            'public_key': user['public_key'], 'is_admin': bool(user['is_admin'])
+        }
+    })
+
+
+@app.route('/api/admin/users', methods=['GET'])
+@admin_required
+def admin_list_users():
+    db = get_db()
+    try:
+        rows = db.fetchall("""
+            SELECT id, username, is_admin, created_at,
+                   CASE WHEN public_key != '' THEN 1 ELSE 0 END AS has_key
+            FROM users ORDER BY id ASC
+        """)
+    finally:
+        db.close()
+    return jsonify({'db_mode': 'postgresql' if USE_PG else 'sqlite', 'users': rows})
+
+
+@app.route('/api/admin/users/<int:target_id>', methods=['DELETE'])
+@admin_required
+def admin_delete_user(target_id):
+    if target_id == session['user_id']:
+        return jsonify({'error': '無法移除自己的管理員帳號'}), 400
+    db = get_db()
+    try:
+        target = db.fetchone('SELECT id, is_admin FROM users WHERE id = ?', (target_id,))
+        if not target:
+            return jsonify({'error': '找不到此成員'}), 404
+        if target['is_admin']:
+            return jsonify({'error': '無法移除其他管理員帳號'}), 403
+        db.execute('DELETE FROM mentions WHERE mentioned_user_id = ? OR actor_user_id = ?', (target_id, target_id))
+        db.execute('DELETE FROM story_views WHERE user_id = ?', (target_id,))
+        db.execute('DELETE FROM stories WHERE user_id = ?', (target_id,))
+        db.execute('DELETE FROM post_comments WHERE user_id = ?', (target_id,))
+        db.execute('DELETE FROM post_likes WHERE user_id = ? OR post_id IN (SELECT id FROM posts WHERE user_id = ?)', (target_id, target_id))
+        db.execute('DELETE FROM posts WHERE user_id = ?', (target_id,))
+        db.execute('DELETE FROM media_files WHERE user_id = ?', (target_id,))
+        db.execute('DELETE FROM friends WHERE requester_id = ? OR addressee_id = ?', (target_id, target_id))
+        db.execute('DELETE FROM mails WHERE sender_id = ? OR recipient_id = ?', (target_id, target_id))
+        db.execute('DELETE FROM users WHERE id = ?', (target_id,))
+        db.commit()
+        avatar_ram_cache.delete(target_id)
+    finally:
+        db.close()
+    return jsonify({'ok': True})
+
+
+@app.route('/api/logout', methods=['POST'])
+def logout():
+    session.clear()
+    return jsonify({'ok': True})
+
+
+@app.route('/api/public_key', methods=['POST'])
+@login_required
+def update_public_key():
+    data = request.get_json() or {}
+    public_key = data.get('public_key') or ''
+    if not public_key:
+        return jsonify({'error': '缺少公鑰'}), 400
+    db = get_db()
+    try:
+        db.execute('UPDATE users SET public_key = ? WHERE id = ?', (public_key, session['user_id']))
+        db.commit()
+    finally:
+        db.close()
+    return jsonify({'ok': True})
+
+
+# ==============================================================================
+# CACHED AVATAR STREAMING & PROFILE MANAGEMENT (#6, #7)
+# ==============================================================================
+@app.route('/avatar/<int:user_id>', methods=['GET'])
+def serve_user_avatar(user_id):
+    cached = avatar_ram_cache.get(user_id)
+    if cached is None:
+        db = get_db()
+        try:
+            row = db.fetchone('SELECT avatar, avatar_version FROM users WHERE id = ?', (user_id,))
+        finally:
+            db.close()
+        if not row or not row.get('avatar'):
+            return ('', 404)
+        av_str = row['avatar']
+        if av_str.startswith('data:image/') and ';base64,' in av_str:
+            hdr, b64 = av_str.split(';base64,', 1)
+            mime = hdr.replace('data:', '').strip()
+            try:
+                raw = base64.b64decode(b64)
+            except Exception:
+                return ('', 404)
+            cached = {'mime': mime, 'bytes': raw, 'ver': row.get('avatar_version') or '1'}
+            avatar_ram_cache.set(user_id, cached, len(raw))
+        else:
+            return ('', 404)
+    resp = Response(cached['bytes'], mimetype=cached['mime'])
+    if request.args.get('v'):
+        resp.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+    else:
+        resp.headers['Cache-Control'] = 'public, max-age=300'
+    return resp
+
+
+@app.route('/api/avatar', methods=['POST'])
+@login_required
+def update_avatar():
+    data = request.get_json() or {}
+    avatar = data.get('avatar') or ''
+    if len(avatar) > 600000:
+        return jsonify({'error': '頭像檔案過大'}), 400
+    uid = session['user_id']
+    ver = secrets.token_hex(4)
+    db = get_db()
+    try:
+        db.execute('UPDATE users SET avatar = ?, avatar_version = ? WHERE id = ?', (avatar, ver, uid))
+        db.commit()
+    finally:
+        db.close()
+    avatar_ram_cache.delete(uid)
+    return jsonify({'ok': True, 'avatar': avatar_url_for(uid, ver, True)})
+
+
+@app.route('/api/profile', methods=['POST'])
+@login_required
+def update_my_profile():
+    data = request.get_json() or {}
+    bio = (data.get('bio') or '').strip()[:300]
+    uid = session['user_id']
+    db = get_db()
+    try:
+        db.execute('UPDATE users SET bio = ? WHERE id = ?', (bio, uid))
+        db.commit()
+    finally:
+        db.close()
+    return jsonify({'ok': True, 'bio': bio})
+
+
+@app.route('/api/users/search', methods=['GET'])
+@login_required
+def search_users():
+    q = (request.args.get('q') or '').strip()
+    limit = min(12, max(1, int(request.args.get('limit', 8) or 8)))
+    db = get_db()
+    try:
+        if q:
+            like_pat = f"%{q}%"
+            if db.is_pg:
+                rows = db.fetchall("""
+                    SELECT id, username, bio, avatar_version,
+                           CASE WHEN avatar != '' THEN 1 ELSE 0 END AS has_av,
+                           is_admin
+                    FROM users
+                    WHERE username ILIKE ?
+                    ORDER BY CASE WHEN LOWER(username) LIKE LOWER(?) THEN 0 ELSE 1 END, username ASC
+                    LIMIT ?
+                """, (like_pat, f"{q}%", limit))
+            else:
+                rows = db.fetchall("""
+                    SELECT id, username, bio, avatar_version,
+                           CASE WHEN avatar != '' THEN 1 ELSE 0 END AS has_av,
+                           is_admin
+                    FROM users
+                    WHERE LOWER(username) LIKE LOWER(?)
+                    ORDER BY CASE WHEN LOWER(username) LIKE LOWER(?) THEN 0 ELSE 1 END, username ASC
+                    LIMIT ?
+                """, (like_pat, f"{q}%", limit))
+        else:
+            rows = db.fetchall("""
+                SELECT id, username, bio, avatar_version,
+                       CASE WHEN avatar != '' THEN 1 ELSE 0 END AS has_av,
+                       is_admin
+                FROM users
+                ORDER BY id DESC LIMIT ?
+            """, (limit,))
+    finally:
+        db.close()
+    return jsonify([
+        {
+            'id': r['id'],
+            'username': r['username'],
+            'bio': (r.get('bio') or '')[:80],
+            'avatar': avatar_url_for(r['id'], r.get('avatar_version'), bool(r.get('has_av'))),
+            'is_admin': bool(r['is_admin'])
+        }
+        for r in rows
+    ])
+
+
+@app.route('/api/users/<username>/profile', methods=['GET'])
+@login_required
+def get_user_profile(username):
+    viewer_id = session['user_id']
+    db = get_db()
+    try:
+        target = db.fetchone(
+            "SELECT id, username, bio, avatar_version, CASE WHEN avatar != '' THEN 1 ELSE 0 END AS has_av, is_admin, created_at FROM users WHERE username = ?",
+            (username,)
+        )
+        if not target:
+            return jsonify({'error': '找不到此使用者'}), 404
+        tid = target['id']
+        is_me = (tid == viewer_id)
+        friend_status = 'self'
+        if not is_me:
+            fr = db.fetchone("""
+                SELECT id, requester_id, status FROM friends
+                WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)
+            """, (viewer_id, tid, tid, viewer_id))
+            if fr:
+                if fr['status'] == 'accepted':
+                    friend_status = 'accepted'
+                elif fr['requester_id'] == viewer_id:
+                    friend_status = 'pending_sent'
+                else:
+                    friend_status = 'pending_received'
+            else:
+                friend_status = 'none'
+
+        is_friend = (friend_status == 'accepted')
+        allowed_vis = ['public', 'friends', 'private'] if is_me else (['public', 'friends'] if is_friend else ['public'])
+        vis_placeholders = ','.join(['?'] * len(allowed_vis))
+
+        posts = db.fetchall(f"""
+            SELECT p.id, p.content, p.image, p.media_id, p.media_type, p.visibility, p.is_reel, p.created_at, p.user_id,
+                   (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id) AS likes,
+                   (SELECT COUNT(*) FROM post_comments pc WHERE pc.post_id = p.id) AS comment_count,
+                   CASE WHEN EXISTS (
+                       SELECT 1 FROM post_likes pl WHERE pl.post_id = p.id AND pl.user_id = ?
+                   ) THEN 1 ELSE 0 END AS liked_by_me
+            FROM posts p
+            WHERE p.user_id = ? AND COALESCE(p.visibility, 'public') IN ({vis_placeholders})
+            ORDER BY p.id DESC LIMIT 60
+        """, (viewer_id, tid, *allowed_vis))
+
+        friend_cnt_row = db.fetchone(
+            "SELECT COUNT(*) AS cnt FROM friends WHERE (requester_id = ? OR addressee_id = ?) AND status = 'accepted'",
+            (tid, tid)
+        )
+        now_str = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
+        story_cnt_row = db.fetchone(
+            f"SELECT COUNT(*) AS cnt FROM stories WHERE user_id = ? AND expires_at > ? AND visibility IN ({vis_placeholders})",
+            (tid, now_str, *allowed_vis)
+        )
+    finally:
+        db.close()
+
+    formatted_posts = []
+    formatted_reels = []
+    for p in posts:
+        m_url = f"/media/{p['media_id']}" if p.get('media_id') else (p.get('image') or '')
+        m_type = p.get('media_type') or ('image' if m_url else '')
+        item = {
+            'id': p['id'],
+            'user_id': p['user_id'],
+            'username': target['username'],
+            'avatar': avatar_url_for(tid, target.get('avatar_version'), bool(target.get('has_av'))),
+            'is_admin': bool(target['is_admin']),
+            'content': p['content'],
+            'media_url': m_url,
+            'media_type': m_type,
+            'visibility': p.get('visibility') or 'public',
+            'is_reel': bool(p.get('is_reel')),
+            'likes': int(p['likes'] or 0),
+            'comment_count': int(p['comment_count'] or 0),
+            'liked_by_me': bool(p['liked_by_me']),
+            'created_at': p['created_at']
+        }
+        if item['is_reel']:
+            formatted_reels.append(item)
+        else:
+            formatted_posts.append(item)
+
+    return jsonify({
+        'user': {
+            'id': tid,
+            'username': target['username'],
+            'bio': target.get('bio') or '',
+            'avatar': avatar_url_for(tid, target.get('avatar_version'), bool(target.get('has_av'))),
+            'is_admin': bool(target['is_admin']),
+            'created_at': target['created_at'],
+            'is_me': is_me,
+            'friend_status': friend_status,
+            'post_count': len(formatted_posts),
+            'reel_count': len(formatted_reels),
+            'friend_count': int(friend_cnt_row['cnt']) if friend_cnt_row else 0,
+            'active_story_count': int(story_cnt_row['cnt']) if story_cnt_row else 0
+        },
+        'posts': formatted_posts,
+        'reels': formatted_reels
+    })
+
+
+# ==============================================================================
+# MEDIA UPLOAD & HTTP RANGE STREAMING (#2 VIDEO / IMAGE / REELS / STORIES)
+# ==============================================================================
+ALLOWED_IMAGE_MIMES = {'image/jpeg', 'image/png', 'image/webp', 'image/gif'}
+ALLOWED_VIDEO_MIMES = {'video/mp4', 'video/webm', 'video/quicktime', 'video/ogg'}
+
+
+@app.route('/api/media/upload', methods=['POST'])
+@login_required
+def upload_media():
+    if 'file' not in request.files:
+        return jsonify({'error': '未選擇檔案'}), 400
+    f = request.files['file']
+    mime = (f.mimetype or '').split(';')[0].strip().lower()
+    if mime in ALLOWED_IMAGE_MIMES:
+        kind = 'image'
+    elif mime in ALLOWED_VIDEO_MIMES:
+        kind = 'video'
+    else:
+        return jsonify({'error': '不支援的檔案格式，請上傳圖片（JPG/PNG/WebP）或影片（MP4/WebM/MOV）'}), 400
+
+    raw = f.read()
+    if not raw:
+        return jsonify({'error': '檔案內容為空'}), 400
+    if len(raw) > MAX_MEDIA_UPLOAD_BYTES:
+        return jsonify({'error': f'檔案過大，單檔上限為 {MAX_MEDIA_UPLOAD_BYTES // (1024*1024)} MB'}), 400
+
+    db = get_db()
+    try:
+        media_id = _save_media_bytes(db, session['user_id'], raw, mime, kind)
+        db.commit()
+    finally:
+        db.close()
+
+    return jsonify({
+        'media_id': media_id,
+        'media_type': kind,
+        'url': f'/media/{media_id}',
+        'size_bytes': len(raw)
+    })
+
+
+@app.route('/media/<int:media_id>', methods=['GET'])
+def serve_media(media_id):
+    entry = _load_media_record(media_id)
+    if not entry:
+        return ('', 404)
+    if entry.get('external_url'):
+        return redirect(entry['external_url'], code=302)
+
+    data = entry['bytes']
+    mime = entry['mime']
+    total = len(data)
+    range_header = request.headers.get('Range')
+
+    if range_header and range_header.startswith('bytes='):
+        m = re.match(r'bytes=(\d*)-(\d*)', range_header)
+        if m:
+            start = int(m.group(1)) if m.group(1) else 0
+            end = int(m.group(2)) if m.group(2) else min(start + 2 * 1024 * 1024 - 1, total - 1)
+            if start >= total:
+                return Response(status=416, headers={'Content-Range': f'bytes */{total}'})
+            end = min(end, total - 1)
+            chunk = data[start:end + 1]
+            resp = Response(chunk, status=206, mimetype=mime, direct_passthrough=True)
+            resp.headers['Content-Range'] = f'bytes {start}-{end}/{total}'
+            resp.headers['Accept-Ranges'] = 'bytes'
+            resp.headers['Content-Length'] = str(len(chunk))
+            resp.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+            return resp
+
+    resp = Response(data, status=200, mimetype=mime, direct_passthrough=True)
+    resp.headers['Accept-Ranges'] = 'bytes'
+    resp.headers['Content-Length'] = str(total)
+    resp.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+    return resp
+
+
+# ==============================================================================
+# CHANNELS & ANNOUNCEMENT
+# ==============================================================================
+@app.route('/api/channels', methods=['GET'])
+def get_channels():
+    return jsonify(_get_channels_cached(include_keys=('user_id' in session)))
+
+
+@app.route('/api/channels', methods=['POST'])
+@admin_required
+def create_channel():
+    data = request.get_json() or {}
+    name = (data.get('name') or '').strip()
+    category = (data.get('category') or '自訂頻道').strip()
+    description = (data.get('description') or '').strip()
+    if not name:
+        return jsonify({'error': '頻道名稱不可為空'}), 400
+    db = get_db()
+    try:
+        db.execute(
+            'INSERT INTO channels (name, category, description, channel_key) VALUES (?, ?, ?, ?)',
+            (name, category, description, _gen_aes256_b64())
+        )
+        db.commit()
+        ttl_cache.invalidate('channels_full')
+    except DB_INTEGRITY_ERRORS:
+        db.rollback()
+        db.close()
+        return jsonify({'error': '頻道名稱已存在'}), 409
+    db.close()
+    return jsonify({'ok': True})
+
+
+@app.route('/api/announcement', methods=['GET'])
+def get_announcement():
+    return jsonify(_get_announcement_cached())
+
+
+@app.route('/api/announcement', methods=['POST'])
+@admin_required
+def update_announcement():
+    data = request.get_json() or {}
+    title = (data.get('title') or '').strip()
+    content = (data.get('content') or '').strip()
+    if not title or not content:
+        return jsonify({'error': '標題與內容不可為空'}), 400
+    db = get_db()
+    try:
+        db.execute(
+            'UPDATE announcements SET title = ?, content = ?, updated_at = CURRENT_TIMESTAMP WHERE id = 1',
+            (title, content)
+        )
+        db.commit()
+        ttl_cache.invalidate('announcement')
+    finally:
+        db.close()
+    socketio.emit('announcement_updated', {'title': title, 'content': content})
+    return jsonify({'ok': True})
+
+
+# ==============================================================================
+# PLAZA POSTS, REELS, VISIBILITY, LIKES, COMMENTS & @MENTIONS (#2, #3, #6, #9, #16)
+# ==============================================================================
+@app.route('/api/posts', methods=['GET'])
+@login_required
+def get_posts():
+    uid = session['user_id']
+    kind = (request.args.get('kind') or 'post').strip().lower()
+    is_reel = 1 if kind == 'reel' else 0
+    db = get_db()
+    try:
+        friend_ids = _get_friend_ids(db, uid)
+        rows = db.fetchall("""
+            SELECT p.id, p.content, p.image, p.media_id, p.media_type, p.visibility, p.is_reel, p.created_at, p.user_id,
+                   u.username, u.avatar_version,
+                   CASE WHEN u.avatar != '' THEN 1 ELSE 0 END AS has_av,
+                   u.is_admin,
+                   (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id) AS likes,
+                   (SELECT COUNT(*) FROM post_comments pc WHERE pc.post_id = p.id) AS comment_count,
+                   CASE WHEN EXISTS (
+                       SELECT 1 FROM post_likes pl WHERE pl.post_id = p.id AND pl.user_id = ?
+                   ) THEN 1 ELSE 0 END AS liked_by_me
+            FROM posts p
+            JOIN users u ON p.user_id = u.id
+            WHERE COALESCE(p.is_reel, 0) = ?
+            ORDER BY p.id DESC LIMIT 60
+        """, (uid, is_reel))
+    finally:
+        db.close()
+
+    out = []
+    for r in rows:
+        vis = r.get('visibility') or 'public'
+        author_id = r['user_id']
+        if author_id != uid:
+            if vis == 'private':
+                continue
+            if vis == 'friends' and author_id not in friend_ids:
+                continue
+        m_url = f"/media/{r['media_id']}" if r.get('media_id') else (r.get('image') or '')
+        m_type = r.get('media_type') or ('image' if m_url else '')
+        out.append({
+            'id': r['id'],
+            'user_id': author_id,
+            'username': r['username'],
+            'avatar': avatar_url_for(author_id, r.get('avatar_version'), bool(r.get('has_av'))),
+            'is_admin': bool(r['is_admin']),
+            'content': r['content'],
+            'image': m_url if m_type == 'image' else '',
+            'media_url': m_url,
+            'media_type': m_type,
+            'visibility': vis,
+            'is_reel': bool(r.get('is_reel')),
+            'likes': int(r['likes'] or 0),
+            'comment_count': int(r['comment_count'] or 0),
+            'liked_by_me': bool(r['liked_by_me']),
+            'created_at': r['created_at']
+        })
+    return jsonify(out)
+
+
+@app.route('/api/posts', methods=['POST'])
+@login_required
+def create_post():
+    data = request.get_json() or {}
+    content = (data.get('content') or '').strip()
+    image_b64 = data.get('image') or ''
+    media_id = data.get('media_id')
+    media_type = (data.get('media_type') or '').strip().lower()
+    visibility = (data.get('visibility') or 'public').strip().lower()
+    is_reel = 1 if data.get('is_reel') else 0
+
+    if visibility not in ('public', 'friends', 'private'):
+        visibility = 'public'
+    if is_reel and (not media_id or media_type != 'video'):
+        return jsonify({'error': 'Reels 必須上傳影片檔案'}), 400
+    if not content and not image_b64 and not media_id:
+        return jsonify({'error': '內容、圖片或影片不可皆為空'}), 400
+
+    uid = session['user_id']
+    db = get_db()
+    try:
+        # Convert legacy inline base64 image into fast cached media_files row automatically
+        if not media_id and image_b64.startswith('data:image/') and ';base64,' in image_b64:
+            hdr, b64_part = image_b64.split(';base64,', 1)
+            mime = hdr.replace('data:', '').strip().lower()
+            raw = base64.b64decode(b64_part)
+            if len(raw) > MAX_MEDIA_UPLOAD_BYTES:
+                return jsonify({'error': '圖片過大'}), 400
+            media_id = _save_media_bytes(db, uid, raw, mime, 'image')
+            media_type = 'image'
+            image_b64 = ''
+
+        post_id = db.insert_returning_id(
+            'INSERT INTO posts (user_id, content, image, media_id, media_type, visibility, is_reel) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            (uid, content, image_b64, media_id, media_type, visibility, is_reel)
+        )
+        notified = _record_mentions(db, uid, content, post_id=post_id)
+        db.commit()
+    finally:
+        db.close()
+
+    for uname in notified:
+        socketio.emit('mention_notification', {'post_id': post_id, 'is_reel': bool(is_reel)}, room=f'user_{uname}')
+
+    return jsonify({'ok': True, 'id': post_id})
+
+
+@app.route('/api/posts/<int:post_id>/visibility', methods=['POST'])
+@login_required
+def update_post_visibility(post_id):
+    data = request.get_json() or {}
+    vis = (data.get('visibility') or '').strip().lower()
+    if vis not in ('public', 'friends', 'private'):
+        return jsonify({'error': '無效的可見度設定'}), 400
+    db = get_db()
+    try:
+        post = db.fetchone('SELECT user_id FROM posts WHERE id = ?', (post_id,))
+        if not post:
+            return jsonify({'error': '找不到貼文'}), 404
+        if post['user_id'] != session['user_id']:
+            return jsonify({'error': '只有作者可修改隱私設定'}), 403
+        db.execute('UPDATE posts SET visibility = ? WHERE id = ?', (vis, post_id))
+        db.commit()
+    finally:
+        db.close()
+    return jsonify({'ok': True, 'visibility': vis})
+
+
+@app.route('/api/posts/<int:post_id>/like', methods=['POST'])
+@login_required
+def toggle_like_post(post_id):
+    uid = session['user_id']
+    db = get_db()
+    try:
+        post = db.fetchone('SELECT id FROM posts WHERE id = ?', (post_id,))
+        if not post:
+            return jsonify({'error': '找不到貼文'}), 404
+        existing = db.fetchone('SELECT 1 AS hit FROM post_likes WHERE post_id = ? AND user_id = ?', (post_id, uid))
+        if existing:
+            db.execute('DELETE FROM post_likes WHERE post_id = ? AND user_id = ?', (post_id, uid))
+            liked = False
+        else:
+            try:
+                db.execute('INSERT INTO post_likes (post_id, user_id) VALUES (?, ?)', (post_id, uid))
+                liked = True
+            except DB_INTEGRITY_ERRORS:
+                db.rollback()
+                liked = True
+        cnt_row = db.fetchone('SELECT COUNT(*) AS cnt FROM post_likes WHERE post_id = ?', (post_id,))
+        likes_count = int(cnt_row['cnt']) if cnt_row else 0
+        db.execute('UPDATE posts SET likes = ? WHERE id = ?', (likes_count, post_id))
+        db.commit()
+    finally:
+        db.close()
+    return jsonify({'likes': likes_count, 'liked': liked})
+
+
+@app.route('/api/posts/<int:post_id>', methods=['DELETE'])
+@login_required
+def delete_post(post_id):
+    db = get_db()
+    try:
+        me = db.fetchone('SELECT is_admin FROM users WHERE id = ?', (session['user_id'],))
+        post = db.fetchone('SELECT user_id, media_id FROM posts WHERE id = ?', (post_id,))
+        if not post:
+            return jsonify({'error': '找不到貼文'}), 404
+        if post['user_id'] != session['user_id'] and not (me and me['is_admin']):
+            return jsonify({'error': '無權限刪除此貼文'}), 403
+        db.execute('DELETE FROM mentions WHERE post_id = ?', (post_id,))
+        db.execute('DELETE FROM post_comments WHERE post_id = ?', (post_id,))
+        db.execute('DELETE FROM post_likes WHERE post_id = ?', (post_id,))
+        db.execute('DELETE FROM posts WHERE id = ?', (post_id,))
+        if post.get('media_id'):
+            db.execute('DELETE FROM media_files WHERE id = ?', (post['media_id'],))
+            media_ram_cache.delete(post['media_id'])
+        db.commit()
+    finally:
+        db.close()
+    return jsonify({'ok': True})
+
+
+# --- Post & Reel Comments (#9) ---
+@app.route('/api/posts/<int:post_id>/comments', methods=['GET'])
+@login_required
+def get_comments(post_id):
+    db = get_db()
+    try:
+        rows = db.fetchall("""
+            SELECT c.id, c.post_id, c.user_id, c.content, c.created_at,
+                   u.username, u.avatar_version,
+                   CASE WHEN u.avatar != '' THEN 1 ELSE 0 END AS has_av,
+                   u.is_admin
+            FROM post_comments c
+            JOIN users u ON c.user_id = u.id
+            WHERE c.post_id = ?
+            ORDER BY c.id ASC LIMIT 120
+        """, (post_id,))
+    finally:
+        db.close()
+    return jsonify([
+        {
+            'id': r['id'],
+            'post_id': r['post_id'],
+            'user_id': r['user_id'],
+            'username': r['username'],
+            'avatar': avatar_url_for(r['user_id'], r.get('avatar_version'), bool(r.get('has_av'))),
+            'is_admin': bool(r['is_admin']),
+            'content': r['content'],
+            'created_at': r['created_at']
+        }
+        for r in rows
+    ])
+
+
+@app.route('/api/posts/<int:post_id>/comments', methods=['POST'])
+@login_required
+def add_comment(post_id):
+    data = request.get_json() or {}
+    content = (data.get('content') or '').strip()
+    if not content:
+        return jsonify({'error': '留言不可為空'}), 400
+    if len(content) > 600:
+        return jsonify({'error': '留言最多 600 字'}), 400
+    uid = session['user_id']
+    db = get_db()
+    try:
+        post = db.fetchone('SELECT id, is_reel FROM posts WHERE id = ?', (post_id,))
+        if not post:
+            return jsonify({'error': '找不到貼文'}), 404
+        cid = db.insert_returning_id(
+            'INSERT INTO post_comments (post_id, user_id, content) VALUES (?, ?, ?)',
+            (post_id, uid, content)
+        )
+        notified = _record_mentions(db, uid, content, post_id=post_id, comment_id=cid)
+        db.commit()
+        u = db.fetchone(
+            "SELECT username, avatar_version, CASE WHEN avatar != '' THEN 1 ELSE 0 END AS has_av, is_admin FROM users WHERE id = ?",
+            (uid,)
+        )
+        cnt_row = db.fetchone('SELECT COUNT(*) AS cnt FROM post_comments WHERE post_id = ?', (post_id,))
+    finally:
+        db.close()
+
+    for uname in notified:
+        socketio.emit('mention_notification', {'post_id': post_id, 'comment_id': cid}, room=f'user_{uname}')
+
+    return jsonify({
+        'comment': {
+            'id': cid,
+            'post_id': post_id,
+            'user_id': uid,
+            'username': u['username'],
+            'avatar': avatar_url_for(uid, u.get('avatar_version'), bool(u.get('has_av'))),
+            'is_admin': bool(u['is_admin']),
+            'content': content,
+            'created_at': datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
+        },
+        'comment_count': int(cnt_row['cnt']) if cnt_row else 1
+    })
+
+
+@app.route('/api/comments/<int:comment_id>', methods=['DELETE'])
+@login_required
+def delete_comment(comment_id):
+    uid = session['user_id']
+    db = get_db()
+    try:
+        me = db.fetchone('SELECT is_admin FROM users WHERE id = ?', (uid,))
+        c = db.fetchone('SELECT c.user_id, c.post_id, p.user_id AS post_owner FROM post_comments c JOIN posts p ON c.post_id = p.id WHERE c.id = ?', (comment_id,))
+        if not c:
+            return jsonify({'error': '找不到留言'}), 404
+        if c['user_id'] != uid and c['post_owner'] != uid and not (me and me['is_admin']):
+            return jsonify({'error': '無權限刪除此留言'}), 403
+        db.execute('DELETE FROM mentions WHERE comment_id = ?', (comment_id,))
+        db.execute('DELETE FROM post_comments WHERE id = ?', (comment_id,))
+        db.commit()
+        cnt_row = db.fetchone('SELECT COUNT(*) AS cnt FROM post_comments WHERE post_id = ?', (c['post_id'],))
+    finally:
+        db.close()
+    return jsonify({'ok': True, 'comment_count': int(cnt_row['cnt']) if cnt_row else 0})
+
+
+# ==============================================================================
+# 24-HOUR STORIES (限時動態 #6)
+# ==============================================================================
+@app.route('/api/stories', methods=['GET'])
+@login_required
+def get_stories():
+    uid = session['user_id']
+    now_str = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
+    db = get_db()
+    try:
+        friend_ids = _get_friend_ids(db, uid)
+        rows = db.fetchall("""
+            SELECT s.id, s.user_id, s.media_id, s.media_type, s.caption, s.visibility, s.created_at, s.expires_at,
+                   u.username, u.avatar_version,
+                   CASE WHEN u.avatar != '' THEN 1 ELSE 0 END AS has_av,
+                   (SELECT COUNT(*) FROM story_views sv WHERE sv.story_id = s.id) AS view_count,
+                   CASE WHEN EXISTS (
+                       SELECT 1 FROM story_views sv WHERE sv.story_id = s.id AND sv.user_id = ?
+                   ) THEN 1 ELSE 0 END AS viewed_by_me
+            FROM stories s
+            JOIN users u ON s.user_id = u.id
+            WHERE s.expires_at > ?
+            ORDER BY s.id ASC
+        """, (uid, now_str))
+    finally:
+        db.close()
+
+    groups = OrderedDict()
+    for r in rows:
+        author_id = r['user_id']
+        vis = r.get('visibility') or 'public'
+        if author_id != uid and vis == 'friends' and author_id not in friend_ids:
+            continue
+        if author_id != uid and vis == 'private':
+            continue
+        if author_id not in groups:
+            groups[author_id] = {
+                'user_id': author_id,
+                'username': r['username'],
+                'avatar': avatar_url_for(author_id, r.get('avatar_version'), bool(r.get('has_av'))),
+                'has_unseen': False,
+                'items': []
+            }
+        viewed = bool(r['viewed_by_me']) or (author_id == uid)
+        if not viewed:
+            groups[author_id]['has_unseen'] = True
+        groups[author_id]['items'].append({
+            'id': r['id'],
+            'user_id': author_id,
+            'username': r['username'],
+            'media_url': f"/media/{r['media_id']}",
+            'media_type': r['media_type'],
+            'caption': r.get('caption') or '',
+            'visibility': vis,
+            'view_count': int(r['view_count'] or 0),
+            'viewed_by_me': viewed,
+            'created_at': r['created_at'],
+            'expires_at': r['expires_at']
+        })
+    # Put current user's stories first, then unseen, then seen
+    ordered = sorted(groups.values(), key=lambda g: (0 if g['user_id'] == uid else (1 if g['has_unseen'] else 2)))
+    return jsonify(ordered)
+
+
+@app.route('/api/stories', methods=['POST'])
+@login_required
+def create_story():
+    data = request.get_json() or {}
+    media_id = data.get('media_id')
+    media_type = (data.get('media_type') or 'image').strip().lower()
+    caption = (data.get('caption') or '').strip()[:240]
+    visibility = (data.get('visibility') or 'public').strip().lower()
+    if visibility not in ('public', 'friends'):
+        visibility = 'public'
+    if not media_id:
+        return jsonify({'error': '限時動態需要上傳圖片或影片'}), 400
+    exp_str = (datetime.utcnow() + timedelta(hours=24)).strftime('%Y-%m-%d %H:%M:%S')
+    db = get_db()
+    try:
+        sid = db.insert_returning_id(
+            'INSERT INTO stories (user_id, media_id, media_type, caption, visibility, expires_at) VALUES (?, ?, ?, ?, ?, ?)',
+            (session['user_id'], media_id, media_type, caption, visibility, exp_str)
+        )
+        db.commit()
+    finally:
+        db.close()
+    return jsonify({'ok': True, 'id': sid})
+
+
+@app.route('/api/stories/<int:story_id>/view', methods=['POST'])
+@login_required
+def view_story(story_id):
+    db = get_db()
+    try:
+        if db.is_pg:
+            db.execute(
+                'INSERT INTO story_views (story_id, user_id) VALUES (?, ?) ON CONFLICT (story_id, user_id) DO NOTHING',
+                (story_id, session['user_id'])
+            )
+        else:
+            db.execute(
+                'INSERT OR IGNORE INTO story_views (story_id, user_id) VALUES (?, ?)',
+                (story_id, session['user_id'])
+            )
+        db.commit()
+    finally:
+        db.close()
+    return jsonify({'ok': True})
+
+
+@app.route('/api/stories/<int:story_id>', methods=['DELETE'])
+@login_required
+def delete_story(story_id):
+    uid = session['user_id']
+    db = get_db()
+    try:
+        me = db.fetchone('SELECT is_admin FROM users WHERE id = ?', (uid,))
+        st = db.fetchone('SELECT user_id, media_id FROM stories WHERE id = ?', (story_id,))
+        if not st:
+            return jsonify({'error': '找不到限時動態'}), 404
+        if st['user_id'] != uid and not (me and me['is_admin']):
+            return jsonify({'error': '無權限刪除'}), 403
+        db.execute('DELETE FROM story_views WHERE story_id = ?', (story_id,))
+        db.execute('DELETE FROM stories WHERE id = ?', (story_id,))
+        if st.get('media_id'):
+            db.execute('DELETE FROM media_files WHERE id = ?', (st['media_id'],))
+            media_ram_cache.delete(st['media_id'])
+        db.commit()
+    finally:
+        db.close()
+    return jsonify({'ok': True})
+
+
+@app.route('/api/mentions/read', methods=['POST'])
+@login_required
+def mark_mentions_read():
+    db = get_db()
+    try:
+        db.execute('UPDATE mentions SET is_read = 1 WHERE mentioned_user_id = ?', (session['user_id'],))
+        db.commit()
+    finally:
+        db.close()
+    return jsonify({'ok': True})
+
+
+# ==============================================================================
+# FRIENDS & ECDH PUBLIC KEYS
+# ==============================================================================
+@app.route('/api/friends', methods=['GET'])
+@login_required
+def get_friends():
+    uid = session['user_id']
+    db = get_db()
+    try:
+        accepted = db.fetchall("""
+            SELECT u.id, u.username, u.avatar_version,
+                   CASE WHEN u.avatar != '' THEN 1 ELSE 0 END AS has_av,
+                   u.public_key, u.is_admin
+            FROM friends f
+            JOIN users u ON (CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END) = u.id
+            WHERE (f.requester_id = ? OR f.addressee_id = ?) AND f.status = 'accepted'
+        """, (uid, uid, uid))
+        pending = db.fetchall("""
+            SELECT f.id as req_id, u.id, u.username, u.avatar_version,
+                   CASE WHEN u.avatar != '' THEN 1 ELSE 0 END AS has_av
+            FROM friends f
+            JOIN users u ON f.requester_id = u.id
+            WHERE f.addressee_id = ? AND f.status = 'pending'
+        """, (uid,))
+    finally:
+        db.close()
+
+    return jsonify({
+        'friends': [
+            {
+                'id': r['id'], 'username': r['username'],
+                'avatar': avatar_url_for(r['id'], r.get('avatar_version'), bool(r.get('has_av'))),
+                'public_key': r['public_key'], 'is_admin': bool(r['is_admin'])
+            } for r in accepted
+        ],
+        'pending': [
+            {
+                'req_id': r['req_id'], 'id': r['id'], 'username': r['username'],
+                'avatar': avatar_url_for(r['id'], r.get('avatar_version'), bool(r.get('has_av')))
+            } for r in pending
+        ]
+    })
+
+
+@app.route('/api/friends/request', methods=['POST'])
+@login_required
+def request_friend():
+    data = request.get_json() or {}
+    target_name = (data.get('username') or '').strip()
+    uid = session['user_id']
+    db = get_db()
+    try:
+        target = db.fetchone('SELECT id FROM users WHERE username = ?', (target_name,))
+        if not target:
+            return jsonify({'error': '找不到此使用者'}), 404
+        if target['id'] == uid:
+            return jsonify({'error': '不能加自己為好友'}), 400
+        exists = db.fetchone("""
+            SELECT id, status FROM friends
+            WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)
+        """, (uid, target['id'], target['id'], uid))
+        if exists:
+            return jsonify({'error': '你們已經是好友或已送出邀請'}), 409
+        db.execute("INSERT INTO friends (requester_id, addressee_id, status) VALUES (?, ?, 'pending')", (uid, target['id']))
+        db.commit()
+    finally:
+        db.close()
+    return jsonify({'ok': True})
+
+
+@app.route('/api/friends/respond', methods=['POST'])
+@login_required
+def respond_friend():
+    data = request.get_json() or {}
+    req_id = data.get('req_id')
+    action = data.get('action')
+    db = get_db()
+    try:
+        if action == 'accept':
+            db.execute("UPDATE friends SET status = 'accepted' WHERE id = ? AND addressee_id = ?", (req_id, session['user_id']))
+        else:
+            db.execute('DELETE FROM friends WHERE id = ? AND addressee_id = ?', (req_id, session['user_id']))
+        db.commit()
+    finally:
+        db.close()
+    return jsonify({'ok': True})
+
+
+# ==============================================================================
+# INTERNAL E2EE MAIL & NOTIFICATIONS
+# ==============================================================================
+@app.route('/api/users/lookup/<username>', methods=['GET'])
+@login_required
+def lookup_user(username):
+    db = get_db()
+    try:
+        u = db.fetchone('SELECT id, username, public_key FROM users WHERE username = ?', (username,))
+    finally:
+        db.close()
+    if not u:
+        return jsonify({'error': '找不到此收件人'}), 404
+    if not u['public_key']:
+        return jsonify({'error': '該使用者尚未產生 ECDH 公鑰，請對方重新登入一次'}), 400
+    return jsonify(u)
+
+
+@app.route('/api/mail', methods=['GET'])
+@login_required
+def get_mails():
+    uid = session['user_id']
+    db = get_db()
+    try:
+        inbox = db.fetchall("""
+            SELECT m.*, u.username as peer_name, u.public_key as peer_public_key
+            FROM mails m JOIN users u ON m.sender_id = u.id
+            WHERE m.recipient_id = ? ORDER BY m.id DESC LIMIT 50
+        """, (uid,))
+        sent = db.fetchall("""
+            SELECT m.*, u.username as peer_name, u.public_key as peer_public_key
+            FROM mails m JOIN users u ON m.recipient_id = u.id
+            WHERE m.sender_id = ? ORDER BY m.id DESC LIMIT 50
+        """, (uid,))
+    finally:
+        db.close()
+    return jsonify({'inbox': inbox, 'sent': sent})
+
+
+@app.route('/api/mail', methods=['POST'])
+@login_required
+def send_mail():
+    data = request.get_json() or {}
+    recipient_id = data.get('recipient_id')
+    db = get_db()
+    try:
+        db.execute("""
+            INSERT INTO mails (sender_id, recipient_id, subject_cipher, subject_iv, body_cipher, body_iv)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (
+            session['user_id'], recipient_id,
+            data.get('subject_cipher'), data.get('subject_iv'),
+            data.get('body_cipher'), data.get('body_iv')
+        ))
+        db.commit()
+    finally:
+        db.close()
+    return jsonify({'ok': True})
+
+
+@app.route('/api/notifications/summary', methods=['GET'])
+@login_required
+def notifications_summary():
+    uid = session['user_id']
+    try:
+        since_mail_id = int(request.args.get('since_mail_id', 0))
+    except (TypeError, ValueError):
+        since_mail_id = 0
+    db = get_db()
+    try:
+        stats = db.fetchone("""
+            SELECT
+                (SELECT COUNT(*) FROM friends WHERE addressee_id = ? AND status = 'pending') AS pending_friends,
+                (SELECT COALESCE(MAX(id), 0) FROM mails WHERE recipient_id = ?) AS latest_mail_id,
+                (SELECT COUNT(*) FROM mails WHERE recipient_id = ? AND id > ?) AS unread_mails,
+                (SELECT COUNT(*) FROM mentions WHERE mentioned_user_id = ? AND is_read = 0) AS unread_mentions
+        """, (uid, uid, uid, since_mail_id, uid))
+    finally:
+        db.close()
+    return jsonify({
+        'pending_friends': int(stats['pending_friends'] or 0) if stats else 0,
+        'latest_mail_id': int(stats['latest_mail_id'] or 0) if stats else 0,
+        'unread_mails': int(stats['unread_mails'] or 0) if stats else 0,
+        'unread_mentions': int(stats['unread_mentions'] or 0) if stats else 0
+    })
+
+
+# ==============================================================================
+# REAL VISUAL ASSETS (HALLSTATT / DAVID / ATHENA / ATHENIAN IONIC COLUMN)
+# ==============================================================================
+@app.route('/api/site-assets', methods=['GET'])
+def list_site_assets():
+    return jsonify(_get_site_assets_manifest_cached())
 
 
 @app.route('/asset/<key>', methods=['GET'])
@@ -1227,7 +2319,6 @@ def upload_site_asset():
         return jsonify({'error': '不支援的素材類型'}), 400
     if not data_url.startswith('data:image/') or ';base64,' not in data_url:
         return jsonify({'error': '圖片格式不正確'}), 400
-
     header, b64_payload = data_url.split(';base64,', 1)
     mime_type = header.replace('data:', '').strip()
     if mime_type not in ('image/png', 'image/jpeg', 'image/webp'):
@@ -1243,38 +2334,28 @@ def upload_site_asset():
     db = get_db()
     try:
         if db.is_pg:
-            db.execute(
-                """
+            db.execute("""
                 INSERT INTO site_assets (asset_key, mime_type, data_b64, version, updated_at)
                 VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
                 ON CONFLICT (asset_key) DO UPDATE SET
-                    mime_type = EXCLUDED.mime_type,
-                    data_b64 = EXCLUDED.data_b64,
-                    version = EXCLUDED.version,
-                    updated_at = CURRENT_TIMESTAMP
-                """,
-                (key, mime_type, b64_payload, version)
-            )
+                    mime_type = EXCLUDED.mime_type, data_b64 = EXCLUDED.data_b64,
+                    version = EXCLUDED.version, updated_at = CURRENT_TIMESTAMP
+            """, (key, mime_type, b64_payload, version))
         else:
-            db.execute(
-                """
+            db.execute("""
                 INSERT INTO site_assets (asset_key, mime_type, data_b64, version, updated_at)
                 VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
                 ON CONFLICT(asset_key) DO UPDATE SET
-                    mime_type = excluded.mime_type,
-                    data_b64 = excluded.data_b64,
-                    version = excluded.version,
-                    updated_at = CURRENT_TIMESTAMP
-                """,
-                (key, mime_type, b64_payload, version)
-            )
+                    mime_type = excluded.mime_type, data_b64 = excluded.data_b64,
+                    version = excluded.version, updated_at = CURRENT_TIMESTAMP
+            """, (key, mime_type, b64_payload, version))
         db.commit()
     finally:
         db.close()
 
     with _asset_cache_lock:
         _asset_cache[key] = {'mime': mime_type, 'bytes': raw_bytes, 'version': version}
-
+    ttl_cache.invalidate('site_assets_manifest')
     return jsonify({'status': 'ok', 'key': key, 'version': version, 'url': f'/asset/{key}?v={version}'})
 
 
@@ -1292,9 +2373,13 @@ def delete_site_asset(key):
         db.close()
     with _asset_cache_lock:
         _asset_cache.pop(key, None)
+    ttl_cache.invalidate('site_assets_manifest')
     return jsonify({'status': 'deleted', 'key': key})
 
 
+# ==============================================================================
+# SOCKET.IO BLIND RELAY & WEBRTC SIGNALING
+# ==============================================================================
 @socketio.on('register_user_socket')
 def on_register_user(data):
     username = (data.get('username') or '').strip()
@@ -1338,7 +2423,6 @@ def on_encrypted_message(data):
     }, room=room)
 
 
-# WebRTC Signaling (P2P Voice / Video)
 @socketio.on('webrtc_offer')
 def on_webrtc_offer(data):
     target = data.get('target')
@@ -1374,9 +2458,7 @@ def on_webrtc_ice(data):
 def on_webrtc_hangup(data):
     target = data.get('target')
     if target:
-        emit('webrtc_hangup', {
-            'sender': data.get('sender')
-        }, room=f'user_{target}')
+        emit('webrtc_hangup', {'sender': data.get('sender')}, room=f'user_{target}')
 
 
 if __name__ == '__main__':

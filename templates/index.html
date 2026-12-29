@@ -10,16 +10,15 @@
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <style>
     :root {
-      /* Obsidian Smoked Glass & Antique Champagne Gold Palette */
+      /* Zero-Lag Obsidian Smoked Glass & Antique Champagne Gold Palette */
       --bg-base: #0B121B;
-      --glass-rail: rgba(9, 15, 23, 0.78);
-      --glass-sidebar: rgba(11, 18, 28, 0.72);
-      --glass-panel: rgba(11, 18, 28, 0.72);
-      --glass-card: rgba(16, 25, 38, 0.80);
-      --glass-card-hover: rgba(22, 34, 51, 0.88);
-      --glass-input: rgba(8, 13, 20, 0.76);
+      --glass-rail: rgba(8, 13, 21, 0.88);
+      --glass-sidebar: rgba(10, 16, 25, 0.84);
+      --glass-panel: rgba(10, 16, 25, 0.84);
+      --glass-card: rgba(16, 25, 38, 0.90);
+      --glass-card-soft: rgba(13, 21, 32, 0.82);
+      --glass-input: rgba(7, 12, 19, 0.88);
 
-      /* Champagne Gold & Architectural Hairlines */
       --gold: #C9A96A;
       --gold-bright: #E6CB90;
       --gold-deep: #8F723B;
@@ -27,19 +26,17 @@
       --gold-line-strong: rgba(224, 194, 130, 0.56);
       --silver-line: rgba(196, 218, 238, 0.16);
 
-      /* Marble Ivory Typography */
       --ivory: #F3EFE6;
       --ivory-soft: #D6DFEA;
       --muted: #99ACBF;
 
-      /* Semantic Accents */
       --notify-red: #DC2626;
       --heart-red: #F43F5E;
       --crimson: #B93545;
       --emerald: #267355;
 
-      --shadow-luxury: 0 18px 46px rgba(4, 9, 15, 0.48);
-      --shadow-card: 0 8px 24px rgba(4, 9, 15, 0.32);
+      --shadow-luxury: 0 14px 36px rgba(4, 9, 15, 0.45);
+      --shadow-card: 0 6px 18px rgba(4, 9, 15, 0.30);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -60,7 +57,7 @@
     }
 
     /* ============================================================
-       LAYER 0: REAL HALLSTATT MORNING MIST PHOTOGRAPH (ZERO-LAG)
+       LAYER 0: REAL HALLSTATT MORNING MIST PHOTOGRAPH (60FPS ZERO-LAG)
        ============================================================ */
     .hallstatt-backdrop {
       position: fixed;
@@ -68,7 +65,7 @@
       z-index: 0;
       overflow: hidden;
       pointer-events: none;
-      background: linear-gradient(180deg, #1A2B3D 0%, #101C29 100%);
+      background: #101C29;
     }
     .hallstatt-photo {
       position: absolute;
@@ -77,25 +74,19 @@
       height: 100%;
       object-fit: cover;
       object-position: center 42%;
-      filter: contrast(1.04) saturate(0.96);
-      transform: translateZ(0);
     }
-    /* Crisp stationary vignette — lets snow peaks, church spire & lake reflection shine */
     .hallstatt-scrim {
       position: absolute;
       inset: 0;
       background:
         linear-gradient(180deg,
-          rgba(7, 12, 19, 0.56) 0%,
-          rgba(9, 15, 24, 0.22) 38%,
-          rgba(9, 15, 24, 0.26) 66%,
-          rgba(6, 11, 18, 0.62) 100%),
-        radial-gradient(ellipse 80% 70% at 50% 45%, transparent 45%, rgba(6, 10, 16, 0.42) 100%);
-      transition: opacity 0.4s ease;
+          rgba(7, 12, 19, 0.58) 0%,
+          rgba(9, 15, 24, 0.24) 38%,
+          rgba(9, 15, 24, 0.28) 66%,
+          rgba(6, 11, 18, 0.64) 100%);
+      transition: opacity 0.3s ease;
     }
-    body.mist-zen .hallstatt-scrim {
-      opacity: 0.28;
-    }
+    body.mist-zen .hallstatt-scrim { opacity: 0.25; }
 
     /* ============================================================
        LAYER 1: HEADER WITH REAL CARVED MARBLE ATHENIAN COLUMNS (#8)
@@ -104,15 +95,13 @@
       position: relative;
       z-index: 20;
       padding: 10px 22px 9px;
-      background: linear-gradient(180deg, rgba(8, 14, 22, 0.84) 0%, rgba(10, 17, 26, 0.68) 100%);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      background: linear-gradient(180deg, rgba(8, 14, 22, 0.90) 0%, rgba(10, 17, 26, 0.80) 100%);
       border-bottom: 1px solid var(--gold-line);
-      box-shadow: 0 6px 26px rgba(3, 8, 14, 0.36);
+      box-shadow: 0 4px 20px rgba(3, 8, 14, 0.36);
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: opacity 0.35s ease;
+      transition: opacity 0.3s ease;
     }
     .title-temple-lockup {
       display: flex;
@@ -122,27 +111,22 @@
       max-width: 100%;
     }
     .athenian-column-img {
-      height: 62px;
+      height: 60px;
       width: auto;
       display: block;
       flex-shrink: 0;
       object-fit: contain;
-      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.65)) brightness(1.03);
       user-select: none;
     }
-    .title-center-text {
-      text-align: center;
-      min-width: 0;
-    }
+    .title-center-text { text-align: center; min-width: 0; }
     .art-title {
       font-family: 'Cinzel Decorative', 'Cinzel', serif;
-      font-size: clamp(0.96rem, 2.0vw, 1.76rem);
+      font-size: clamp(0.96rem, 2.0vw, 1.72rem);
       font-weight: 900;
-      letter-spacing: 2.2px;
+      letter-spacing: 2px;
       background: linear-gradient(180deg, #FAF0D7 0%, #DFBE7B 52%, #A68443 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      text-shadow: 0 2px 18px rgba(212, 180, 114, 0.16);
       line-height: 1.24;
     }
     .motto-row {
@@ -153,7 +137,7 @@
       margin-top: 3px;
     }
     .motto-rule {
-      width: 36px;
+      width: 34px;
       height: 1px;
       background: linear-gradient(90deg, transparent, var(--gold), transparent);
     }
@@ -162,41 +146,38 @@
       font-style: italic;
       font-size: 0.78rem;
       color: var(--gold-bright);
-      letter-spacing: 3.2px;
+      letter-spacing: 3px;
       opacity: 0.92;
     }
 
     /* ============================================================
-       LAYER 2: 4-COLUMN LUXURY SHELL
-       [Icon Rail] [Context Sidebar] [Main Stage] [Sculpture Gallery]
+       LAYER 2: 4-COLUMN LUXURY SHELL (NO GPU-HEAVY BLUR!)
        ============================================================ */
     .app-shell {
       position: relative;
       z-index: 10;
       display: grid;
-      grid-template-columns: 68px 240px minmax(0, 1fr) 236px;
+      grid-template-columns: 68px 240px minmax(0, 1fr) 232px;
       flex: 1;
-      min-height: calc(100vh - 84px);
+      min-height: calc(100vh - 82px);
     }
 
-    /* Col 1: Far-Left Minimalist Line-Art Icon Navigation Rail (#13 & #10) */
+    /* Col 1: Far-Left Minimalist Line-Art Icon Rail (#13 & #10) */
     .icon-rail {
       background: var(--glass-rail);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
       border-right: 1px solid var(--gold-line);
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 16px 8px;
-      gap: 8px;
+      padding: 14px 8px;
+      gap: 7px;
       z-index: 18;
     }
     .rail-group {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       width: 100%;
     }
     .rail-spacer { flex: 1; }
@@ -220,7 +201,7 @@
       cursor: pointer;
       padding: 0;
       box-shadow: none;
-      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
     }
     .rail-btn svg {
       width: 21px;
@@ -232,16 +213,15 @@
       stroke-linejoin: round;
     }
     .rail-btn:hover {
-      background: rgba(212, 180, 114, 0.14);
+      background: rgba(212, 180, 114, 0.15);
       border-color: var(--gold-line);
       color: var(--gold-bright);
-      transform: translateY(-1px);
     }
     .rail-btn.active {
       background: linear-gradient(145deg, rgba(212, 180, 114, 0.28) 0%, rgba(143, 114, 59, 0.22) 100%);
       color: #FAF0D7;
       border-color: var(--gold-line-strong);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 245, 220, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 245, 220, 0.2);
     }
     .rail-btn.active::before {
       content: '';
@@ -252,34 +232,29 @@
       width: 3px;
       border-radius: 0 3px 3px 0;
       background: var(--gold-bright);
-      box-shadow: 0 0 8px rgba(230, 203, 144, 0.6);
     }
     .rail-btn::after {
       content: attr(data-tooltip);
       position: absolute;
       left: 56px;
       top: 50%;
-      transform: translateY(-50%) translateX(-4px);
-      background: rgba(8, 13, 21, 0.94);
+      transform: translateY(-50%);
+      background: rgba(8, 13, 21, 0.96);
       color: #FAF0D7;
       font-size: 0.76rem;
-      letter-spacing: 0.6px;
-      padding: 6px 11px;
+      letter-spacing: 0.5px;
+      padding: 5px 10px;
       border-radius: 7px;
       white-space: nowrap;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.16s ease, transform 0.16s ease;
+      transition: opacity 0.14s ease;
       border: 1px solid var(--gold-line-strong);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
       z-index: 60;
     }
-    .rail-btn:hover::after {
-      opacity: 1;
-      transform: translateY(-50%) translateX(0);
-    }
+    .rail-btn:hover::after { opacity: 1; }
 
-    /* Red-Background White-Text Notification Badge (#10 & #13) */
     .notify-badge {
       position: absolute;
       top: -4px;
@@ -296,33 +271,29 @@
       line-height: 17px;
       text-align: center;
       border: 2px solid #0B121B;
-      box-shadow: 0 2px 10px rgba(220, 38, 38, 0.6);
       pointer-events: none;
     }
 
-    /* Col 2: Context Sidebar (Obsidian Smoked Glass) */
+    /* Col 2: Context Sidebar */
     aside.context-panel {
       background: var(--glass-sidebar);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
       border-right: 1px solid var(--gold-line);
       display: flex;
       flex-direction: column;
-      padding: 14px 12px;
-      gap: 12px;
-      transition: opacity 0.35s ease;
+      padding: 13px 12px;
+      gap: 11px;
+      transition: opacity 0.3s ease;
     }
     .user-box {
       display: flex;
       flex-direction: column;
       gap: 9px;
       padding: 11px;
-      background: rgba(16, 25, 38, 0.78);
+      background: var(--glass-card);
       border: 1px solid var(--gold-line);
       border-radius: 11px;
-      box-shadow: var(--shadow-card);
     }
-    .user-top { display: flex; align-items: center; gap: 10px; }
+    .user-top { display: flex; align-items: center; gap: 10px; cursor: pointer; }
     .user-actions { display: flex; gap: 6px; }
     .user-actions > * { flex: 1; text-align: center; }
     .avatar-img {
@@ -333,7 +304,6 @@
       border: 1.5px solid var(--gold);
       background: #162231;
       flex-shrink: 0;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.38);
     }
     .user-meta { flex: 1; min-width: 0; }
     .user-name {
@@ -344,16 +314,72 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .user-badge { font-size: 0.72rem; color: var(--gold-bright); letter-spacing: 0.4px; }
+    .user-badge { font-size: 0.72rem; color: var(--gold-bright); }
+
+    /* Sidebar Global Search Box (#7) */
+    .search-wrap { position: relative; width: 100%; }
+    .search-wrap input { width: 100%; padding-right: 28px; }
+    .ac-dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: #0D1521;
+      border: 1px solid var(--gold-line-strong);
+      border-radius: 9px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.72);
+      z-index: 95;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .ac-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      transition: background 0.12s;
+    }
+    .ac-item:last-child { border-bottom: none; }
+    .ac-item:hover, .ac-item.selected { background: rgba(212, 180, 114, 0.18); }
+    .ac-name { font-weight: 700; font-size: 0.85rem; color: var(--gold-bright); }
+    .ac-bio { font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Floating @Mention Autocomplete Popover (#3) */
+    .mention-popover {
+      position: fixed;
+      min-width: 220px;
+      max-width: 300px;
+      max-height: 220px;
+      overflow-y: auto;
+      background: #0D1521;
+      border: 1px solid var(--gold-line-strong);
+      border-radius: 10px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.78);
+      z-index: 250;
+    }
+    .mention-link {
+      color: var(--gold-bright);
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      padding: 0 2px;
+      border-radius: 4px;
+    }
+    .mention-link:hover {
+      background: rgba(212, 180, 114, 0.18);
+      text-decoration: underline;
+    }
 
     .cat-title {
       font-family: 'Cinzel', 'Noto Serif TC', serif;
       font-size: 0.72rem;
-      letter-spacing: 2.2px;
+      letter-spacing: 2px;
       color: var(--gold);
       font-weight: 700;
       text-transform: uppercase;
-      margin: 8px 6px 5px;
+      margin: 7px 6px 4px;
       border-bottom: 1px solid var(--gold-line);
       padding-bottom: 4px;
     }
@@ -362,7 +388,7 @@
       border-radius: 8px;
       cursor: pointer;
       color: var(--ivory-soft);
-      transition: background 0.16s, color 0.16s, border-color 0.16s;
+      transition: background 0.14s, color 0.14s;
       font-size: 0.88rem;
       display: flex;
       align-items: center;
@@ -372,7 +398,6 @@
     .channel-item:hover {
       background: rgba(212, 180, 114, 0.12);
       color: #FFFFFF;
-      border-color: rgba(212, 180, 114, 0.22);
     }
     .channel-item.active {
       background: linear-gradient(90deg, rgba(212, 180, 114, 0.22) 0%, rgba(212, 180, 114, 0.06) 100%);
@@ -386,7 +411,7 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      padding-top: 9px;
+      padding-top: 8px;
       border-top: 1px solid var(--gold-line);
     }
     .db-pill {
@@ -396,28 +421,28 @@
       border-radius: 7px;
       border: 1px solid var(--silver-line);
       color: var(--muted);
-      background: rgba(8, 13, 20, 0.52);
+      background: rgba(8, 13, 20, 0.56);
     }
     .db-pill.pg {
       border-color: rgba(74, 196, 146, 0.42);
       color: #8BE4BC;
-      background: rgba(20, 62, 48, 0.48);
+      background: rgba(20, 62, 48, 0.52);
       font-weight: 600;
     }
 
-    /* Col 3: Main Centered Luxury Workspace */
+    /* Col 3: Main Centered Stage */
     main {
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 16px 20px 22px;
-      gap: 12px;
+      padding: 15px 18px 20px;
+      gap: 11px;
       overflow-y: auto;
-      transition: opacity 0.35s ease;
+      transition: opacity 0.3s ease;
     }
     .workspace-column {
       width: 100%;
-      max-width: 668px;
+      max-width: 676px;
       display: flex;
       flex-direction: column;
       gap: 11px;
@@ -426,20 +451,18 @@
 
     .announcement-card {
       background: var(--glass-panel);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
       border: 1px solid var(--gold-line);
       border-left: 3px solid var(--gold-bright);
       border-radius: 11px;
-      padding: 11px 15px;
+      padding: 10px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
       box-shadow: var(--shadow-card);
     }
-    .announcement-title { color: var(--gold-bright); font-weight: 700; font-size: 0.9rem; letter-spacing: 0.5px; margin-bottom: 2px; }
-    .announcement-body { font-size: 0.82rem; color: var(--ivory-soft); line-height: 1.5; white-space: pre-wrap; }
+    .announcement-title { color: var(--gold-bright); font-weight: 700; font-size: 0.88rem; margin-bottom: 2px; }
+    .announcement-body { font-size: 0.80rem; color: var(--ivory-soft); line-height: 1.48; white-space: pre-wrap; }
 
     .view-section {
       display: flex;
@@ -453,8 +476,6 @@
       gap: 8px;
       align-items: center;
       background: var(--glass-panel);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
       border: 1px solid var(--gold-line);
       border-radius: 11px;
       padding: 9px 12px;
@@ -470,40 +491,34 @@
       font-family: inherit;
       font-size: 0.88rem;
       outline: none;
-      transition: border-color 0.18s, box-shadow 0.18s;
     }
     input::placeholder, textarea::placeholder { color: var(--muted); }
-    input:focus, textarea:focus {
+    input:focus, textarea:focus, select:focus {
       border-color: var(--gold-bright);
-      box-shadow: 0 0 0 2px rgba(212, 180, 114, 0.18);
-      background: rgba(8, 13, 21, 0.90);
+      background: rgba(7, 12, 20, 0.96);
     }
 
     button {
       background: linear-gradient(145deg, #D9BA7C 0%, #A98544 100%);
       color: #10151C;
       border: 1px solid rgba(250, 236, 200, 0.45);
-      padding: 8px 14px;
+      padding: 7px 14px;
       border-radius: 8px;
       font-family: inherit;
       font-weight: 700;
       font-size: 0.84rem;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.3px;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: filter 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
-      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.28);
+      transition: filter 0.14s ease;
     }
-    button:hover {
-      filter: brightness(1.07);
-      transform: translateY(-1px);
-    }
+    button:hover { filter: brightness(1.07); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
     button.secondary {
-      background: rgba(14, 22, 34, 0.72);
+      background: rgba(14, 22, 34, 0.84);
       color: var(--gold-bright);
       border: 1px solid var(--gold-line);
-      box-shadow: none;
     }
     button.secondary:hover {
       background: rgba(212, 180, 114, 0.16);
@@ -530,34 +545,97 @@
       font-weight: 600;
     }
     .plus-btn {
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
       border-radius: 9px;
       border: 1px solid var(--gold-line-strong);
-      background: rgba(14, 22, 34, 0.82);
+      background: rgba(14, 22, 34, 0.88);
       color: var(--gold-bright);
-      font-size: 1.35rem;
+      font-size: 1.25rem;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
-      transition: background 0.16s, border-color 0.16s;
       line-height: 1;
     }
-    .plus-btn:hover {
-      background: rgba(212, 180, 114, 0.2);
-      border-color: var(--gold-bright);
+    .plus-btn:hover { background: rgba(212, 180, 114, 0.2); }
+
+    /* ============================================================
+       STORIES BAR (24H 限時動態 #6)
+       ============================================================ */
+    .stories-bar {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding: 10px 12px;
+      background: var(--glass-panel);
+      border: 1px solid var(--gold-line);
+      border-radius: 12px;
+      align-items: flex-start;
+    }
+    .story-bubble {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      width: 68px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .story-ring {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      padding: 2.5px;
+      background: linear-gradient(135deg, #F5D993 0%, #C9A96A 48%, #E11D48 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .story-ring.seen {
+      background: rgba(153, 172, 191, 0.42);
+    }
+    .story-ring.add-ring {
+      background: linear-gradient(135deg, rgba(212, 180, 114, 0.5), rgba(212, 180, 114, 0.2));
+      border: 1px dashed var(--gold-bright);
+    }
+    .story-ring img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #0B121B;
+      background: #162231;
+    }
+    .story-add-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: rgba(16, 25, 38, 0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gold-bright);
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+    .story-label {
+      font-size: 0.72rem;
+      color: var(--ivory-soft);
+      width: 100%;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    /* Main Scroll Containers — Single-layer glass for buttery 60fps scrolling */
-    .chat-box, .feed-box, .mail-box {
+    /* Main Scroll Containers (Zero blur = crisp 60fps scroll!) */
+    .chat-box, .feed-box, .mail-box, .reels-box, .profile-box {
       height: 60vh;
       min-height: 440px;
       background: var(--glass-panel);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
       border: 1px solid var(--gold-line);
       border-radius: 13px;
       padding: 15px;
@@ -568,6 +646,13 @@
       box-shadow: var(--shadow-luxury);
       contain: layout style;
     }
+    .reels-box {
+      height: 68vh;
+      min-height: 480px;
+      align-items: center;
+      gap: 18px;
+      scroll-snap-type: y proximity;
+    }
     .msg-item, .post-card, .mail-item {
       display: flex;
       gap: 11px;
@@ -575,22 +660,21 @@
       border: 1px solid var(--silver-line);
       border-radius: 11px;
       padding: 12px 14px;
-      box-shadow: 0 3px 12px rgba(4, 9, 15, 0.24);
-      animation: fadeIn 0.18s ease;
+      content-visibility: auto;
+      contain-intrinsic-size: 140px;
     }
     .post-card, .mail-item { flex-direction: column; gap: 9px; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     .msg-content { flex: 1; min-width: 0; }
     .msg-header { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--gold-bright); font-weight: 600; margin-bottom: 4px; }
     .msg-text { font-size: 0.94rem; line-height: 1.58; color: var(--ivory); word-break: break-word; white-space: pre-wrap; }
 
-    /* Preserves exact original aspect ratio (#5) */
+    /* Preserves exact original aspect ratio for Images & Videos (#2, #5) */
     .media-frame {
       display: flex;
       justify-content: flex-start;
       align-items: center;
       width: 100%;
-      margin-top: 6px;
+      margin-top: 4px;
     }
     .msg-img {
       width: auto;
@@ -603,59 +687,202 @@
       border: 1px solid var(--gold-line);
       display: block;
       cursor: zoom-in;
-      background: rgba(6, 11, 18, 0.5);
+      background: rgba(6, 11, 18, 0.6);
+    }
+    .post-video {
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: 480px;
+      border-radius: 10px;
+      border: 1px solid var(--gold-line);
+      background: #05080D;
+      display: block;
     }
 
-    /* Heart Like Button (#16) */
-    .like-btn {
+    /* Reels Vertical Cinema Card (#6) */
+    .reel-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--glass-card);
+      border: 1px solid var(--gold-line-strong);
+      border-radius: 14px;
+      overflow: hidden;
+      flex-shrink: 0;
+      scroll-snap-align: start;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+    .reel-video-wrap {
+      width: 100%;
+      aspect-ratio: 9 / 14;
+      max-height: 490px;
+      background: #04070B;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .reel-video-wrap video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .reel-meta {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Visibility Pill */
+    .vis-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.71rem;
+      padding: 2px 8px;
+      border-radius: 99px;
+      border: 1px solid var(--gold-line);
+      color: var(--ivory-soft);
+      background: rgba(9, 15, 24, 0.7);
+    }
+    .vis-pill.clickable { cursor: pointer; }
+    .vis-pill.clickable:hover { border-color: var(--gold-bright); color: var(--gold-bright); }
+
+    /* Heart Like & Comment Action Row (#9, #16) */
+    .post-actions-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 2px;
+      flex-wrap: wrap;
+    }
+    .like-btn, .comment-toggle-btn {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: rgba(9, 15, 23, 0.65);
+      background: rgba(9, 15, 23, 0.72);
       color: var(--ivory-soft);
       border: 1px solid var(--gold-line);
-      padding: 5px 13px;
+      padding: 5px 12px;
       border-radius: 20px;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
-      box-shadow: none;
-      transition: all 0.16s ease;
     }
-    .like-btn:hover {
-      border-color: var(--heart-red);
-      color: #FFE4E9;
-      background: rgba(244, 63, 94, 0.14);
-      transform: none;
-      filter: none;
+    .like-btn:hover { border-color: var(--heart-red); color: #FFE4E9; background: rgba(244, 63, 94, 0.14); filter: none; }
+    .comment-toggle-btn:hover { border-color: var(--gold-bright); color: var(--gold-bright); filter: none; }
+    .like-btn .heart-svg { width: 15px; height: 15px; transition: transform 0.18s ease; }
+    .like-btn.liked { color: var(--heart-red); border-color: rgba(244, 63, 94, 0.55); background: rgba(244, 63, 94, 0.16); }
+    .like-btn.liked .heart-svg { fill: var(--heart-red); stroke: var(--heart-red); transform: scale(1.1); }
+    .like-btn.pop .heart-svg { transform: scale(1.28); }
+
+    /* Comments Drawer inside Post/Reel (#9) */
+    .comments-section {
+      margin-top: 6px;
+      padding-top: 9px;
+      border-top: 1px solid var(--silver-line);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-    .like-btn .heart-svg {
-      width: 16px;
-      height: 16px;
-      transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    .comment-item {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: rgba(8, 13, 21, 0.66);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.84rem;
     }
-    .like-btn.liked {
-      color: var(--heart-red);
-      border-color: rgba(244, 63, 94, 0.55);
-      background: rgba(244, 63, 94, 0.16);
+    .comment-item .avatar-img { width: 26px; height: 26px; }
+    .comment-form { display: flex; gap: 6px; align-items: center; }
+    .comment-form input { flex: 1; padding: 6px 10px; font-size: 0.83rem; }
+
+    /* IG Profile Header & 3-Column Media Grid (#6) */
+    .profile-header-card {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      padding: 16px;
+      background: var(--glass-card);
+      border: 1px solid var(--gold-line);
+      border-radius: 12px;
+      flex-wrap: wrap;
     }
-    .like-btn.liked .heart-svg {
-      fill: var(--heart-red);
-      stroke: var(--heart-red);
-      transform: scale(1.12);
+    .profile-avatar-lg {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--gold-bright);
+      background: #162231;
+      flex-shrink: 0;
     }
-    .like-btn.pop .heart-svg { transform: scale(1.3); }
+    .profile-stats {
+      display: flex;
+      gap: 18px;
+      margin: 8px 0;
+      font-size: 0.84rem;
+      color: var(--ivory-soft);
+    }
+    .profile-stats strong { color: var(--gold-bright); font-size: 0.96rem; margin-right: 3px; }
+    .profile-tabs { display: flex; gap: 8px; }
+    .ig-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .ig-tile {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 9px;
+      overflow: hidden;
+      background: rgba(8, 13, 21, 0.85);
+      border: 1px solid var(--gold-line);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+    }
+    .ig-tile:hover { border-color: var(--gold-bright); }
+    .ig-tile img, .ig-tile video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .ig-tile-text {
+      font-size: 0.76rem;
+      color: var(--ivory-soft);
+      text-align: center;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+    }
+    .ig-tile-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: rgba(8, 13, 21, 0.84);
+      color: var(--gold-bright);
+      font-size: 0.68rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--gold-line);
+    }
 
     .input-row { display: flex; gap: 8px; align-items: center; }
-    .input-row input[type="text"] { flex: 1; height: 39px; }
+    .input-row input[type="text"] { flex: 1; height: 38px; }
 
     .composer-card {
       background: var(--glass-panel);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
       border: 1px solid var(--gold-line);
       border-radius: 12px;
-      padding: 13px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       gap: 9px;
@@ -667,7 +894,7 @@
       align-self: flex-start;
       max-width: 100%;
     }
-    .composer-preview-img {
+    .composer-preview-img, .composer-preview-video {
       width: auto;
       height: auto;
       max-width: 100%;
@@ -676,6 +903,7 @@
       border-radius: 8px;
       border: 1px solid var(--gold-line-strong);
       display: block;
+      background: #05080D;
     }
     .composer-preview-clear {
       position: absolute;
@@ -685,7 +913,7 @@
       height: 24px;
       padding: 0;
       border-radius: 50%;
-      background: rgba(9, 14, 22, 0.88);
+      background: rgba(9, 14, 22, 0.90);
       color: var(--ivory);
       border: 1px solid var(--gold);
       font-size: 0.78rem;
@@ -693,8 +921,7 @@
     }
 
     /* ============================================================
-       COL 4: RENAISSANCE MARBLE SCULPTURE GALLERY WHITESPACE (#14)
-       Always visible on desktop/laptop — real David & Athena busts!
+       COL 4: RENAISSANCE MARBLE SCULPTURE GALLERY (#14)
        ============================================================ */
     aside.sculpture-gallery {
       position: relative;
@@ -721,62 +948,36 @@
       display: flex;
       justify-content: center;
       align-items: flex-end;
-      padding-top: 12px;
-    }
-    /* Subtle gallery ambient halo behind white Carrara marble */
-    .sculpture-spotlight::before {
-      content: '';
-      position: absolute;
-      bottom: 10%;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 190px;
-      height: 240px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(235, 224, 198, 0.16) 0%, rgba(180, 206, 232, 0.06) 50%, transparent 74%);
-      pointer-events: none;
+      padding-top: 10px;
     }
     .sculpture-img {
       position: relative;
       z-index: 2;
       width: auto;
       max-width: 100%;
-      max-height: min(44vh, 360px);
+      max-height: min(44vh, 355px);
       object-fit: contain;
       display: block;
-      filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.62));
-      transition: opacity 0.35s ease, transform 0.35s ease;
       user-select: none;
-    }
-    .sculpture-img:hover {
-      transform: translateY(-3px);
     }
     .sculpture-plaque {
       margin-top: 8px;
       width: 100%;
       max-width: 196px;
       padding: 8px 11px;
-      background: rgba(9, 15, 23, 0.72);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: rgba(9, 15, 23, 0.86);
       border: 1px solid var(--gold-line);
       border-radius: 9px;
       text-align: center;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
     }
     .plaque-name {
       font-family: 'Cinzel', serif;
       font-size: 0.74rem;
       font-weight: 700;
-      letter-spacing: 2.2px;
+      letter-spacing: 2px;
       color: var(--gold-bright);
     }
-    .plaque-sub {
-      font-size: 0.68rem;
-      color: var(--muted);
-      margin-top: 2px;
-      letter-spacing: 0.6px;
-    }
+    .plaque-sub { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
     .plaque-switcher {
       display: flex;
       justify-content: center;
@@ -793,85 +994,55 @@
       border-radius: 99px;
       font-size: 0.7rem;
       font-weight: 600;
-      box-shadow: none;
     }
-    .plaque-chip:hover {
-      color: var(--ivory);
-      border-color: var(--gold);
-      transform: none;
-      filter: none;
-    }
-    .plaque-chip.active {
-      background: rgba(212, 180, 114, 0.22);
-      color: var(--gold-bright);
-      border-color: var(--gold-bright);
-    }
+    .plaque-chip:hover { color: var(--ivory); border-color: var(--gold); filter: none; }
+    .plaque-chip.active { background: rgba(212, 180, 114, 0.22); color: var(--gold-bright); border-color: var(--gold-bright); }
 
-    /* Mist Zen Mode (Pure Hallstatt + Marble Sculptures Showcase) */
+    /* Zen Mode */
     body.mist-zen header,
     body.mist-zen .context-panel,
-    body.mist-zen main {
-      opacity: 0;
-      pointer-events: none;
-    }
+    body.mist-zen main { opacity: 0; pointer-events: none; }
     #zen-exit-btn {
       position: fixed;
       bottom: 24px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 80;
-      background: rgba(9, 15, 23, 0.84);
-      backdrop-filter: blur(10px);
+      background: rgba(9, 15, 23, 0.92);
       color: var(--gold-bright);
       border: 1px solid var(--gold-line-strong);
       padding: 9px 22px;
       border-radius: 999px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
     }
 
-    /* Modals — Luxury Obsidian Glass over Hallstatt Lake */
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(5, 9, 15, 0.68);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+      background: rgba(5, 9, 15, 0.74);
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 100;
       padding: 16px;
     }
-    /* On initial login, let the real Hallstatt Lake & Alps shine clearly behind the obsidian glass card */
-    #auth-modal.modal-backdrop {
-      background: rgba(6, 11, 18, 0.26);
-      backdrop-filter: blur(2px);
-      -webkit-backdrop-filter: blur(2px);
-    }
+    #auth-modal.modal-backdrop { background: rgba(6, 11, 18, 0.34); }
     .modal-card {
-      background: rgba(11, 18, 28, 0.88);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: rgba(11, 18, 28, 0.96);
       border: 1px solid var(--gold-line-strong);
       border-radius: 15px;
       width: 100%;
-      max-width: 448px;
-      padding: 26px 24px;
+      max-width: 452px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px 22px;
       display: flex;
       flex-direction: column;
-      gap: 13px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 245, 220, 0.12);
+      gap: 12px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.76);
     }
-    .auth-crest {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      margin-bottom: 2px;
-    }
-    .auth-crest .athenian-column-img {
-      height: 44px;
-    }
+    .auth-crest { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 2px; }
+    .auth-crest .athenian-column-img { height: 44px; }
     .lightbox-img {
       width: auto;
       height: auto;
@@ -880,19 +1051,100 @@
       object-fit: contain;
       border-radius: 10px;
       border: 1px solid var(--gold-line-strong);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
     }
-    .roster-card { max-width: 560px; }
+    .roster-card, .profile-modal-card { max-width: 600px; }
     .assets-card { max-width: 600px; }
-    .asset-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      max-height: 56vh;
-      overflow-y: auto;
+
+    /* Fullscreen IG Story Viewer Modal (#6) */
+    .story-viewer-card {
+      position: relative;
+      width: 100%;
+      max-width: 410px;
+      height: min(84vh, 700px);
+      background: #060A10;
+      border: 1px solid var(--gold-line-strong);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
     }
+    .story-progress-row {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      gap: 4px;
+      z-index: 15;
+    }
+    .story-prog-seg {
+      flex: 1;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.28);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .story-prog-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--gold-bright);
+    }
+    .story-prog-seg.done .story-prog-fill { width: 100%; }
+    .story-viewer-header {
+      position: absolute;
+      top: 20px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 15;
+      background: linear-gradient(180deg, rgba(6,10,16,0.72), transparent);
+      padding: 4px 6px;
+      border-radius: 8px;
+    }
+    .story-viewer-stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .story-viewer-stage img, .story-viewer-stage video {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .story-nav-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(8, 13, 21, 0.65);
+      color: var(--ivory);
+      border: 1px solid var(--gold-line);
+      z-index: 16;
+      padding: 0;
+    }
+    .story-nav-btn.left { left: 8px; }
+    .story-nav-btn.right { right: 8px; }
+    .story-caption-bar {
+      padding: 12px 14px;
+      background: rgba(8, 13, 21, 0.90);
+      border-top: 1px solid var(--gold-line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+    }
+
+    .asset-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .asset-slot {
-      background: rgba(8, 13, 21, 0.72);
+      background: rgba(8, 13, 21, 0.76);
       border: 1px solid var(--gold-line);
       border-radius: 10px;
       padding: 10px;
@@ -901,34 +1153,24 @@
       gap: 8px;
     }
     .asset-thumb-box {
-      height: 112px;
+      height: 108px;
       border-radius: 7px;
-      background: repeating-conic-gradient(rgba(255,255,255,0.05) 0% 25%, rgba(0,0,0,0.22) 0% 50%) 50% / 14px 14px;
+      background: rgba(0, 0, 0, 0.35);
       border: 1px solid var(--silver-line);
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
     }
-    .asset-thumb-box img {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-    }
-    .roster-list {
-      max-height: 360px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    .asset-thumb-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .roster-list { max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
     .roster-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       padding: 10px 12px;
-      background: rgba(16, 25, 38, 0.82);
+      background: rgba(16, 25, 38, 0.88);
       border: 1px solid var(--gold-line);
       border-radius: 9px;
     }
@@ -961,84 +1203,58 @@
     .modal-title {
       font-family: 'Cinzel', 'Noto Serif TC', serif;
       color: var(--gold-bright);
-      font-size: 1.18rem;
+      font-size: 1.15rem;
       font-weight: 700;
       text-align: center;
-      letter-spacing: 1.2px;
+      letter-spacing: 1px;
     }
-    .otp-input {
-      text-align: center;
-      font-size: 1.5rem;
-      letter-spacing: 8px;
-      font-weight: 700;
-      color: var(--gold-bright);
-    }
+    .otp-input { text-align: center; font-size: 1.5rem; letter-spacing: 8px; font-weight: 700; color: var(--gold-bright); }
     .hidden { display: none !important; }
 
-    /* Refined Scrollbars */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(212, 180, 114, 0.30); border-radius: 99px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(212, 180, 114, 0.56); }
+    ::-webkit-scrollbar-thumb { background: rgba(212, 180, 114, 0.32); border-radius: 99px; }
 
     @media (min-width: 1460px) {
-      .app-shell { grid-template-columns: 68px 248px minmax(0, 1fr) 268px; }
-      .sculpture-img { max-height: min(48vh, 410px); }
+      .app-shell { grid-template-columns: 68px 248px minmax(0, 1fr) 264px; }
+      .sculpture-img { max-height: min(48vh, 405px); }
     }
     @media (max-width: 1180px) {
-      .app-shell { grid-template-columns: 64px 218px minmax(0, 1fr) 184px; }
-      .sculpture-img { max-height: 300px; }
+      .app-shell { grid-template-columns: 64px 216px minmax(0, 1fr) 182px; }
+      .sculpture-img { max-height: 295px; }
     }
     @media (max-width: 960px) {
-      .app-shell {
-        grid-template-columns: 1fr;
-        padding-bottom: 66px;
-      }
+      .app-shell { grid-template-columns: 1fr; padding-bottom: 66px; }
       aside.sculpture-gallery { display: none; }
       .icon-rail {
         position: fixed;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        top: auto;
+        left: 0; right: 0; bottom: 0; top: auto;
         height: 62px;
         flex-direction: row;
         justify-content: space-around;
-        padding: 6px 10px;
+        padding: 6px 8px;
         border-right: none;
         border-top: 1px solid var(--gold-line);
         z-index: 40;
       }
-      .rail-group {
-        flex-direction: row;
-        justify-content: space-around;
-        width: auto;
-        gap: 6px;
-      }
+      .rail-group { flex-direction: row; justify-content: space-around; width: auto; gap: 4px; }
       .rail-spacer, .rail-divider { display: none; }
       .rail-btn.active::before, .rail-btn::after { display: none; }
-      aside.context-panel {
-        border-right: none;
-        border-bottom: 1px solid var(--gold-line);
-      }
-      .athenian-column-img { height: 46px; }
-      .chat-box, .feed-box, .mail-box { height: 52vh; min-height: 340px; }
+      aside.context-panel { border-right: none; border-bottom: 1px solid var(--gold-line); }
+      .athenian-column-img { height: 44px; }
+      .chat-box, .feed-box, .mail-box, .reels-box, .profile-box { height: 54vh; min-height: 340px; }
       .asset-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <!-- ============================================================
-       LAYER 0: REAL HALLSTATT MORNING MIST PHOTOGRAPH
-       ============================================================ -->
+  <!-- LAYER 0: REAL HALLSTATT MORNING MIST PHOTOGRAPH -->
   <div class="hallstatt-backdrop" aria-hidden="true">
     <img id="bg-hallstatt-img" class="hallstatt-photo" src="/asset/hallstatt" alt="" decoding="async" fetchpriority="high" />
     <div class="hallstatt-scrim"></div>
   </div>
 
-  <!-- ============================================================
-       LAYER 1: HEADER WITH REAL MARBLE ATHENIAN IONIC COLUMNS (#8)
-       ============================================================ -->
+  <!-- LAYER 1: HEADER WITH REAL MARBLE ATHENIAN IONIC COLUMNS -->
   <header>
     <div class="title-temple-lockup">
       <img class="athenian-column-img js-column-img" src="/asset/column" alt="" aria-hidden="true" />
@@ -1054,11 +1270,9 @@
     </div>
   </header>
 
-  <!-- ============================================================
-       LAYER 2: 4-COLUMN LUXURY SHELL
-       ============================================================ -->
+  <!-- LAYER 2: 4-COLUMN LUXURY SHELL -->
   <div class="app-shell">
-    <!-- Col 1: Far-Left Minimalist Line-Art Icon Navigation Rail (#13 & #10) -->
+    <!-- Col 1: Minimalist Line-Art Icon Navigation Rail (#13, #10, #6, #7) -->
     <nav class="icon-rail" aria-label="功能導覽">
       <div class="rail-group">
         <!-- 1. Channels (Speech Bubble) -->
@@ -1069,21 +1283,28 @@
           <span id="badge-channels" class="notify-badge hidden">0</span>
         </button>
 
-        <!-- 2. Plaza (Greek Classical Temple) -->
-        <button class="rail-btn" id="tab-plaza" data-tooltip="帝國廣場" onclick="switchView('plaza')">
+        <!-- 2. Plaza (Greek Classical Temple + Stories & Posts) -->
+        <button class="rail-btn" id="tab-plaza" data-tooltip="帝國廣場與限動" onclick="switchView('plaza')">
           <svg viewBox="0 0 24 24">
-            <path d="M3 21h18" />
-            <path d="M4 18h16" />
-            <path d="M6 18V10" />
-            <path d="M10 18V10" />
-            <path d="M14 18V10" />
-            <path d="M18 18V10" />
+            <path d="M3 21h18" /><path d="M4 18h16" />
+            <path d="M6 18V10" /><path d="M10 18V10" /><path d="M14 18V10" /><path d="M18 18V10" />
             <polygon points="12 3 3 9 21 9 12 3" />
           </svg>
           <span id="badge-plaza" class="notify-badge hidden">0</span>
         </button>
 
-        <!-- 3. Friends DM & Calls (Paper Plane — 紙飛機) -->
+        <!-- 3. Reels (Short Video Clapperboard — Reels 短影音 #6) -->
+        <button class="rail-btn" id="tab-reels" data-tooltip="Reels 短影音" onclick="switchView('reels')">
+          <svg viewBox="0 0 24 24">
+            <rect x="2" y="3" width="20" height="18" rx="3" />
+            <line x1="2" y1="8.5" x2="22" y2="8.5" />
+            <line x1="7.5" y1="3" x2="10" y2="8.5" />
+            <line x1="14.5" y1="3" x2="17" y2="8.5" />
+            <polygon points="10 12 16 15 10 18 10 12" />
+          </svg>
+        </button>
+
+        <!-- 4. Friends DM & Calls (Paper Plane — 紙飛機) -->
         <button class="rail-btn" id="tab-dm" data-tooltip="密友私訊與通話" onclick="switchView('dm')">
           <svg viewBox="0 0 24 24">
             <line x1="22" y1="2" x2="11" y2="13" />
@@ -1092,7 +1313,7 @@
           <span id="badge-dm" class="notify-badge hidden">0</span>
         </button>
 
-        <!-- 4. Encrypted Mail (Envelope — 信封) -->
+        <!-- 5. Encrypted Mail (Envelope — 信封) -->
         <button class="rail-btn" id="tab-mail" data-tooltip="加密信箱" onclick="switchView('mail')">
           <svg viewBox="0 0 24 24">
             <rect x="2" y="4" width="20" height="16" rx="2.5" />
@@ -1100,64 +1321,49 @@
           </svg>
           <span id="badge-mail" class="notify-badge hidden">0</span>
         </button>
+
+        <!-- 6. Personal Profile (User Silhouette — 個人檔案 #6) -->
+        <button class="rail-btn" id="tab-profile" data-tooltip="個人檔案" onclick="switchView('profile')">
+          <svg viewBox="0 0 24 24">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+        </button>
+
+        <!-- 7. Smart User Search (Magnifying Glass — 智慧搜尋 #7) -->
+        <button class="rail-btn" id="rail-search" data-tooltip="搜尋帝國成員" onclick="openSearchModal()">
+          <svg viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7.5" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+        </button>
       </div>
 
       <div class="rail-divider"></div>
 
       <div class="rail-group">
-        <!-- Admin Member Roster -->
         <button class="rail-btn hidden" id="rail-roster" data-tooltip="成員名單（作者限定）" onclick="openRosterModal()">
-          <svg viewBox="0 0 24 24">
-            <path d="M3 18h18l-2-11-4.5 4.5L12 5l-2.5 6.5L5 7l-2 11z" />
-          </svg>
+          <svg viewBox="0 0 24 24"><path d="M3 18h18l-2-11-4.5 4.5L12 5l-2.5 6.5L5 7l-2 11z" /></svg>
         </button>
-
-        <!-- Admin Add Channel -->
         <button class="rail-btn hidden" id="rail-add-channel" data-tooltip="新增頻道（作者限定）" onclick="openChannelModal()">
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="9" />
-            <line x1="12" y1="8" x2="12" y2="16" />
-            <line x1="8" y1="12" x2="16" y2="12" />
-          </svg>
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg>
         </button>
-
-        <!-- Admin Gallery & Scenic Asset Studio -->
         <button class="rail-btn hidden" id="rail-assets" data-tooltip="實景美學設定（作者限定）" onclick="openAssetsModal()">
-          <svg viewBox="0 0 24 24">
-            <rect x="3" y="3" width="18" height="18" rx="2.5" />
-            <circle cx="8.5" cy="8.5" r="1.6" />
-            <polyline points="21 15 16 10 5 21" />
-          </svg>
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5" /><circle cx="8.5" cy="8.5" r="1.6" /><polyline points="21 15 16 10 5 21" /></svg>
         </button>
-
-        <!-- Non-Admin Gmail 2FA Claim -->
         <button class="rail-btn hidden" id="rail-claim-admin" data-tooltip="作者 Gmail 2FA 認證" onclick="openClaimAdminModal()">
-          <svg viewBox="0 0 24 24">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            <circle cx="12" cy="11" r="2" />
-            <path d="M12 13v3" />
-          </svg>
+          <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><circle cx="12" cy="11" r="2" /><path d="M12 13v3" /></svg>
         </button>
       </div>
 
       <div class="rail-spacer"></div>
 
       <div class="rail-group">
-        <!-- Pure Hallstatt Scenic View Toggle -->
         <button class="rail-btn" id="rail-zen" data-tooltip="純享哈修塔特湖景與雕像" onclick="toggleMistZen()">
-          <svg viewBox="0 0 24 24">
-            <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
+          <svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" /><circle cx="12" cy="12" r="3" /></svg>
         </button>
-
-        <!-- Logout -->
         <button class="rail-btn hidden" id="rail-logout" data-tooltip="登出帳戶" onclick="logout()">
-          <svg viewBox="0 0 24 24">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-            <polyline points="16 17 21 12 16 7" />
-            <line x1="21" y1="12" x2="9" y2="12" />
-          </svg>
+          <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
         </button>
       </div>
     </nav>
@@ -1165,7 +1371,7 @@
     <!-- Col 2: Context Sidebar -->
     <aside class="context-panel">
       <div class="user-box">
-        <div class="user-top">
+        <div class="user-top" onclick="switchView('profile')" title="檢視與編輯個人檔案">
           <img id="my-avatar" class="avatar-img" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23162231'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23E6CB90' font-size='18'>♛</text></svg>" alt="頭像" />
           <div class="user-meta">
             <div id="my-username" class="user-name">未登入</div>
@@ -1173,7 +1379,7 @@
           </div>
         </div>
         <div class="user-actions">
-          <label style="cursor:pointer; font-size:0.78rem; color:var(--gold-bright); background:rgba(14,22,34,0.72); border:1px solid var(--gold-line); padding:5px 8px; border-radius:7px; font-weight:600;">
+          <label style="cursor:pointer; font-size:0.78rem; color:var(--gold-bright); background:rgba(14,22,34,0.82); border:1px solid var(--gold-line); padding:5px 8px; border-radius:7px; font-weight:600;">
             換頭像
             <input type="file" id="avatar-upload" accept="image/*" class="hidden" onchange="uploadAvatar(this)" />
           </label>
@@ -1181,15 +1387,26 @@
         </div>
       </div>
 
+      <!-- Quick Autocomplete Member Search (#7) -->
+      <div class="search-wrap">
+        <input id="quick-user-search" type="text" placeholder="🔍 搜尋成員（輸入片段即可）" autocomplete="off"
+               oninput="handleUserAutocomplete(this, 'quick-search-ac', (u) => { this.value=''; openUserProfile(u.username); })" />
+        <div id="quick-search-ac" class="ac-dropdown hidden"></div>
+      </div>
+
       <!-- Sidebar for Channels -->
-      <div id="sidebar-channels" style="flex:1; display:flex; flex-direction:column; gap:10px; overflow-y:auto;">
+      <div id="sidebar-channels" style="flex:1; display:flex; flex-direction:column; gap:8px; overflow-y:auto;">
         <div id="channel-list" style="flex:1; overflow-y:auto;"></div>
       </div>
 
-      <!-- Sidebar for Friends -->
+      <!-- Sidebar for Friends (With Live Autocomplete #7) -->
       <div id="sidebar-friends" class="hidden" style="flex:1; display:flex; flex-direction:column; gap:10px; overflow-y:auto;">
-        <div style="display:flex; gap:6px;">
-          <input id="add-friend-input" type="text" placeholder="輸入好友名稱..." style="flex:1; min-width:0; padding:6px 8px;" />
+        <div style="display:flex; gap:6px; position:relative;">
+          <div class="search-wrap" style="flex:1; min-width:0;">
+            <input id="add-friend-input" type="text" placeholder="搜尋並加好友..." autocomplete="off" style="padding:6px 8px;"
+                   oninput="handleUserAutocomplete(this, 'friend-search-ac', (u) => { document.getElementById('add-friend-input').value = u.username; })" />
+            <div id="friend-search-ac" class="ac-dropdown hidden"></div>
+          </div>
           <button style="padding:6px 10px;" onclick="sendFriendRequest()">加好友</button>
         </div>
         <div id="pending-requests"></div>
@@ -1218,14 +1435,14 @@
           <button id="btn-edit-ann" class="secondary hidden" style="padding:5px 10px; font-size:0.78rem;" onclick="openAnnModal()">編輯公告</button>
         </div>
 
-        <!-- VIEW 1: Channels -->
+        <!-- VIEW 1: Channels (Auto-Encrypted, No Manual Key Paste) -->
         <div id="view-channels" class="view-section">
           <div class="toolbar-bar">
             <span id="channel-status" style="color:var(--gold-bright); font-weight:600; font-size:0.85rem; flex:1;">🔐 自動載入頻道加密連線中...</span>
             <span class="ttl-chip" title="輸入 0 代表永不自毀">
               <span id="ttl-icon">∞</span>
               <input id="ttl-input" type="number" min="0" max="86400" value="0" style="width:66px; padding:6px 8px;" oninput="syncTtlLabel('ttl-input','ttl-icon')" />
-              <button class="secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="toggleNoBurn('ttl-input','ttl-icon')" title="切換永不自毀 / 30秒焚毀">不自毀</button>
+              <button class="secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="toggleNoBurn('ttl-input','ttl-icon')">不自毀</button>
             </span>
           </div>
           <div id="chat-box" class="chat-box">
@@ -1238,34 +1455,66 @@
               ＋
               <input type="file" id="img-input" accept="image/*" class="hidden" onchange="sendEncryptedImage(this, false)" />
             </label>
-            <input id="msg-input" type="text" placeholder="輸入機密訊息..." onkeydown="if(event.key==='Enter') sendEncryptedText(false)" />
+            <input id="msg-input" type="text" placeholder="輸入機密訊息（可輸入 @ 標記成員）..."
+                   oninput="handleMentionInput(this)"
+                   onkeydown="if(handleMentionKeydown(event, this)) return; if(event.key==='Enter') sendEncryptedText(false)" />
             <button onclick="sendEncryptedText(false)">發送</button>
           </div>
         </div>
 
-        <!-- VIEW 2: Plaza (Feed) -->
+        <!-- VIEW 2: Plaza (Stories + Photo/Video Posts + Visibility + @Mentions + Comments) -->
         <div id="view-plaza" class="view-section hidden">
-          <div class="composer-card">
-            <textarea id="post-content" rows="2" placeholder="在帝國廣場發表動態..."></textarea>
-            <div id="post-img-preview-wrap" class="composer-preview-wrap hidden">
-              <img id="post-img-preview" class="composer-preview-img" alt="預覽圖片" />
-              <button class="composer-preview-clear" onclick="clearPostImg()" title="移除圖片">✕</button>
+          <!-- 24h IG Stories Bar (#6) -->
+          <div id="stories-bar" class="stories-bar">
+            <div class="story-bubble" onclick="openStoryComposer()">
+              <div class="story-ring add-ring"><div class="story-add-inner">＋</div></div>
+              <div class="story-label">新增限動</div>
             </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
-              <div style="display:flex; align-items:center; gap:8px;">
-                <label class="plus-btn" style="width:34px; height:34px; font-size:1.2rem;" title="附帶圖片（原比例保留、自動抹除 EXIF 定位）">
-                  ＋
-                  <input type="file" id="post-img-input" accept="image/*" class="hidden" onchange="previewPostImg(this)" />
+          </div>
+
+          <!-- Post Composer (#2, #3, #6) -->
+          <div class="composer-card">
+            <textarea id="post-content" rows="2" placeholder="在帝國廣場發表動態...（輸入 @ 可標記好友）"
+                      oninput="handleMentionInput(this)"
+                      onkeydown="handleMentionKeydown(event, this)"></textarea>
+            <div id="post-media-preview-wrap" class="composer-preview-wrap hidden">
+              <img id="post-img-preview" class="composer-preview-img hidden" alt="預覽圖片" />
+              <video id="post-video-preview" class="composer-preview-video hidden" controls playsinline></video>
+              <button class="composer-preview-clear" onclick="clearPostMedia()" title="移除媒體">✕</button>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                <label class="plus-btn" style="width:auto; padding:0 10px; font-size:0.8rem;" title="上傳原比例圖片">
+                  🖼️ 圖片
+                  <input type="file" id="post-img-input" accept="image/*" class="hidden" onchange="selectPostMedia(this, 'image')" />
                 </label>
-                <span id="post-img-name" style="font-size:0.8rem; color:var(--gold-bright); font-weight:600;"></span>
+                <label class="plus-btn" style="width:auto; padding:0 10px; font-size:0.8rem;" title="上傳影片（MP4 / WebM / MOV，上限 18MB）">
+                  🎬 影片
+                  <input type="file" id="post-video-input" accept="video/mp4,video/webm,video/quicktime,video/*" class="hidden" onchange="selectPostMedia(this, 'video')" />
+                </label>
+                <select id="post-visibility" style="padding:6px 9px; font-size:0.8rem;" title="貼文公開設定">
+                  <option value="public">🌐 公開</option>
+                  <option value="friends">🤝 僅好友</option>
+                  <option value="private">🔒 僅自己</option>
+                </select>
+                <span id="post-media-name" style="font-size:0.78rem; color:var(--gold-bright);"></span>
               </div>
-              <button onclick="publishPost()">發布</button>
+              <button id="btn-publish-post" onclick="publishPost()">發布動態</button>
             </div>
           </div>
           <div id="feed-box" class="feed-box"></div>
         </div>
 
-        <!-- VIEW 3: Friends DM + WebRTC Voice/Video Calls -->
+        <!-- VIEW 3: Reels Short Videos (#2 & #6) -->
+        <div id="view-reels" class="view-section hidden">
+          <div class="toolbar-bar" style="justify-content:space-between;">
+            <span style="color:var(--gold-bright); font-weight:700; font-size:0.9rem;">🎬 帝國 Reels 短影音劇院</span>
+            <button onclick="openReelModal()">＋ 上傳 Reel 影片</button>
+          </div>
+          <div id="reels-box" class="reels-box"></div>
+        </div>
+
+        <!-- VIEW 4: Friends DM + WebRTC Voice/Video Calls -->
         <div id="view-dm" class="view-section hidden">
           <div class="toolbar-bar">
             <span id="dm-status" style="color:var(--gold-bright); font-weight:600; font-size:0.85rem; flex:1;">🔐 請從左側選擇密友</span>
@@ -1274,7 +1523,7 @@
             <span class="ttl-chip" title="輸入 0 代表永不自毀">
               <span id="dm-ttl-icon">∞</span>
               <input id="dm-ttl-input" type="number" min="0" max="86400" value="0" style="width:62px; padding:6px 8px;" oninput="syncTtlLabel('dm-ttl-input','dm-ttl-icon')" />
-              <button class="secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="toggleNoBurn('dm-ttl-input','dm-ttl-icon')" title="切換永不自毀 / 30秒焚毀">不自毀</button>
+              <button class="secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="toggleNoBurn('dm-ttl-input','dm-ttl-icon')">不自毀</button>
             </span>
           </div>
           <div id="dm-chat-box" class="chat-box">
@@ -1287,12 +1536,14 @@
               ＋
               <input type="file" id="dm-img-input" accept="image/*" class="hidden" onchange="sendEncryptedImage(this, true)" />
             </label>
-            <input id="dm-msg-input" type="text" placeholder="輸入加密私訊..." onkeydown="if(event.key==='Enter') sendEncryptedText(true)" />
+            <input id="dm-msg-input" type="text" placeholder="輸入加密私訊..."
+                   oninput="handleMentionInput(this)"
+                   onkeydown="if(handleMentionKeydown(event, this)) return; if(event.key==='Enter') sendEncryptedText(true)" />
             <button onclick="sendEncryptedText(true)">發送</button>
           </div>
         </div>
 
-        <!-- VIEW 4: Internal E2EE Mail -->
+        <!-- VIEW 5: Internal E2EE Mail -->
         <div id="view-mail" class="view-section hidden">
           <div class="toolbar-bar" style="justify-content:space-between;">
             <div style="display:flex; gap:8px;">
@@ -1302,6 +1553,37 @@
             <button onclick="openMailModal()">✍️ 撰寫信件</button>
           </div>
           <div id="mail-box" class="mail-box"></div>
+        </div>
+
+        <!-- VIEW 6: Personal IG Profile (#6) -->
+        <div id="view-profile" class="view-section hidden">
+          <div id="my-profile-box" class="profile-box">
+            <div class="profile-header-card">
+              <img id="profile-avatar-lg" class="profile-avatar-lg" src="" alt="個人頭像" />
+              <div style="flex:1; min-width:200px;">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span id="profile-username-lg" style="font-size:1.18rem; font-weight:700; color:var(--gold-bright);"></span>
+                  <span id="profile-role-pill" class="vis-pill">獨立公民</span>
+                </div>
+                <div class="profile-stats">
+                  <span><strong id="stat-posts">0</strong>貼文</span>
+                  <span><strong id="stat-reels">0</strong>Reels</span>
+                  <span><strong id="stat-friends">0</strong>密友</span>
+                </div>
+                <div style="display:flex; gap:6px; align-items:flex-start; margin-top:6px;">
+                  <textarea id="profile-bio-input" rows="2" placeholder="寫一段你的帝國個人簡介..." style="flex:1; font-size:0.83rem;"></textarea>
+                  <button onclick="saveMyBio()" style="padding:7px 11px;">儲存簡介</button>
+                </div>
+                <div id="profile-bio-status" style="font-size:0.76rem; color:#8BE4BC; min-height:16px; margin-top:3px;"></div>
+              </div>
+            </div>
+            <div class="profile-tabs">
+              <button id="btn-prof-tab-posts" onclick="switchMyProfileTab('posts')">🏛️ 我的貼文</button>
+              <button id="btn-prof-tab-reels" class="secondary" onclick="switchMyProfileTab('reels')">🎬 我的 Reels</button>
+              <button class="secondary" style="margin-left:auto;" onclick="openStoryComposer()">＋ 新增限動</button>
+            </div>
+            <div id="my-profile-grid" class="ig-grid"></div>
+          </div>
         </div>
       </div>
     </main>
@@ -1324,6 +1606,9 @@
     </aside>
   </div>
 
+  <!-- Floating Global @Mention Autocomplete Popover (#3) -->
+  <div id="mention-popover" class="mention-popover hidden"></div>
+
   <!-- Mist Zen Mode Exit Pill -->
   <button id="zen-exit-btn" class="hidden" onclick="toggleMistZen()">✦ 返回帝國介面</button>
 
@@ -1332,20 +1617,130 @@
     <img id="lightbox-img" class="lightbox-img" alt="完整圖片預覽" onclick="event.stopPropagation()" />
   </div>
 
+  <!-- Global Member Search Modal (#7) -->
+  <div id="search-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeSearchModal()">
+    <div class="modal-card">
+      <div class="modal-title">🔍 搜尋帝國成員</div>
+      <input id="modal-search-input" type="text" placeholder="輸入名字的任何字元，立即顯示提示..." autocomplete="off"
+             oninput="runModalUserSearch(this.value)" />
+      <div id="modal-search-results" class="roster-list" style="max-height:320px;"></div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="secondary" onclick="closeSearchModal()">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Other User IG Profile Modal (#6) -->
+  <div id="user-profile-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeUserProfileModal()">
+    <div class="modal-card profile-modal-card">
+      <div id="other-profile-content">載入中...</div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="secondary" onclick="closeUserProfileModal()">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Single Post / Reel Detail Modal (Opened from IG Profile Grid) -->
+  <div id="post-detail-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closePostDetailModal()">
+    <div class="modal-card profile-modal-card">
+      <div id="post-detail-body"></div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="secondary" onclick="closePostDetailModal()">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload Reel Modal (#2 & #6) -->
+  <div id="reel-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-title">🎬 上傳 Reel 短影音</div>
+      <label class="secondary" style="text-align:center; cursor:pointer; padding:12px; border-radius:9px; border:1px dashed var(--gold-line-strong); color:var(--gold-bright);">
+        點此選擇影片（MP4 / WebM / MOV，上限 18MB）
+        <input type="file" id="reel-video-input" accept="video/mp4,video/webm,video/quicktime,video/*" class="hidden" onchange="previewReelVideo(this)" />
+      </label>
+      <video id="reel-preview-video" class="composer-preview-video hidden" style="align-self:center; max-height:240px;" controls playsinline></video>
+      <textarea id="reel-caption" rows="2" placeholder="撰寫 Reel 說明...（可輸入 @ 標記好友）"
+                oninput="handleMentionInput(this)" onkeydown="handleMentionKeydown(event, this)"></textarea>
+      <select id="reel-visibility">
+        <option value="public">🌐 公開（所有公民可見）</option>
+        <option value="friends">🤝 僅密友可見</option>
+        <option value="private">🔒 僅自己可見</option>
+      </select>
+      <div id="reel-upload-status" style="font-size:0.8rem; color:var(--gold-bright); text-align:center;"></div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button class="secondary" onclick="closeReelModal()">取消</button>
+        <button id="btn-submit-reel" onclick="publishReel()">發布 Reel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create 24h Story Modal (#6) -->
+  <div id="story-composer-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-title">✨ 發布 24 小時限時動態</div>
+      <label class="secondary" style="text-align:center; cursor:pointer; padding:12px; border-radius:9px; border:1px dashed var(--gold-line-strong); color:var(--gold-bright);">
+        選擇圖片或短影片（上限 18MB）
+        <input type="file" id="story-file-input" accept="image/*,video/mp4,video/webm,video/quicktime" class="hidden" onchange="previewStoryFile(this)" />
+      </label>
+      <img id="story-preview-img" class="composer-preview-img hidden" style="align-self:center;" alt="限動預覽" />
+      <video id="story-preview-video" class="composer-preview-video hidden" style="align-self:center;" controls playsinline></video>
+      <input id="story-caption" type="text" placeholder="加上一句限動文字（選填）" maxlength="200" />
+      <select id="story-visibility">
+        <option value="public">🌐 公開（24 小時後自動消失）</option>
+        <option value="friends">🤝 僅密友可見</option>
+      </select>
+      <div id="story-upload-status" style="font-size:0.8rem; color:var(--gold-bright); text-align:center;"></div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button class="secondary" onclick="closeStoryComposer()">取消</button>
+        <button id="btn-submit-story" onclick="publishStory()">發布限動</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IG Story Viewer Modal (#6) -->
+  <div id="story-viewer-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeStoryViewer()">
+    <div class="story-viewer-card">
+      <div id="story-progress-row" class="story-progress-row"></div>
+      <div class="story-viewer-header">
+        <div style="display:flex; align-items:center; gap:8px; cursor:pointer;" onclick="openCurrentStoryAuthor()">
+          <img id="sv-avatar" class="avatar-img" style="width:32px; height:32px;" src="" alt="" />
+          <div>
+            <div id="sv-username" style="font-size:0.86rem; font-weight:700; color:var(--ivory);"></div>
+            <div id="sv-time" style="font-size:0.7rem; color:var(--muted);"></div>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button id="sv-del-btn" class="danger hidden" style="padding:3px 8px; font-size:0.72rem;" onclick="deleteCurrentStory()">刪除</button>
+          <button class="secondary" style="padding:3px 9px; font-size:0.8rem;" onclick="closeStoryViewer()">✕</button>
+        </div>
+      </div>
+      <div class="story-viewer-stage">
+        <button class="story-nav-btn left" onclick="stepStory(-1)">‹</button>
+        <img id="sv-img" class="hidden" alt="限時動態" />
+        <video id="sv-video" class="hidden" controls playsinline autoplay></video>
+        <button class="story-nav-btn right" onclick="stepStory(1)">›</button>
+      </div>
+      <div class="story-caption-bar">
+        <span id="sv-caption" style="color:var(--ivory); flex:1;"></span>
+        <span id="sv-views" style="color:var(--gold-bright); font-size:0.76rem; white-space:nowrap;"></span>
+      </div>
+    </div>
+  </div>
+
   <!-- Admin Scenic & Sculpture Asset Studio Modal -->
   <div id="assets-modal" class="modal-backdrop hidden">
     <div class="modal-card assets-card">
       <div class="modal-title">🎨 帝國實景美學設定（作者限定）</div>
-      <div style="font-size:0.8rem; color:var(--ivory-soft); text-align:center; line-height:1.5;">
-        四項實景與卡拉拉大理石素材已預設內建並永久快取。你也可以隨時替換成自己的照片（雕像與石柱支援自動白底去背並永久存入 Supabase）。
+      <div style="font-size:0.8rem; color:var(--ivory-soft); text-align:center;">
+        四項實景與卡拉拉大理石素材已預設內建並永久快取，也可隨時上傳自己的圖片並永久存入 Supabase。
       </div>
-      <div id="asset-grid" class="asset-grid">
+      <div class="asset-grid">
         <div class="asset-slot">
           <div style="font-size:0.82rem; font-weight:700; color:var(--gold-bright);">🏔️ 哈修塔特背景</div>
           <div class="asset-thumb-box"><img id="thumb-hallstatt" src="/asset/hallstatt" alt="哈修塔特" /></div>
           <div style="display:flex; gap:6px;">
-            <label class="secondary" style="flex:1; text-align:center; cursor:pointer; font-size:0.75rem; padding:5px 8px; border-radius:6px; border:1px solid var(--gold-line); color:var(--gold-bright);">
-              更換圖片<input type="file" accept="image/*" class="hidden" onchange="uploadSiteAsset('hallstatt', this, false)" />
+            <label style="flex:1; text-align:center; cursor:pointer; font-size:0.75rem; padding:5px 8px; border-radius:6px; border:1px solid var(--gold-line); color:var(--gold-bright);">
+              更換<input type="file" accept="image/*" class="hidden" onchange="uploadSiteAsset('hallstatt', this, false)" />
             </label>
             <button class="secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="resetSiteAsset('hallstatt')">還原</button>
           </div>
@@ -1354,8 +1749,8 @@
           <div style="font-size:0.82rem; font-weight:700; color:var(--gold-bright);">🗿 大衛像（自動去背）</div>
           <div class="asset-thumb-box"><img id="thumb-david" src="/asset/david" alt="大衛像" /></div>
           <div style="display:flex; gap:6px;">
-            <label class="secondary" style="flex:1; text-align:center; cursor:pointer; font-size:0.75rem; padding:5px 8px; border-radius:6px; border:1px solid var(--gold-line); color:var(--gold-bright);">
-              更換圖片<input type="file" accept="image/*" class="hidden" onchange="uploadSiteAsset('david', this, true)" />
+            <label style="flex:1; text-align:center; cursor:pointer; font-size:0.75rem; padding:5px 8px; border-radius:6px; border:1px solid var(--gold-line); color:var(--gold-bright);">
+              更換<input type="file" accept="image/*" class="hidden" onchange="uploadSiteAsset('david', this, true)" />
             </label>
             <button class="secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="resetSiteAsset('david')">還原</button>
           </div>
@@ -1364,8 +1759,8 @@
           <div style="font-size:0.82rem; font-weight:700; color:var(--gold-bright);">🏛️ 雅典娜像（自動去背）</div>
           <div class="asset-thumb-box"><img id="thumb-athena" src="/asset/athena" alt="雅典娜像" /></div>
           <div style="display:flex; gap:6px;">
-            <label class="secondary" style="flex:1; text-align:center; cursor:pointer; font-size:0.75rem; padding:5px 8px; border-radius:6px; border:1px solid var(--gold-line); color:var(--gold-bright);">
-              更換圖片<input type="file" accept="image/*" class="hidden" onchange="uploadSiteAsset('athena', this, true)" />
+            <label style="flex:1; text-align:center; cursor:pointer; font-size:0.75rem; padding:5px 8px; border-radius:6px; border:1px solid var(--gold-line); color:var(--gold-bright);">
+              更換<input type="file" accept="image/*" class="hidden" onchange="uploadSiteAsset('athena', this, true)" />
             </label>
             <button class="secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="resetSiteAsset('athena')">還原</button>
           </div>
@@ -1374,8 +1769,8 @@
           <div style="font-size:0.82rem; font-weight:700; color:var(--gold-bright);">🏛️ 雅典石柱（自動去背）</div>
           <div class="asset-thumb-box"><img id="thumb-column" src="/asset/column" alt="雅典石柱" /></div>
           <div style="display:flex; gap:6px;">
-            <label class="secondary" style="flex:1; text-align:center; cursor:pointer; font-size:0.75rem; padding:5px 8px; border-radius:6px; border:1px solid var(--gold-line); color:var(--gold-bright);">
-              更換圖片<input type="file" accept="image/*" class="hidden" onchange="uploadSiteAsset('column', this, true)" />
+            <label style="flex:1; text-align:center; cursor:pointer; font-size:0.75rem; padding:5px 8px; border-radius:6px; border:1px solid var(--gold-line); color:var(--gold-bright);">
+              更換<input type="file" accept="image/*" class="hidden" onchange="uploadSiteAsset('column', this, true)" />
             </label>
             <button class="secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="resetSiteAsset('column')">還原</button>
           </div>
@@ -1419,7 +1814,7 @@
     </div>
   </div>
 
-  <!-- Auth Modal (Floating over Real Hallstatt Lake Morning Mist) -->
+  <!-- Auth Modal -->
   <div id="auth-modal" class="modal-backdrop">
     <div class="modal-card">
       <div class="auth-crest">
@@ -1427,8 +1822,6 @@
         <div class="modal-title" id="auth-title">帝國獨立通行證</div>
         <img class="athenian-column-img js-column-img" src="/asset/column" alt="" aria-hidden="true" />
       </div>
-
-      <!-- Step 1: Username / Password -->
       <div id="auth-step-credentials" style="display:flex; flex-direction:column; gap:12px;">
         <div style="font-size:0.8rem; color:var(--ivory-soft); text-align:center; line-height:1.5;">
           本平台不接受 Google / Meta / X 等第三方登入。登入時自動於本地產生 ECDH 專屬金鑰對。
@@ -1439,8 +1832,6 @@
         <button onclick="submitAuth()">進入帝國</button>
         <button class="secondary" onclick="toggleAuthMode()" id="auth-toggle-btn">還沒有帳戶？點此註冊</button>
       </div>
-
-      <!-- Step 2: Admin Gmail 2FA -->
       <div id="auth-step-2fa" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
         <div id="auth-2fa-msg" style="font-size:0.84rem; color:var(--gold-bright); text-align:center; font-weight:600;">
           已將 6 位數驗證碼寄送至管理員 Gmail 信箱，請於 5 分鐘內輸入。
@@ -1461,7 +1852,7 @@
     <div class="modal-card">
       <div class="modal-title">♛ 作者 Gmail 雙重認證</div>
       <div style="font-size:0.82rem; color:var(--ivory-soft); text-align:center; line-height:1.5;">
-        免搶第一個註冊！輸入系統綁定的作者 Gmail 信箱並通過 6 位數驗證碼，即可鎖定本帳號為帝國作者（日後登入亦自動啟用 Gmail 2FA 保護）。
+        輸入系統綁定的作者 Gmail 信箱並通過 6 位數驗證碼，即可鎖定本帳號為帝國作者（日後登入亦自動啟用 Gmail 2FA 保護）。
       </div>
       <input id="claim-email" type="email" placeholder="輸入作者 Gmail 信箱" />
       <button id="btn-send-claim-otp" onclick="sendClaimOTP()">寄送 6 位數驗證碼</button>
@@ -1513,11 +1904,15 @@
     </div>
   </div>
 
-  <!-- Compose Encrypted Mail Modal -->
+  <!-- Compose Encrypted Mail Modal (With Live Autocomplete #7) -->
   <div id="mail-modal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-title">撰寫端對端加密信件</div>
-      <input id="mail-to" type="text" placeholder="收件人使用者名稱" />
+      <div class="search-wrap">
+        <input id="mail-to" type="text" placeholder="搜尋並選擇收件人..." autocomplete="off"
+               oninput="handleUserAutocomplete(this, 'mail-to-ac', (u) => { document.getElementById('mail-to').value = u.username; })" />
+        <div id="mail-to-ac" class="ac-dropdown hidden"></div>
+      </div>
       <input id="mail-subject" type="text" placeholder="信件主旨（將自動加密）" />
       <textarea id="mail-body" rows="6" placeholder="信件內文（伺服器僅存密文）"></textarea>
       <div id="mail-error" style="color:#FB7185; font-size:0.82rem; font-weight:600;"></div>
@@ -1529,7 +1924,8 @@
   </div>
 
   <script>
-    const socket = io();
+    // Prefer native WebSocket first to eliminate HTTP long-polling lag
+    const socket = io({ transports: ['websocket', 'polling'] });
     let currentUser = null;
     let currentView = 'channels';
     let currentRoom = null;
@@ -1541,7 +1937,6 @@
     let myPrivateKey = null;
     let isRegisterMode = false;
     let currentMailTab = 'inbox';
-    let postImageBase64 = '';
     let dbMode = 'sqlite';
     let cachedChannels = [];
     let siteAssetUrls = {
@@ -1552,11 +1947,29 @@
     };
     let activeStatue = localStorage.getItem('imperium_gallery_statue') || 'david';
 
+    // Plaza / Reel / Story composer state
+    let pendingPostFile = null;
+    let pendingPostKind = '';
+    let pendingReelFile = null;
+    let pendingStoryFile = null;
+    let pendingStoryKind = '';
+
+    // Stories viewer state
+    let storyGroups = [];
+    let svGroupIdx = 0;
+    let svItemIdx = 0;
+    let svTimer = null;
+
+    // My Profile state
+    let myProfileData = null;
+    let myProfileTab = 'posts';
+
     // Notification badge counters
     let unreadChannelCount = 0;
     let unreadDmMsgCount = 0;
     let pendingFriendCount = 0;
     let unreadMailCount = 0;
+    let unreadMentionCount = 0;
     let latestServerMailId = 0;
 
     // WebRTC State
@@ -1574,11 +1987,229 @@
 
     const DEFAULT_AVATAR = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23162231'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23E6CB90' font-size='18'>♛</text></svg>";
     const HEART_SVG = `<svg class="heart-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
-
     const STATUE_META = {
       david: { name: 'DAVID · MDIV', sub: 'Michelangelo · Carrara Marble', alt: '米開朗基羅大衛像' },
       athena: { name: 'ATHENA · PARTHENOS', sub: 'Classical Greek · Carrara Marble', alt: '雅典娜半身雕像' }
     };
+    const VIS_LABELS = { public: '🌐 公開', friends: '🤝 好友限定', private: '🔒 私密' };
+
+    // --- Safe Text + Clickable @Mention Renderer (#3) ---
+    function renderMentionText(containerEl, text) {
+      containerEl.textContent = '';
+      if (!text) return;
+      const re = /@([A-Za-z0-9_\-\u4e00-\u9fff]{2,24})/g;
+      let lastIdx = 0;
+      let match;
+      while ((match = re.exec(text)) !== null) {
+        if (match.index > lastIdx) {
+          containerEl.appendChild(document.createTextNode(text.slice(lastIdx, match.index)));
+        }
+        const uname = match[1];
+        const span = document.createElement('span');
+        span.className = 'mention-link';
+        span.textContent = '@' + uname;
+        span.onclick = (e) => { e.stopPropagation(); openUserProfile(uname); };
+        containerEl.appendChild(span);
+        lastIdx = re.lastIndex;
+      }
+      if (lastIdx < text.length) {
+        containerEl.appendChild(document.createTextNode(text.slice(lastIdx)));
+      }
+    }
+
+    // --- Smart Live User Autocomplete (#7) ---
+    const _acTimers = {};
+    async function fetchUserSuggestions(query) {
+      const res = await fetch('/api/users/search?q=' + encodeURIComponent(query || '') + '&limit=8');
+      if (!res.ok) return [];
+      return await res.json();
+    }
+
+    function handleUserAutocomplete(inputEl, dropdownId, onSelect) {
+      const box = document.getElementById(dropdownId);
+      const q = inputEl.value.trim();
+      clearTimeout(_acTimers[dropdownId]);
+      if (!q) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      _acTimers[dropdownId] = setTimeout(async () => {
+        const users = await fetchUserSuggestions(q);
+        if (!users.length) {
+          box.innerHTML = '<div style="padding:8px 10px; font-size:0.78rem; color:var(--muted);">找不到符合的成員</div>';
+          box.classList.remove('hidden');
+          return;
+        }
+        box.innerHTML = '';
+        users.forEach(u => {
+          const item = document.createElement('div');
+          item.className = 'ac-item';
+          item.innerHTML = `
+            <img class="avatar-img" style="width:28px; height:28px;" src="${u.avatar || DEFAULT_AVATAR}" alt="" />
+            <div style="flex:1; min-width:0;">
+              <div class="ac-name">${u.username} ${u.is_admin ? '♛' : ''}</div>
+              ${u.bio ? `<div class="ac-bio"></div>` : ''}
+            </div>
+          `;
+          if (u.bio) item.querySelector('.ac-bio').textContent = u.bio;
+          item.onmousedown = (e) => {
+            e.preventDefault();
+            box.classList.add('hidden');
+            onSelect(u);
+          };
+          box.appendChild(item);
+        });
+        box.classList.remove('hidden');
+      }, 150);
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.search-wrap')) {
+        document.querySelectorAll('.ac-dropdown').forEach(el => el.classList.add('hidden'));
+      }
+      if (!e.target.closest('#mention-popover')) {
+        closeMentionPopover();
+      }
+    });
+
+    // --- Global @Mention Floating Autocomplete (#3) ---
+    let mentionTargetEl = null;
+    let mentionStartIdx = -1;
+    let mentionResults = [];
+    let mentionSelectedIdx = 0;
+    let mentionTimer = null;
+
+    function closeMentionPopover() {
+      document.getElementById('mention-popover').classList.add('hidden');
+      mentionTargetEl = null;
+      mentionResults = [];
+    }
+
+    function handleMentionInput(el) {
+      const pos = el.selectionStart || 0;
+      const before = el.value.slice(0, pos);
+      const m = before.match(/(?:^|\s)@([A-Za-z0-9_\-\u4e00-\u9fff]{0,20})$/);
+      if (!m) {
+        closeMentionPopover();
+        return;
+      }
+      mentionTargetEl = el;
+      mentionStartIdx = pos - m[1].length - 1;
+      const query = m[1];
+      clearTimeout(mentionTimer);
+      mentionTimer = setTimeout(async () => {
+        const users = await fetchUserSuggestions(query);
+        if (!users.length || mentionTargetEl !== el) {
+          closeMentionPopover();
+          return;
+        }
+        mentionResults = users;
+        mentionSelectedIdx = 0;
+        renderMentionPopover(el);
+      }, 120);
+    }
+
+    function renderMentionPopover(el) {
+      const pop = document.getElementById('mention-popover');
+      const rect = el.getBoundingClientRect();
+      pop.innerHTML = '';
+      mentionResults.forEach((u, idx) => {
+        const item = document.createElement('div');
+        item.className = 'ac-item' + (idx === mentionSelectedIdx ? ' selected' : '');
+        item.innerHTML = `
+          <img class="avatar-img" style="width:26px; height:26px;" src="${u.avatar || DEFAULT_AVATAR}" alt="" />
+          <div style="flex:1; min-width:0;">
+            <div class="ac-name">@${u.username}</div>
+            ${u.bio ? `<div class="ac-bio"></div>` : ''}
+          </div>
+        `;
+        if (u.bio) item.querySelector('.ac-bio').textContent = u.bio;
+        item.onmousedown = (e) => { e.preventDefault(); applyMentionSelection(u.username); };
+        pop.appendChild(item);
+      });
+      pop.classList.remove('hidden');
+      const popH = Math.min(220, pop.scrollHeight || 160);
+      const topPos = rect.top > popH + 14 ? (rect.top - popH - 6) : (rect.bottom + 6);
+      pop.style.left = Math.min(window.innerWidth - 260, Math.max(10, rect.left)) + 'px';
+      pop.style.top = Math.max(10, topPos) + 'px';
+    }
+
+    function applyMentionSelection(username) {
+      if (!mentionTargetEl || mentionStartIdx < 0) return;
+      const el = mentionTargetEl;
+      const curPos = el.selectionStart || 0;
+      const before = el.value.slice(0, mentionStartIdx);
+      const after = el.value.slice(curPos);
+      const inserted = '@' + username + ' ';
+      el.value = before + inserted + after;
+      const newPos = before.length + inserted.length;
+      el.focus();
+      el.setSelectionRange(newPos, newPos);
+      closeMentionPopover();
+    }
+
+    function handleMentionKeydown(e, el) {
+      const pop = document.getElementById('mention-popover');
+      if (pop.classList.contains('hidden') || mentionTargetEl !== el || !mentionResults.length) return false;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        mentionSelectedIdx = (mentionSelectedIdx + 1) % mentionResults.length;
+        renderMentionPopover(el);
+        return true;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        mentionSelectedIdx = (mentionSelectedIdx - 1 + mentionResults.length) % mentionResults.length;
+        renderMentionPopover(el);
+        return true;
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        applyMentionSelection(mentionResults[mentionSelectedIdx].username);
+        return true;
+      }
+      if (e.key === 'Escape') {
+        closeMentionPopover();
+        return true;
+      }
+      return false;
+    }
+
+    // --- Global Search Modal (#7) ---
+    function openSearchModal() {
+      document.getElementById('search-modal').classList.remove('hidden');
+      const inp = document.getElementById('modal-search-input');
+      inp.value = '';
+      inp.focus();
+      runModalUserSearch('');
+    }
+    function closeSearchModal() { document.getElementById('search-modal').classList.add('hidden'); }
+    async function runModalUserSearch(q) {
+      const list = document.getElementById('modal-search-results');
+      const users = await fetchUserSuggestions(q.trim());
+      if (!users.length) {
+        list.innerHTML = '<div style="text-align:center; color:var(--muted); padding:16px; font-size:0.84rem;">沒有找到符合的帝國成員</div>';
+        return;
+      }
+      list.innerHTML = '';
+      users.forEach(u => {
+        const row = document.createElement('div');
+        row.className = 'roster-row';
+        row.innerHTML = `
+          <div style="display:flex; align-items:center; gap:10px; min-width:0; cursor:pointer; flex:1;" onclick="closeSearchModal(); openUserProfile('${u.username}')">
+            <img class="avatar-img" src="${u.avatar || DEFAULT_AVATAR}" alt="" />
+            <div style="min-width:0;">
+              <div style="font-weight:700; color:var(--gold-bright);">${u.username} ${u.is_admin ? '♛' : ''}</div>
+              <div style="font-size:0.75rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+            </div>
+          </div>
+          <button class="secondary" style="padding:5px 10px; font-size:0.76rem;" onclick="closeSearchModal(); openUserProfile('${u.username}')">看檔案</button>
+        `;
+        row.querySelector('div[style*="font-size:0.75rem"]').textContent = u.bio || '尚未撰寫個人簡介';
+        list.appendChild(row);
+      });
+    }
 
     // --- Gallery Statue Switcher & Site Asset Sync ---
     function selectGalleryStatue(key) {
@@ -1626,19 +2257,12 @@
       applySiteAssetsToDOM();
       document.getElementById('assets-modal').classList.remove('hidden');
     }
-    function closeAssetsModal() {
-      document.getElementById('assets-modal').classList.add('hidden');
-    }
+    function closeAssetsModal() { document.getElementById('assets-modal').classList.add('hidden'); }
 
     async function processAssetImage(file, removeWhiteBg) {
       const img = await new Promise((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = (e) => {
-          const el = new Image();
-          el.onload = () => resolve(el);
-          el.onerror = reject;
-          el.src = e.target.result;
-        };
+        reader.onload = (e) => { const el = new Image(); el.onload = () => resolve(el); el.onerror = reject; el.src = e.target.result; };
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
@@ -1647,16 +2271,10 @@
       const w = Math.max(1, Math.round(img.naturalWidth * ratio));
       const h = Math.max(1, Math.round(img.naturalHeight * ratio));
       const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
+      canvas.width = w; canvas.height = h;
       const ctx = canvas.getContext('2d');
       ctx.drawImage(img, 0, 0, w, h);
-
-      if (!removeWhiteBg) {
-        return canvas.toDataURL('image/jpeg', 0.86);
-      }
-
-      // Automatic border flood-fill white/light-studio background removal for statues & columns
+      if (!removeWhiteBg) return canvas.toDataURL('image/jpeg', 0.86);
       const imgData = ctx.getImageData(0, 0, w, h);
       const d = imgData.data;
       const visited = new Uint8Array(w * h);
@@ -1665,9 +2283,7 @@
       const isBgSeed = (idx) => {
         const r = d[idx], g = d[idx + 1], b = d[idx + 2], a = d[idx + 3];
         if (a < 20) return true;
-        const luma = (r + g + b) / 3;
-        const chroma = Math.max(r, g, b) - Math.min(r, g, b);
-        return luma >= 224 && chroma <= 12 && (r - b) <= 6;
+        return ((r + g + b) / 3) >= 224 && (Math.max(r, g, b) - Math.min(r, g, b)) <= 12 && (r - b) <= 6;
       };
       for (let x = 0; x < w; x++) {
         for (const y of [0, h - 1]) {
@@ -1686,24 +2302,18 @@
         const cx = p % w, cy = (p - cx) / w;
         const ci = p * 4;
         const cr = d[ci], cg = d[ci + 1], cb = d[ci + 2];
-        const neighbors = [[cx-1, cy], [cx+1, cy], [cx, cy-1], [cx, cy+1]];
-        for (const [nx, ny] of neighbors) {
+        for (const [nx, ny] of [[cx-1, cy], [cx+1, cy], [cx, cy-1], [cx, cy+1]]) {
           if (nx >= 0 && nx < w && ny >= 0 && ny < h) {
             const np = ny * w + nx;
             if (!visited[np]) {
               const ni = np * 4;
-              const nr = d[ni], ng = d[ni + 1], nb = d[ni + 2];
-              const step = Math.max(Math.abs(nr - cr), Math.abs(ng - cg), Math.abs(nb - cb));
-              if (isBgSeed(ni) && step <= 18) {
-                visited[np] = 1; bg[np] = 1; stack.push(np);
-              }
+              const step = Math.max(Math.abs(d[ni] - cr), Math.abs(d[ni + 1] - cg), Math.abs(d[ni + 2] - cb));
+              if (isBgSeed(ni) && step <= 18) { visited[np] = 1; bg[np] = 1; stack.push(np); }
             }
           }
         }
       }
-      for (let p = 0; p < w * h; p++) {
-        if (bg[p]) d[p * 4 + 3] = 0;
-      }
+      for (let p = 0; p < w * h; p++) if (bg[p]) d[p * 4 + 3] = 0;
       ctx.putImageData(imgData, 0, 0);
       return canvas.toDataURL('image/png');
     }
@@ -1715,38 +2325,23 @@
       try {
         const dataUrl = await processAssetImage(input.files[0], removeWhiteBg);
         const res = await fetch('/api/admin/site-assets', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ key, data_url: dataUrl })
         });
         const data = await res.json();
-        if (!res.ok) {
-          msgEl.textContent = data.error || '上傳失敗';
-          return;
-        }
+        if (!res.ok) { msgEl.textContent = data.error || '上傳失敗'; return; }
         siteAssetUrls[key] = data.url;
         applySiteAssetsToDOM();
         msgEl.textContent = '✦ 已更新並永久保存至 Supabase！';
-      } catch (e) {
-        msgEl.textContent = '圖片處理失敗，請換一張圖片重試';
-      } finally {
-        input.value = '';
-      }
+      } catch { msgEl.textContent = '圖片處理失敗'; } finally { input.value = ''; }
     }
 
     async function resetSiteAsset(key) {
       const msgEl = document.getElementById('asset-status-msg');
-      msgEl.textContent = '還原預設實景素材中...';
       const res = await fetch(`/api/admin/site-assets/${key}`, { method: 'DELETE' });
-      if (res.ok) {
-        await loadSiteAssets();
-        msgEl.textContent = '✦ 已還原為內建博物館級預設素材！';
-      } else {
-        msgEl.textContent = '還原失敗';
-      }
+      if (res.ok) { await loadSiteAssets(); msgEl.textContent = '✦ 已還原預設素材！'; }
     }
 
-    // --- Pure Hallstatt Scenic View Toggle ---
     function toggleMistZen() {
       const active = document.body.classList.toggle('mist-zen');
       document.getElementById('zen-exit-btn').classList.toggle('hidden', !active);
@@ -1763,19 +2358,17 @@
         el.classList.add('hidden');
       }
     }
-
     function renderAllBadges() {
       renderBadge('badge-channels', unreadChannelCount);
+      renderBadge('badge-plaza', unreadMentionCount);
       renderBadge('badge-dm', pendingFriendCount + unreadDmMsgCount);
       renderBadge('badge-mail', unreadMailCount);
     }
-
     function getSeenMailKey() {
       return currentUser ? `imperium_seen_mail_${currentUser.id}` : 'imperium_seen_mail';
     }
-
     async function refreshNotificationSummary() {
-      if (!currentUser) return;
+      if (!currentUser || document.hidden) return;
       const seenMailId = parseInt(localStorage.getItem(getSeenMailKey()) || '0') || 0;
       try {
         const res = await fetch(`/api/notifications/summary?since_mail_id=${seenMailId}`);
@@ -1784,6 +2377,7 @@
         pendingFriendCount = data.pending_friends || 0;
         latestServerMailId = data.latest_mail_id || 0;
         unreadMailCount = currentView === 'mail' ? 0 : (data.unread_mails || 0);
+        unreadMentionCount = currentView === 'plaza' ? 0 : (data.unread_mentions || 0);
         if (currentView === 'mail' && latestServerMailId > seenMailId) {
           localStorage.setItem(getSeenMailKey(), String(latestServerMailId));
         }
@@ -1791,7 +2385,14 @@
       } catch {}
     }
 
-    // --- Lightbox ---
+    socket.on('mention_notification', () => {
+      if (currentView !== 'plaza') {
+        unreadMentionCount++;
+        renderAllBadges();
+      }
+    });
+
+    // --- Lightbox & ESC ---
     function openLightbox(src) {
       document.getElementById('lightbox-img').src = src;
       document.getElementById('lightbox-modal').classList.remove('hidden');
@@ -1803,11 +2404,15 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeLightbox();
+        closeStoryViewer();
+        closeSearchModal();
+        closeUserProfileModal();
+        closePostDetailModal();
         if (document.body.classList.contains('mist-zen')) toggleMistZen();
       }
     });
 
-    // --- TTL (0 = Never Burn) Helpers ---
+    // --- TTL Helpers ---
     function syncTtlLabel(inputId, iconId) {
       const val = parseInt(document.getElementById(inputId).value);
       document.getElementById(iconId).textContent = (!val || val <= 0) ? '∞' : '🔥';
@@ -1822,7 +2427,7 @@
     // --- Navigation ---
     function switchView(view) {
       currentView = view;
-      ['channels', 'plaza', 'dm', 'mail'].forEach(v => {
+      ['channels', 'plaza', 'reels', 'dm', 'mail', 'profile'].forEach(v => {
         document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
         document.getElementById('tab-' + v).classList.toggle('active', v === view);
       });
@@ -1830,18 +2435,22 @@
       document.getElementById('sidebar-friends').classList.toggle('hidden', view !== 'dm');
 
       if (view === 'channels') unreadChannelCount = 0;
-      if (view === 'dm') {
-        unreadDmMsgCount = 0;
-        loadFriends();
+      if (view === 'plaza') {
+        if (unreadMentionCount > 0) {
+          unreadMentionCount = 0;
+          fetch('/api/mentions/read', { method: 'POST' }).catch(() => {});
+        }
+        loadStories();
+        loadPosts();
       }
-      if (view === 'plaza') loadPosts();
+      if (view === 'reels') loadReels();
+      if (view === 'dm') { unreadDmMsgCount = 0; loadFriends(); }
       if (view === 'mail') {
         unreadMailCount = 0;
-        if (latestServerMailId > 0) {
-          localStorage.setItem(getSeenMailKey(), String(latestServerMailId));
-        }
+        if (latestServerMailId > 0) localStorage.setItem(getSeenMailKey(), String(latestServerMailId));
         loadMails();
       }
+      if (view === 'profile') loadMyProfile();
       renderAllBadges();
     }
 
@@ -1851,46 +2460,25 @@
       const saved = localStorage.getItem(storageKey);
       if (saved) {
         const parsed = JSON.parse(saved);
-        myPrivateKey = await crypto.subtle.importKey(
-          'jwk', parsed.privateJwk,
-          { name: 'ECDH', namedCurve: 'P-256' },
-          true, ['deriveKey']
-        );
+        myPrivateKey = await crypto.subtle.importKey('jwk', parsed.privateJwk, { name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']);
         return JSON.stringify(parsed.publicJwk);
       }
-      const kp = await crypto.subtle.generateKey(
-        { name: 'ECDH', namedCurve: 'P-256' },
-        true, ['deriveKey']
-      );
+      const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']);
       const privateJwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
       const publicJwk = await crypto.subtle.exportKey('jwk', kp.publicKey);
       localStorage.setItem(storageKey, JSON.stringify({ privateJwk, publicJwk }));
       myPrivateKey = kp.privateKey;
       return JSON.stringify(publicJwk);
     }
-
     async function deriveSharedAesKey(peerPublicKeyStr) {
-      const peerPubJwk = JSON.parse(peerPublicKeyStr);
-      const peerPubKey = await crypto.subtle.importKey(
-        'jwk', peerPubJwk,
-        { name: 'ECDH', namedCurve: 'P-256' },
-        false, []
-      );
-      return crypto.subtle.deriveKey(
-        { name: 'ECDH', public: peerPubKey },
-        myPrivateKey,
-        { name: 'AES-GCM', length: 256 },
-        false, ['encrypt', 'decrypt']
-      );
+      const peerPubKey = await crypto.subtle.importKey('jwk', JSON.parse(peerPublicKeyStr), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+      return crypto.subtle.deriveKey({ name: 'ECDH', public: peerPubKey }, myPrivateKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
     }
 
     function updateDbStatusUI(mode, isAdmin) {
       dbMode = mode || dbMode;
       const pill = document.getElementById('db-status-pill');
-      if (!isAdmin) {
-        pill.classList.add('hidden');
-        return;
-      }
+      if (!isAdmin) { pill.classList.add('hidden'); return; }
       pill.classList.remove('hidden');
       if (dbMode === 'postgresql') {
         pill.className = 'db-pill pg';
@@ -1901,20 +2489,63 @@
       }
     }
 
-    // --- Auth & Admin Login 2FA ---
+    // --- SINGLE-CALL BOOTSTRAP (Replaces 6 sequential startup requests!) ---
+    async function bootApp() {
+      selectGalleryStatue(activeStatue);
+      try {
+        const res = await fetch('/api/bootstrap');
+        const data = await res.json();
+        if (data.db_mode) dbMode = data.db_mode;
+
+        if (data.site_assets) {
+          ['hallstatt', 'david', 'athena', 'column'].forEach(k => {
+            if (data.site_assets[k] && data.site_assets[k].url) siteAssetUrls[k] = data.site_assets[k].url;
+          });
+          applySiteAssetsToDOM();
+        }
+        if (data.announcement) {
+          document.getElementById('ann-title').textContent = '📜 ' + data.announcement.title;
+          document.getElementById('ann-content').textContent = data.announcement.content;
+        }
+        if (data.channels) {
+          cachedChannels = data.channels;
+          if (!currentRoom && cachedChannels.length > 0) await selectChannel(cachedChannels[0].name);
+          else renderChannelList();
+        }
+        if (data.authenticated && data.user) {
+          await setUser(data.user, false);
+          if (data.notifications) {
+            pendingFriendCount = data.notifications.pending_friends || 0;
+            latestServerMailId = data.notifications.latest_mail_id || 0;
+            const seenMail = parseInt(localStorage.getItem(getSeenMailKey()) || '0') || 0;
+            unreadMailCount = latestServerMailId > seenMail ? (data.notifications.unread_mails || 0) : 0;
+            unreadMentionCount = data.notifications.unread_mentions || 0;
+            renderAllBadges();
+          }
+          document.getElementById('auth-modal').classList.add('hidden');
+        } else {
+          document.getElementById('auth-modal').classList.remove('hidden');
+        }
+      } catch {
+        checkMe();
+        loadChannels();
+        loadAnnouncement();
+      }
+    }
+
     async function checkMe() {
       const res = await fetch('/api/me');
       const data = await res.json();
       if (data.db_mode) dbMode = data.db_mode;
       if (data.authenticated) {
-        await setUser(data.user);
+        await setUser(data.user, true);
         document.getElementById('auth-modal').classList.add('hidden');
       } else {
         document.getElementById('auth-modal').classList.remove('hidden');
       }
     }
 
-    async function setUser(user) {
+    async function setUser(user, reloadChannels = true) {
       currentUser = user;
       document.getElementById('my-username').textContent = user.username;
       document.getElementById('my-role').textContent = user.is_admin ? '♛ 帝國作者（管理員 · 2FA）' : '獨立公民';
@@ -1930,14 +2561,17 @@
       socket.emit('register_user_socket', { username: user.username });
       const pubKeyStr = await ensureECDHKeys(user.username);
       if (user.public_key !== pubKeyStr) {
-        await fetch('/api/public_key', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        fetch('/api/public_key', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ public_key: pubKeyStr })
-        });
+        }).catch(() => {});
       }
-      await loadChannels(true);
-      refreshNotificationSummary();
+      if (reloadChannels) {
+        await loadChannels(true);
+        refreshNotificationSummary();
+      } else if (currentRoom) {
+        await syncCurrentChannelKey(currentRoom);
+      }
     }
 
     function toggleAuthMode() {
@@ -1953,19 +2587,13 @@
       const endpoint = isRegisterMode ? '/api/register' : '/api/login';
       document.getElementById('auth-error').textContent = '';
       let payload = { username, password };
-      if (isRegisterMode && username.length >= 2) {
-        payload.public_key = await ensureECDHKeys(username);
-      }
+      if (isRegisterMode && username.length >= 2) payload.public_key = await ensureECDHKeys(username);
       const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
       const data = await res.json();
-      if (!res.ok) {
-        document.getElementById('auth-error').textContent = data.error || '操作失敗';
-        return;
-      }
+      if (!res.ok) { document.getElementById('auth-error').textContent = data.error || '操作失敗'; return; }
       if (data.db_mode) dbMode = data.db_mode;
       if (data.requires_2fa) {
         document.getElementById('auth-title').textContent = '🔐 管理員 Gmail 雙重驗證';
@@ -1977,37 +2605,29 @@
         document.getElementById('auth-2fa-code').focus();
         return;
       }
-      await setUser(data.user);
+      await setUser(data.user, true);
       document.getElementById('auth-modal').classList.add('hidden');
     }
 
     async function submitLogin2FA() {
       const code = document.getElementById('auth-2fa-code').value.trim();
       const res = await fetch('/api/login/verify-2fa', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code })
       });
       const data = await res.json();
-      if (!res.ok) {
-        document.getElementById('auth-2fa-error').textContent = data.error || '驗證失敗';
-        return;
-      }
+      if (!res.ok) { document.getElementById('auth-2fa-error').textContent = data.error || '驗證失敗'; return; }
       if (data.db_mode) dbMode = data.db_mode;
       cancelLogin2FA();
-      await setUser(data.user);
+      await setUser(data.user, true);
       document.getElementById('auth-modal').classList.add('hidden');
     }
 
     async function resendLogin2FA() {
       const res = await fetch('/api/login/resend-2fa', { method: 'POST' });
       const data = await res.json();
-      if (!res.ok) {
-        document.getElementById('auth-2fa-error').textContent = data.error || '重新寄送失敗';
-      } else {
-        document.getElementById('auth-2fa-error').textContent = '';
-        document.getElementById('auth-2fa-msg').textContent = data.message;
-      }
+      if (!res.ok) document.getElementById('auth-2fa-error').textContent = data.error || '重新寄送失敗';
+      else { document.getElementById('auth-2fa-error').textContent = ''; document.getElementById('auth-2fa-msg').textContent = data.message; }
     }
 
     function cancelLogin2FA() {
@@ -2021,35 +2641,24 @@
       location.reload();
     }
 
-    // --- Admin Claim via Gmail 2FA ---
+    // --- Admin Claim & Roster ---
     function openClaimAdminModal() {
       document.getElementById('claim-msg').textContent = '';
-      document.getElementById('claim-msg').style.color = 'var(--gold-bright)';
       document.getElementById('claim-otp-section').classList.add('hidden');
       document.getElementById('claim-code').value = '';
       document.getElementById('claim-admin-modal').classList.remove('hidden');
     }
-    function closeClaimAdminModal() {
-      document.getElementById('claim-admin-modal').classList.add('hidden');
-    }
+    function closeClaimAdminModal() { document.getElementById('claim-admin-modal').classList.add('hidden'); }
     async function sendClaimOTP() {
       const email = document.getElementById('claim-email').value.trim();
       const msgEl = document.getElementById('claim-msg');
-      msgEl.style.color = 'var(--gold-bright)';
-      msgEl.textContent = '寄送驗證碼中...';
+      msgEl.style.color = 'var(--gold-bright)'; msgEl.textContent = '寄送驗證碼中...';
       const res = await fetch('/api/admin/claim/request', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email })
       });
       const data = await res.json();
-      if (!res.ok) {
-        msgEl.style.color = '#FB7185';
-        msgEl.textContent = data.error || '寄送失敗';
-        return;
-      }
-      msgEl.style.color = '#8BE4BC';
-      msgEl.textContent = data.message;
+      if (!res.ok) { msgEl.style.color = '#FB7185'; msgEl.textContent = data.error || '寄送失敗'; return; }
+      msgEl.style.color = '#8BE4BC'; msgEl.textContent = data.message;
       document.getElementById('claim-otp-section').classList.remove('hidden');
       document.getElementById('claim-code').focus();
     }
@@ -2057,63 +2666,36 @@
       const code = document.getElementById('claim-code').value.trim();
       const msgEl = document.getElementById('claim-msg');
       const res = await fetch('/api/admin/claim/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code })
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code })
       });
       const data = await res.json();
-      if (!res.ok) {
-        msgEl.style.color = '#FB7185';
-        msgEl.textContent = data.error || '驗證失敗';
-        return;
-      }
-      await setUser(data.user);
+      if (!res.ok) { msgEl.style.color = '#FB7185'; msgEl.textContent = data.error || '驗證失敗'; return; }
+      await setUser(data.user, false);
       closeClaimAdminModal();
       alert('♛ 雙重認證成功！你已取得帝國作者（管理員）權限。');
     }
 
-    // --- Admin Member Roster ---
-    function openRosterModal() {
-      document.getElementById('roster-modal').classList.remove('hidden');
-      loadRoster();
-    }
-    function closeRosterModal() {
-      document.getElementById('roster-modal').classList.add('hidden');
-    }
+    function openRosterModal() { document.getElementById('roster-modal').classList.remove('hidden'); loadRoster(); }
+    function closeRosterModal() { document.getElementById('roster-modal').classList.add('hidden'); }
     async function loadRoster() {
       const res = await fetch('/api/admin/users');
       const listEl = document.getElementById('roster-list');
       const sumEl = document.getElementById('roster-summary');
-      if (!res.ok) {
-        sumEl.textContent = '無法讀取成員名單';
-        return;
-      }
+      if (!res.ok) { sumEl.textContent = '無法讀取成員名單'; return; }
       const payload = await res.json();
-      const users = Array.isArray(payload) ? payload : (payload.users || []);
-      const modeLabel = payload.db_mode === 'postgresql' ? 'Supabase 永久資料庫（連線池加速）' : '本機暫存 SQLite';
+      const users = payload.users || [];
+      const modeLabel = payload.db_mode === 'postgresql' ? 'Supabase 永久資料庫（極速連線池）' : '本機暫存 SQLite';
       sumEl.textContent = `目前共有 ${users.length} 位註冊成員 · 儲存引擎：${modeLabel}`;
       listEl.innerHTML = '';
       users.forEach(u => {
         const row = document.createElement('div');
         row.className = 'roster-row';
-        const roleLabel = u.is_admin ? '♛ 帝國作者' : '獨立公民';
-        const keyBadge = u.has_key ? '🔑 已建公鑰' : '尚未建鑰';
-        const infoDiv = document.createElement('div');
-        infoDiv.style.minWidth = '0';
-        const titleDiv = document.createElement('div');
-        titleDiv.style.fontWeight = '700';
-        titleDiv.style.color = u.is_admin ? 'var(--gold-bright)' : 'var(--ivory)';
-        titleDiv.textContent = `#${u.id} ${u.username} `;
-        const roleSpan = document.createElement('span');
-        roleSpan.style.cssText = 'font-size:0.76rem; color:var(--gold); font-weight:600;';
-        roleSpan.textContent = `(${roleLabel})`;
-        titleDiv.appendChild(roleSpan);
-        const subDiv = document.createElement('div');
-        subDiv.style.cssText = 'font-size:0.75rem; color:var(--muted);';
-        subDiv.textContent = `註冊時間：${u.created_at} · ${keyBadge}`;
-        infoDiv.appendChild(titleDiv);
-        infoDiv.appendChild(subDiv);
-        row.appendChild(infoDiv);
+        row.innerHTML = `
+          <div style="min-width:0; cursor:pointer;" onclick="closeRosterModal(); openUserProfile('${u.username}')">
+            <div style="font-weight:700; color:${u.is_admin ? 'var(--gold-bright)' : 'var(--ivory)'};">#${u.id} ${u.username} <span style="font-size:0.76rem; color:var(--gold);">(${u.is_admin ? '♛ 帝國作者' : '獨立公民'})</span></div>
+            <div style="font-size:0.75rem; color:var(--muted);">註冊時間：${u.created_at} · ${u.has_key ? '🔑 已建公鑰' : '尚未建鑰'}</div>
+          </div>
+        `;
         if (!u.is_admin) {
           const btn = document.createElement('button');
           btn.className = 'danger';
@@ -2126,89 +2708,87 @@
       });
     }
     async function removeMember(userId, username) {
-      if (!confirm(`確定要移除成員「${username}」嗎？此操作將同步清除該帳號的貼文、好友與信件。`)) return;
+      if (!confirm(`確定要移除成員「${username}」嗎？`)) return;
       const res = await fetch(`/api/admin/users/${userId}`, { method: 'DELETE' });
-      const data = await res.json();
-      if (!res.ok) alert(data.error || '移除失敗');
+      if (!res.ok) alert((await res.json()).error || '移除失敗');
       else loadRoster();
     }
 
-    // --- EXIF-Stripping, Aspect-Ratio-Preserving Image Helper ---
-    async function processImageClean(file, maxDim = 1280, quality = 0.86, squareCrop = false) {
-      let source = null;
-      let srcW = 0, srcH = 0;
-      let cleanup = () => {};
-
+    // --- EXIF-Stripping Image Helper + Direct Multipart Upload (/api/media/upload) ---
+    async function processImageClean(file, maxDim = 1280, quality = 0.86, squareCrop = false, asBlob = false) {
+      let source = null, srcW = 0, srcH = 0, cleanup = () => {};
       if (window.createImageBitmap) {
         try {
           const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-          source = bitmap;
-          srcW = bitmap.width;
-          srcH = bitmap.height;
+          source = bitmap; srcW = bitmap.width; srcH = bitmap.height;
           cleanup = () => bitmap.close();
         } catch {}
       }
-
       if (!source) {
         const img = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = (e) => {
-            const el = new Image();
-            el.onload = () => resolve(el);
-            el.onerror = reject;
-            el.src = e.target.result;
-          };
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
+          const r = new FileReader();
+          r.onload = (e) => { const el = new Image(); el.onload = () => resolve(el); el.onerror = reject; el.src = e.target.result; };
+          r.onerror = reject; r.readAsDataURL(file);
         });
-        source = img;
-        srcW = img.naturalWidth || img.width;
-        srcH = img.naturalHeight || img.height;
+        source = img; srcW = img.naturalWidth || img.width; srcH = img.naturalHeight || img.height;
       }
-
       try {
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
         if (squareCrop) {
           const side = Math.min(srcW, srcH);
-          const sx = Math.round((srcW - side) / 2);
-          const sy = Math.round((srcH - side) / 2);
           const outSize = Math.min(maxDim, side);
-          canvas.width = outSize;
-          canvas.height = outSize;
-          ctx.drawImage(source, sx, sy, side, side, 0, 0, outSize, outSize);
+          canvas.width = outSize; canvas.height = outSize;
+          ctx.drawImage(source, Math.round((srcW - side) / 2), Math.round((srcH - side) / 2), side, side, 0, 0, outSize, outSize);
         } else {
           const ratio = Math.min(1, maxDim / Math.max(srcW, srcH));
           const outW = Math.max(1, Math.round(srcW * ratio));
           const outH = Math.max(1, Math.round(srcH * ratio));
-          canvas.width = outW;
-          canvas.height = outH;
+          canvas.width = outW; canvas.height = outH;
           ctx.drawImage(source, 0, 0, outW, outH);
         }
+        if (asBlob) {
+          return await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+        }
         return canvas.toDataURL('image/jpeg', quality);
-      } finally {
-        cleanup();
+      } finally { cleanup(); }
+    }
+
+    async function uploadMediaFileToServer(file, kind) {
+      let uploadObj = file;
+      let filename = file.name || 'upload.bin';
+      if (kind === 'image') {
+        uploadObj = await processImageClean(file, 1440, 0.86, false, true);
+        filename = 'photo.jpg';
+      } else if (file.size > 18 * 1024 * 1024) {
+        throw new Error('影片檔案超過 18MB 上限，請壓縮或剪短後再上傳');
       }
+      const fd = new FormData();
+      fd.append('file', uploadObj, filename);
+      const res = await fetch('/api/media/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '媒體上傳失敗');
+      return data;
     }
 
     async function uploadAvatar(input) {
       if (!input.files[0]) return;
-      const cleanDataUrl = await processImageClean(input.files[0], 240, 0.86, true);
+      const cleanDataUrl = await processImageClean(input.files[0], 240, 0.86, true, false);
       const res = await fetch('/api/avatar', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ avatar: cleanDataUrl })
       });
+      const data = await res.json();
       if (res.ok) {
-        currentUser.avatar = cleanDataUrl;
-        document.getElementById('my-avatar').src = cleanDataUrl;
+        currentUser.avatar = data.avatar || cleanDataUrl;
+        document.getElementById('my-avatar').src = currentUser.avatar;
+        if (currentView === 'profile') document.getElementById('profile-avatar-lg').src = currentUser.avatar;
       }
+      input.value = '';
     }
 
-    // --- Channels (Cached Rendering for Instant Switching) & Announcement ---
+    // --- Channels (Auto AES-256) & Announcement ---
     function renderChannelList() {
       const grouped = {};
       cachedChannels.forEach(ch => {
@@ -2235,13 +2815,10 @@
     async function loadChannels(refreshActiveKey = false) {
       const res = await fetch('/api/channels');
       cachedChannels = await res.json();
-      if (!currentRoom && cachedChannels.length > 0) {
-        await selectChannel(cachedChannels[0].name);
-      } else {
+      if (!currentRoom && cachedChannels.length > 0) await selectChannel(cachedChannels[0].name);
+      else {
         renderChannelList();
-        if (refreshActiveKey && currentRoom) {
-          await syncCurrentChannelKey(currentRoom);
-        }
+        if (refreshActiveKey && currentRoom) await syncCurrentChannelKey(currentRoom);
       }
     }
 
@@ -2258,16 +2835,12 @@
         if (statusEl) statusEl.textContent = `🔐 #${roomName}（AES-256 自動加密已連線）`;
       } else {
         currentChannelKey = null;
-        if (statusEl) statusEl.textContent = currentUser
-          ? `🔐 #${roomName}（同步金鑰中...）`
-          : `🔒 #${roomName}（登入後自動建立加密連線）`;
+        if (statusEl) statusEl.textContent = currentUser ? `🔐 #${roomName}（同步金鑰中...）` : `🔒 #${roomName}（登入後自動加密）`;
       }
     }
 
     async function selectChannel(name) {
-      if (currentRoom && currentRoom !== name) {
-        socket.emit('leave_channel', { room: currentRoom });
-      }
+      if (currentRoom && currentRoom !== name) socket.emit('leave_channel', { room: currentRoom });
       currentRoom = name;
       socket.emit('join_channel', { room: currentRoom });
       await syncCurrentChannelKey(name);
@@ -2281,7 +2854,6 @@
       document.getElementById('ann-title').textContent = '📜 ' + data.title;
       document.getElementById('ann-content').textContent = data.content;
     }
-
     function openAnnModal() {
       document.getElementById('edit-ann-title').value = document.getElementById('ann-title').textContent.replace(/^📜\s*/, '');
       document.getElementById('edit-ann-content').value = document.getElementById('ann-content').textContent;
@@ -2292,102 +2864,419 @@
       const title = document.getElementById('edit-ann-title').value.trim();
       const content = document.getElementById('edit-ann-content').value.trim();
       const res = await fetch('/api/announcement', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, content })
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, content })
       });
       if (res.ok) closeAnnModal();
     }
-
     function openChannelModal() { document.getElementById('channel-modal').classList.remove('hidden'); }
     function closeChannelModal() { document.getElementById('channel-modal').classList.add('hidden'); }
     async function saveChannel() {
       const category = document.getElementById('new-ch-cat').value.trim() || '自訂頻道';
       const name = document.getElementById('new-ch-name').value.trim();
       const res = await fetch('/api/channels', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ category, name })
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ category, name })
       });
       if (res.ok) { closeChannelModal(); loadChannels(); }
     }
-
     socket.on('announcement_updated', (data) => {
       document.getElementById('ann-title').textContent = '📜 ' + data.title;
       document.getElementById('ann-content').textContent = data.content;
     });
 
-    // --- Plaza Feed ---
-    async function previewPostImg(input) {
-      if (!input.files[0]) return;
-      postImageBase64 = await processImageClean(input.files[0], 1440, 0.86, false);
-      document.getElementById('post-img-preview').src = postImageBase64;
-      document.getElementById('post-img-preview-wrap').classList.remove('hidden');
-      document.getElementById('post-img-name').textContent = '已選取原比例圖片（EXIF 已抹除）';
+    // =========================================================================
+    // 24-HOUR STORIES (限時動態 #6)
+    // =========================================================================
+    async function loadStories() {
+      const res = await fetch('/api/stories');
+      if (!res.ok) return;
+      storyGroups = await res.json();
+      const bar = document.getElementById('stories-bar');
+      bar.innerHTML = `
+        <div class="story-bubble" onclick="openStoryComposer()">
+          <div class="story-ring add-ring"><div class="story-add-inner">＋</div></div>
+          <div class="story-label">新增限動</div>
+        </div>
+      `;
+      storyGroups.forEach((g, idx) => {
+        const b = document.createElement('div');
+        b.className = 'story-bubble';
+        b.onclick = () => openStoryViewer(idx);
+        b.innerHTML = `
+          <div class="story-ring ${g.has_unseen ? '' : 'seen'}">
+            <img src="${g.avatar || DEFAULT_AVATAR}" alt="${g.username}" loading="lazy" />
+          </div>
+          <div class="story-label">${g.username}</div>
+        `;
+        bar.appendChild(b);
+      });
     }
 
-    function clearPostImg() {
-      postImageBase64 = '';
+    function openStoryComposer() {
+      pendingStoryFile = null; pendingStoryKind = '';
+      document.getElementById('story-file-input').value = '';
+      document.getElementById('story-caption').value = '';
+      document.getElementById('story-upload-status').textContent = '';
+      document.getElementById('story-preview-img').classList.add('hidden');
+      document.getElementById('story-preview-video').classList.add('hidden');
+      document.getElementById('story-composer-modal').classList.remove('hidden');
+    }
+    function closeStoryComposer() {
+      document.getElementById('story-preview-video').pause();
+      document.getElementById('story-composer-modal').classList.add('hidden');
+    }
+    function previewStoryFile(input) {
+      const f = input.files[0];
+      if (!f) return;
+      pendingStoryFile = f;
+      const isVid = f.type.startsWith('video/');
+      pendingStoryKind = isVid ? 'video' : 'image';
+      const url = URL.createObjectURL(f);
+      const imgEl = document.getElementById('story-preview-img');
+      const vidEl = document.getElementById('story-preview-video');
+      if (isVid) {
+        imgEl.classList.add('hidden');
+        vidEl.src = url; vidEl.classList.remove('hidden');
+      } else {
+        vidEl.classList.add('hidden');
+        imgEl.src = url; imgEl.classList.remove('hidden');
+      }
+    }
+    async function publishStory() {
+      if (!pendingStoryFile) { alert('請先選擇一張圖片或短影片'); return; }
+      const btn = document.getElementById('btn-submit-story');
+      const stEl = document.getElementById('story-upload-status');
+      btn.disabled = true; stEl.textContent = '上傳限動中...';
+      try {
+        const up = await uploadMediaFileToServer(pendingStoryFile, pendingStoryKind);
+        const res = await fetch('/api/stories', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            media_id: up.media_id, media_type: up.media_type,
+            caption: document.getElementById('story-caption').value.trim(),
+            visibility: document.getElementById('story-visibility').value
+          })
+        });
+        if (!res.ok) throw new Error((await res.json()).error || '發布失敗');
+        closeStoryComposer();
+        loadStories();
+      } catch (e) { stEl.textContent = e.message; } finally { btn.disabled = false; }
+    }
+
+    function openStoryViewer(groupIdx) {
+      if (!storyGroups[groupIdx] || !storyGroups[groupIdx].items.length) return;
+      svGroupIdx = groupIdx;
+      svItemIdx = 0;
+      document.getElementById('story-viewer-modal').classList.remove('hidden');
+      renderCurrentStory();
+    }
+    function closeStoryViewer() {
+      clearTimeout(svTimer);
+      const vid = document.getElementById('sv-video');
+      vid.pause(); vid.src = '';
+      document.getElementById('story-viewer-modal').classList.add('hidden');
+    }
+    function openCurrentStoryAuthor() {
+      const g = storyGroups[svGroupIdx];
+      if (!g) return;
+      closeStoryViewer();
+      openUserProfile(g.username);
+    }
+    function renderCurrentStory() {
+      clearTimeout(svTimer);
+      const g = storyGroups[svGroupIdx];
+      if (!g || !g.items[svItemIdx]) { closeStoryViewer(); return; }
+      const item = g.items[svItemIdx];
+
+      const progRow = document.getElementById('story-progress-row');
+      progRow.innerHTML = '';
+      g.items.forEach((_, idx) => {
+        const seg = document.createElement('div');
+        seg.className = 'story-prog-seg' + (idx < svItemIdx ? ' done' : '');
+        const fill = document.createElement('div');
+        fill.className = 'story-prog-fill';
+        if (idx === svItemIdx) {
+          fill.style.transition = item.media_type === 'video' ? 'none' : 'width 6s linear';
+          fill.style.width = item.media_type === 'video' ? '100%' : '0%';
+          setTimeout(() => { if (item.media_type !== 'video') fill.style.width = '100%'; }, 30);
+        }
+        seg.appendChild(fill);
+        progRow.appendChild(seg);
+      });
+
+      document.getElementById('sv-avatar').src = g.avatar || DEFAULT_AVATAR;
+      document.getElementById('sv-username').textContent = g.username;
+      document.getElementById('sv-time').textContent = `${item.created_at} · ${VIS_LABELS[item.visibility] || '🌐 公開'}`;
+      renderMentionText(document.getElementById('sv-caption'), item.caption || '');
+      document.getElementById('sv-views').textContent = `👁️ ${item.view_count}`;
+      const canDel = currentUser && (currentUser.id === item.user_id || currentUser.is_admin);
+      document.getElementById('sv-del-btn').classList.toggle('hidden', !canDel);
+
+      const img = document.getElementById('sv-img');
+      const vid = document.getElementById('sv-video');
+      vid.pause(); vid.onended = null;
+      if (item.media_type === 'video') {
+        img.classList.add('hidden');
+        vid.src = item.media_url;
+        vid.classList.remove('hidden');
+        vid.play().catch(() => {});
+        vid.onended = () => stepStory(1);
+      } else {
+        vid.classList.add('hidden');
+        img.src = item.media_url;
+        img.classList.remove('hidden');
+        svTimer = setTimeout(() => stepStory(1), 6000);
+      }
+
+      if (!item.viewed_by_me) {
+        item.viewed_by_me = true;
+        fetch(`/api/stories/${item.id}/view`, { method: 'POST' }).catch(() => {});
+      }
+    }
+    function stepStory(delta) {
+      const g = storyGroups[svGroupIdx];
+      if (!g) { closeStoryViewer(); return; }
+      const nextItem = svItemIdx + delta;
+      if (nextItem >= 0 && nextItem < g.items.length) {
+        svItemIdx = nextItem;
+        renderCurrentStory();
+      } else {
+        const nextGroup = svGroupIdx + delta;
+        if (nextGroup >= 0 && nextGroup < storyGroups.length) {
+          svGroupIdx = nextGroup;
+          svItemIdx = delta > 0 ? 0 : storyGroups[nextGroup].items.length - 1;
+          renderCurrentStory();
+        } else {
+          closeStoryViewer();
+          loadStories();
+        }
+      }
+    }
+    async function deleteCurrentStory() {
+      const item = storyGroups[svGroupIdx]?.items[svItemIdx];
+      if (!item || !confirm('確定要刪除這則限時動態嗎？')) return;
+      const res = await fetch(`/api/stories/${item.id}`, { method: 'DELETE' });
+      if (res.ok) { closeStoryViewer(); loadStories(); }
+    }
+
+    // =========================================================================
+    // PLAZA POSTS + VIDEO + VISIBILITY + COMMENTS (#2, #3, #6, #9, #16)
+    // =========================================================================
+    function selectPostMedia(input, kind) {
+      const f = input.files[0];
+      if (!f) return;
+      pendingPostFile = f;
+      pendingPostKind = kind;
+      const url = URL.createObjectURL(f);
+      const wrap = document.getElementById('post-media-preview-wrap');
+      const imgEl = document.getElementById('post-img-preview');
+      const vidEl = document.getElementById('post-video-preview');
+      wrap.classList.remove('hidden');
+      if (kind === 'video') {
+        imgEl.classList.add('hidden');
+        vidEl.src = url; vidEl.classList.remove('hidden');
+        document.getElementById('post-media-name').textContent = `已選影片（${(f.size / (1024*1024)).toFixed(1)} MB）`;
+      } else {
+        vidEl.classList.add('hidden');
+        imgEl.src = url; imgEl.classList.remove('hidden');
+        document.getElementById('post-media-name').textContent = '已選原比例圖片（自動抹除 EXIF）';
+      }
+    }
+
+    function clearPostMedia() {
+      pendingPostFile = null; pendingPostKind = '';
       document.getElementById('post-img-input').value = '';
+      document.getElementById('post-video-input').value = '';
       document.getElementById('post-img-preview').src = '';
-      document.getElementById('post-img-preview-wrap').classList.add('hidden');
-      document.getElementById('post-img-name').textContent = '';
+      const vid = document.getElementById('post-video-preview');
+      vid.pause(); vid.src = '';
+      document.getElementById('post-media-preview-wrap').classList.add('hidden');
+      document.getElementById('post-media-name').textContent = '';
     }
 
     async function publishPost() {
       const content = document.getElementById('post-content').value.trim();
-      if (!content && !postImageBase64) return;
-      const res = await fetch('/api/posts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content, image: postImageBase64 })
-      });
-      if (res.ok) {
+      const visibility = document.getElementById('post-visibility').value;
+      if (!content && !pendingPostFile) return;
+      const btn = document.getElementById('btn-publish-post');
+      btn.disabled = true; btn.textContent = pendingPostKind === 'video' ? '上傳影片中...' : '發布中...';
+      try {
+        let media_id = null, media_type = '';
+        if (pendingPostFile) {
+          const up = await uploadMediaFileToServer(pendingPostFile, pendingPostKind);
+          media_id = up.media_id; media_type = up.media_type;
+        }
+        const res = await fetch('/api/posts', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content, media_id, media_type, visibility, is_reel: false })
+        });
+        if (!res.ok) throw new Error((await res.json()).error || '發布失敗');
         document.getElementById('post-content').value = '';
-        clearPostImg();
+        clearPostMedia();
         loadPosts();
-      } else {
-        const data = await res.json().catch(() => ({}));
-        alert(data.error || '發布失敗');
+      } catch (e) {
+        alert(e.message || '發布失敗');
+      } finally {
+        btn.disabled = false; btn.textContent = '發布動態';
       }
     }
 
+    function buildPostCardElement(p, onDeleteReload) {
+      const card = document.createElement('div');
+      card.className = 'post-card';
+      const isOwner = currentUser && currentUser.id === p.user_id;
+      const canDel = isOwner || (currentUser && currentUser.is_admin);
+      const likedClass = p.liked_by_me ? ' liked' : '';
+      const visText = VIS_LABELS[p.visibility || 'public'] || '🌐 公開';
+      const mediaHtml = p.media_url
+        ? (p.media_type === 'video'
+            ? `<div class="media-frame"><video class="post-video" src="${p.media_url}" controls playsinline preload="metadata"></video></div>`
+            : `<div class="media-frame"><img class="msg-img" src="${p.media_url}" alt="動態圖片" loading="lazy" decoding="async" /></div>`)
+        : '';
+
+      card.innerHTML = `
+        <div style="display:flex; align-items:center; gap:10px;">
+          <img class="avatar-img" style="cursor:pointer;" src="${p.avatar || DEFAULT_AVATAR}" alt="頭像" loading="lazy" onclick="openUserProfile('${p.username}')" />
+          <div style="flex:1; min-width:0;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span style="font-weight:700; color:var(--gold-bright); cursor:pointer;" onclick="openUserProfile('${p.username}')">${p.username} ${p.is_admin ? '♛' : ''}</span>
+              <span class="vis-pill ${isOwner ? 'clickable' : ''}" data-vis="${p.visibility || 'public'}" title="${isOwner ? '點擊切換公開 / 僅好友 / 僅自己' : ''}">${visText}</span>
+            </div>
+            <div style="font-size:0.74rem; color:var(--muted);">${p.created_at}</div>
+          </div>
+          ${canDel ? `<button class="secondary" style="padding:4px 9px; font-size:0.75rem;" data-del="1">刪除</button>` : ''}
+        </div>
+        <div class="msg-text"></div>
+        ${mediaHtml}
+        <div class="post-actions-row">
+          <button class="like-btn${likedClass}" onclick="likePost(${p.id}, this)" title="${p.liked_by_me ? '取消按讚' : '按讚'}">
+            ${HEART_SVG}<span class="like-count">${p.likes}</span>
+          </button>
+          <button class="comment-toggle-btn" data-cmtoggle="1">💬 留言 (<span class="cm-count">${p.comment_count || 0}</span>)</button>
+        </div>
+        <div class="comments-section hidden" data-cmbox="1">
+          <div class="cm-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+          <div class="comment-form">
+            <input type="text" placeholder="撰寫留言...（可輸入 @ 標記好友）" class="cm-input" />
+            <button style="padding:6px 11px; font-size:0.78rem;" class="cm-send">送出</button>
+          </div>
+        </div>
+      `;
+      renderMentionText(card.querySelector('.msg-text'), p.content);
+      if (p.media_url && p.media_type !== 'video') {
+        const imgEl = card.querySelector('.msg-img');
+        if (imgEl) imgEl.onclick = () => openLightbox(p.media_url);
+      }
+      if (isOwner) {
+        const visEl = card.querySelector('.vis-pill');
+        visEl.onclick = () => cyclePostVisibility(p.id, visEl);
+      }
+      if (canDel) {
+        card.querySelector('[data-del="1"]').onclick = async () => {
+          await deletePost(p.id);
+          if (onDeleteReload) onDeleteReload();
+        };
+      }
+
+      // Wire comments drawer (#9)
+      const cmBox = card.querySelector('[data-cmbox="1"]');
+      const cmList = card.querySelector('.cm-list');
+      const cmCountSpan = card.querySelector('.cm-count');
+      const cmInput = card.querySelector('.cm-input');
+      const cmSend = card.querySelector('.cm-send');
+
+      cmInput.oninput = () => handleMentionInput(cmInput);
+      cmInput.onkeydown = (e) => {
+        if (handleMentionKeydown(e, cmInput)) return;
+        if (e.key === 'Enter') submitComment(p.id, cmInput, cmList, cmCountSpan);
+      };
+      cmSend.onclick = () => submitComment(p.id, cmInput, cmList, cmCountSpan);
+      card.querySelector('[data-cmtoggle="1"]').onclick = async () => {
+        const willOpen = cmBox.classList.contains('hidden');
+        cmBox.classList.toggle('hidden');
+        if (willOpen) await loadCommentsInto(p.id, cmList, cmCountSpan);
+      };
+
+      return card;
+    }
+
+    async function cyclePostVisibility(postId, badgeEl) {
+      const order = ['public', 'friends', 'private'];
+      const cur = badgeEl.dataset.vis || 'public';
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      const res = await fetch(`/api/posts/${postId}/visibility`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visibility: next })
+      });
+      if (res.ok) {
+        badgeEl.dataset.vis = next;
+        badgeEl.textContent = VIS_LABELS[next];
+      }
+    }
+
+    async function loadCommentsInto(postId, listEl, countEl) {
+      listEl.innerHTML = '<div style="font-size:0.78rem; color:var(--muted);">載入留言中...</div>';
+      const res = await fetch(`/api/posts/${postId}/comments`);
+      if (!res.ok) return;
+      const comments = await res.json();
+      if (countEl) countEl.textContent = comments.length;
+      listEl.innerHTML = comments.length ? '' : '<div style="font-size:0.78rem; color:var(--muted);">還沒有留言，搶頭香說點什麼吧！</div>';
+      comments.forEach(c => listEl.appendChild(renderSingleComment(c, postId, listEl, countEl)));
+    }
+
+    function renderSingleComment(c, postId, listEl, countEl) {
+      const row = document.createElement('div');
+      row.className = 'comment-item';
+      const canDel = currentUser && (currentUser.id === c.user_id || currentUser.is_admin);
+      row.innerHTML = `
+        <img class="avatar-img" style="cursor:pointer;" src="${c.avatar || DEFAULT_AVATAR}" alt="" onclick="openUserProfile('${c.username}')" />
+        <div style="flex:1; min-width:0;">
+          <div style="display:flex; justify-content:space-between; gap:6px; align-items:center;">
+            <span style="font-weight:700; color:var(--gold-bright); font-size:0.8rem; cursor:pointer;" onclick="openUserProfile('${c.username}')">${c.username} ${c.is_admin ? '♛' : ''}</span>
+            <span style="font-size:0.7rem; color:var(--muted);">${c.created_at}</span>
+          </div>
+          <div class="cm-body" style="color:var(--ivory); margin-top:2px; word-break:break-word;"></div>
+        </div>
+        ${canDel ? `<button class="secondary" style="padding:2px 6px; font-size:0.7rem;" data-cdel="1">✕</button>` : ''}
+      `;
+      renderMentionText(row.querySelector('.cm-body'), c.content);
+      if (canDel) {
+        row.querySelector('[data-cdel="1"]').onclick = async () => {
+          const res = await fetch(`/api/comments/${c.id}`, { method: 'DELETE' });
+          if (res.ok) {
+            const d = await res.json();
+            row.remove();
+            if (countEl) countEl.textContent = d.comment_count;
+          }
+        };
+      }
+      return row;
+    }
+
+    async function submitComment(postId, inputEl, listEl, countEl) {
+      const content = inputEl.value.trim();
+      if (!content) return;
+      inputEl.disabled = true;
+      try {
+        const res = await fetch(`/api/posts/${postId}/comments`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content })
+        });
+        const data = await res.json();
+        if (!res.ok) { alert(data.error || '留言失敗'); return; }
+        inputEl.value = '';
+        if (listEl.querySelectorAll('.comment-item').length === 0) listEl.innerHTML = '';
+        listEl.appendChild(renderSingleComment(data.comment, postId, listEl, countEl));
+        if (countEl) countEl.textContent = data.comment_count;
+      } finally { inputEl.disabled = false; inputEl.focus(); }
+    }
+
     async function loadPosts() {
-      const res = await fetch('/api/posts');
+      const res = await fetch('/api/posts?kind=post');
       if (!res.ok) return;
       const posts = await res.json();
       const box = document.getElementById('feed-box');
-      box.innerHTML = posts.length ? '' : '<div style="text-align:center; color:var(--muted); margin:auto;">廣場目前空無一人，來發表第一篇動態吧！</div>';
-      posts.forEach(p => {
-        const card = document.createElement('div');
-        card.className = 'post-card';
-        const canDel = currentUser && (currentUser.id === p.user_id || currentUser.is_admin);
-        const likedClass = p.liked_by_me ? ' liked' : '';
-        card.innerHTML = `
-          <div style="display:flex; align-items:center; gap:10px;">
-            <img class="avatar-img" src="${p.avatar || DEFAULT_AVATAR}" alt="頭像" loading="lazy" />
-            <div style="flex:1;">
-              <div style="font-weight:700; color:var(--gold-bright);">${p.username} ${p.is_admin ? '<span style="color:var(--gold);">♛</span>' : ''}</div>
-              <div style="font-size:0.74rem; color:var(--muted);">${p.created_at}</div>
-            </div>
-            ${canDel ? `<button class="secondary" style="padding:4px 9px; font-size:0.75rem;" onclick="deletePost(${p.id})">刪除</button>` : ''}
-          </div>
-          <div class="msg-text"></div>
-          ${p.image ? `<div class="media-frame"><img class="msg-img" alt="動態圖片" loading="lazy" decoding="async" /></div>` : ''}
-          <div style="display:flex; gap:10px; margin-top:4px;">
-            <button class="like-btn${likedClass}" onclick="likePost(${p.id}, this)" title="${p.liked_by_me ? '取消按讚' : '按讚'}">
-              ${HEART_SVG}<span class="like-count">${p.likes}</span>
-            </button>
-          </div>
-        `;
-        card.querySelector('.msg-text').textContent = p.content;
-        if (p.image) {
-          const imgEl = card.querySelector('.msg-img');
-          imgEl.src = p.image;
-          imgEl.onclick = () => openLightbox(p.image);
-        }
-        box.appendChild(card);
-      });
+      box.innerHTML = posts.length ? '' : '<div style="text-align:center; color:var(--muted); margin:auto;">廣場目前空無一人，來發表第一篇動態或影片吧！</div>';
+      posts.forEach(p => box.appendChild(buildPostCardElement(p, loadPosts)));
     }
 
     async function likePost(id, btn) {
@@ -2400,18 +3289,261 @@
         btn.querySelector('.like-count').textContent = data.likes;
         btn.classList.toggle('liked', !!data.liked);
         btn.title = data.liked ? '取消按讚' : '按讚';
-        if (data.liked) {
-          btn.classList.add('pop');
-          setTimeout(() => btn.classList.remove('pop'), 220);
-        }
-      } finally {
-        btn.dataset.busy = '0';
-      }
+        if (data.liked) { btn.classList.add('pop'); setTimeout(() => btn.classList.remove('pop'), 200); }
+      } finally { btn.dataset.busy = '0'; }
     }
 
     async function deletePost(id) {
       await fetch(`/api/posts/${id}`, { method: 'DELETE' });
-      loadPosts();
+    }
+
+    // =========================================================================
+    // REELS SHORT VIDEOS (#2 & #6)
+    // =========================================================================
+    function openReelModal() {
+      pendingReelFile = null;
+      document.getElementById('reel-video-input').value = '';
+      document.getElementById('reel-caption').value = '';
+      document.getElementById('reel-upload-status').textContent = '';
+      const vid = document.getElementById('reel-preview-video');
+      vid.pause(); vid.src = ''; vid.classList.add('hidden');
+      document.getElementById('reel-modal').classList.remove('hidden');
+    }
+    function closeReelModal() {
+      document.getElementById('reel-preview-video').pause();
+      document.getElementById('reel-modal').classList.add('hidden');
+    }
+    function previewReelVideo(input) {
+      const f = input.files[0];
+      if (!f) return;
+      pendingReelFile = f;
+      const vid = document.getElementById('reel-preview-video');
+      vid.src = URL.createObjectURL(f);
+      vid.classList.remove('hidden');
+      document.getElementById('reel-upload-status').textContent = `已選擇：${f.name}（${(f.size / (1024*1024)).toFixed(1)} MB）`;
+    }
+    async function publishReel() {
+      if (!pendingReelFile) { alert('請先選擇要上傳的影片'); return; }
+      const btn = document.getElementById('btn-submit-reel');
+      const st = document.getElementById('reel-upload-status');
+      btn.disabled = true; st.textContent = '影片上傳與處理中，請稍候...';
+      try {
+        const up = await uploadMediaFileToServer(pendingReelFile, 'video');
+        const res = await fetch('/api/posts', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            content: document.getElementById('reel-caption').value.trim(),
+            media_id: up.media_id, media_type: 'video',
+            visibility: document.getElementById('reel-visibility').value,
+            is_reel: true
+          })
+        });
+        if (!res.ok) throw new Error((await res.json()).error || '發布 Reel 失敗');
+        closeReelModal();
+        loadReels();
+      } catch (e) { st.textContent = e.message; } finally { btn.disabled = false; }
+    }
+
+    async function loadReels() {
+      const res = await fetch('/api/posts?kind=reel');
+      if (!res.ok) return;
+      const reels = await res.json();
+      const box = document.getElementById('reels-box');
+      box.innerHTML = reels.length ? '' : '<div style="text-align:center; color:var(--muted); margin:auto;">還沒有任何 Reels 短影音，點擊右上角「＋ 上傳 Reel 影片」發布第一支吧！</div>';
+      reels.forEach(r => {
+        const card = document.createElement('div');
+        card.className = 'reel-card';
+        const isOwner = currentUser && currentUser.id === r.user_id;
+        const canDel = isOwner || (currentUser && currentUser.is_admin);
+        const likedClass = r.liked_by_me ? ' liked' : '';
+        card.innerHTML = `
+          <div class="reel-video-wrap">
+            <video src="${r.media_url}" controls playsinline loop preload="metadata"></video>
+          </div>
+          <div class="reel-meta">
+            <div style="display:flex; align-items:center; gap:9px;">
+              <img class="avatar-img" style="width:32px; height:32px; cursor:pointer;" src="${r.avatar || DEFAULT_AVATAR}" alt="" onclick="openUserProfile('${r.username}')" />
+              <div style="flex:1; min-width:0;">
+                <div style="font-weight:700; font-size:0.86rem; color:var(--gold-bright); cursor:pointer;" onclick="openUserProfile('${r.username}')">${r.username} ${r.is_admin ? '♛' : ''}</div>
+                <div style="font-size:0.71rem; color:var(--muted);">${r.created_at} · ${VIS_LABELS[r.visibility] || '🌐 公開'}</div>
+              </div>
+              ${canDel ? `<button class="secondary" style="padding:3px 8px; font-size:0.72rem;" data-rdel="1">刪除</button>` : ''}
+            </div>
+            <div class="msg-text reel-cap" style="font-size:0.86rem;"></div>
+            <div class="post-actions-row">
+              <button class="like-btn${likedClass}" onclick="likePost(${r.id}, this)">${HEART_SVG}<span class="like-count">${r.likes}</span></button>
+              <button class="comment-toggle-btn" data-rcm="1">💬 留言 (<span class="cm-count">${r.comment_count || 0}</span>)</button>
+            </div>
+            <div class="comments-section hidden" data-rcmbox="1">
+              <div class="cm-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+              <div class="comment-form">
+                <input type="text" placeholder="留言給這支 Reel..." class="cm-input" />
+                <button style="padding:5px 10px; font-size:0.76rem;" class="cm-send">送出</button>
+              </div>
+            </div>
+          </div>
+        `;
+        renderMentionText(card.querySelector('.reel-cap'), r.content);
+        if (canDel) {
+          card.querySelector('[data-rdel="1"]').onclick = async () => { await deletePost(r.id); loadReels(); };
+        }
+        const cmBox = card.querySelector('[data-rcmbox="1"]');
+        const cmList = card.querySelector('.cm-list');
+        const cmCnt = card.querySelector('.cm-count');
+        const cmInput = card.querySelector('.cm-input');
+        cmInput.oninput = () => handleMentionInput(cmInput);
+        cmInput.onkeydown = (e) => { if (handleMentionKeydown(e, cmInput)) return; if (e.key === 'Enter') submitComment(r.id, cmInput, cmList, cmCnt); };
+        card.querySelector('.cm-send').onclick = () => submitComment(r.id, cmInput, cmList, cmCnt);
+        card.querySelector('[data-rcm="1"]').onclick = async () => {
+          const open = cmBox.classList.contains('hidden');
+          cmBox.classList.toggle('hidden');
+          if (open) await loadCommentsInto(r.id, cmList, cmCnt);
+        };
+        box.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // IG PROFILE VIEW & OTHER USER PROFILE MODAL (#6)
+    // =========================================================================
+    async function loadMyProfile() {
+      if (!currentUser) return;
+      const res = await fetch('/api/users/' + encodeURIComponent(currentUser.username) + '/profile');
+      if (!res.ok) return;
+      myProfileData = await res.json();
+      const u = myProfileData.user;
+      document.getElementById('profile-avatar-lg').src = u.avatar || DEFAULT_AVATAR;
+      document.getElementById('profile-username-lg').textContent = u.username + (u.is_admin ? ' ♛' : '');
+      document.getElementById('profile-role-pill').textContent = u.is_admin ? '♛ 帝國作者' : '獨立公民';
+      document.getElementById('stat-posts').textContent = u.post_count;
+      document.getElementById('stat-reels').textContent = u.reel_count;
+      document.getElementById('stat-friends').textContent = u.friend_count;
+      document.getElementById('profile-bio-input').value = u.bio || '';
+      renderProfileGrid('my-profile-grid', myProfileTab === 'reels' ? myProfileData.reels : myProfileData.posts, loadMyProfile);
+    }
+
+    function switchMyProfileTab(tab) {
+      myProfileTab = tab;
+      document.getElementById('btn-prof-tab-posts').className = tab === 'posts' ? '' : 'secondary';
+      document.getElementById('btn-prof-tab-reels').className = tab === 'reels' ? '' : 'secondary';
+      if (myProfileData) {
+        renderProfileGrid('my-profile-grid', tab === 'reels' ? myProfileData.reels : myProfileData.posts, loadMyProfile);
+      }
+    }
+
+    async function saveMyBio() {
+      const bio = document.getElementById('profile-bio-input').value.trim();
+      const st = document.getElementById('profile-bio-status');
+      const res = await fetch('/api/profile', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bio })
+      });
+      if (res.ok) {
+        currentUser.bio = bio;
+        st.textContent = '✦ 個人簡介已永久更新至 Supabase';
+        setTimeout(() => { st.textContent = ''; }, 2500);
+      }
+    }
+
+    function renderProfileGrid(containerId, items, reloadFn) {
+      const grid = document.getElementById(containerId);
+      if (!items || !items.length) {
+        grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:var(--muted); padding:26px; font-size:0.84rem;">目前尚未發布內容</div>';
+        return;
+      }
+      grid.innerHTML = '';
+      items.forEach(p => {
+        const tile = document.createElement('div');
+        tile.className = 'ig-tile';
+        if (p.media_url && p.media_type === 'video') {
+          tile.innerHTML = `<video src="${p.media_url}" muted preload="metadata"></video><span class="ig-tile-badge">🎬</span>`;
+        } else if (p.media_url) {
+          tile.innerHTML = `<img src="${p.media_url}" alt="" loading="lazy" />${p.visibility !== 'public' ? `<span class="ig-tile-badge">${p.visibility === 'private' ? '🔒' : '🤝'}</span>` : ''}`;
+        } else {
+          tile.innerHTML = `<div class="ig-tile-text"></div>`;
+          tile.querySelector('.ig-tile-text').textContent = p.content;
+        }
+        tile.onclick = () => openPostDetailModal(p, reloadFn);
+        grid.appendChild(tile);
+      });
+    }
+
+    function openPostDetailModal(p, reloadFn) {
+      const body = document.getElementById('post-detail-body');
+      body.innerHTML = '';
+      body.appendChild(buildPostCardElement(p, () => { closePostDetailModal(); if (reloadFn) reloadFn(); }));
+      document.getElementById('post-detail-modal').classList.remove('hidden');
+    }
+    function closePostDetailModal() {
+      document.getElementById('post-detail-body').querySelectorAll('video').forEach(v => v.pause());
+      document.getElementById('post-detail-modal').classList.add('hidden');
+    }
+
+    async function openUserProfile(username) {
+      if (currentUser && username === currentUser.username) {
+        switchView('profile');
+        return;
+      }
+      const modal = document.getElementById('user-profile-modal');
+      const box = document.getElementById('other-profile-content');
+      box.innerHTML = '<div style="text-align:center; color:var(--muted); padding:20px;">載入個人檔案中...</div>';
+      modal.classList.remove('hidden');
+      const res = await fetch('/api/users/' + encodeURIComponent(username) + '/profile');
+      if (!res.ok) {
+        box.innerHTML = '<div style="text-align:center; color:#FB7185; padding:20px;">找不到此帝國成員</div>';
+        return;
+      }
+      const data = await res.json();
+      const u = data.user;
+      let actionBtnHtml = '';
+      if (u.friend_status === 'none') {
+        actionBtnHtml = `<button style="padding:5px 11px; font-size:0.78rem;" onclick="quickAddFriend('${u.username}')">＋ 加好友</button>`;
+      } else if (u.friend_status === 'pending_sent') {
+        actionBtnHtml = `<span class="vis-pill">⏳ 已送出邀請</span>`;
+      } else if (u.friend_status === 'accepted') {
+        actionBtnHtml = `<button style="padding:5px 11px; font-size:0.78rem;" onclick="closeUserProfileModal(); switchView('dm');">✈️ 去密友私訊</button>`;
+      }
+      box.innerHTML = `
+        <div class="profile-header-card">
+          <img class="profile-avatar-lg" src="${u.avatar || DEFAULT_AVATAR}" alt="" />
+          <div style="flex:1; min-width:180px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="font-size:1.12rem; font-weight:700; color:var(--gold-bright);">${u.username} ${u.is_admin ? '♛' : ''}</span>
+              ${actionBtnHtml}
+              <button class="secondary" style="padding:5px 10px; font-size:0.76rem;" onclick="closeUserProfileModal(); openMailModal('${u.username}')">✉️ 寫加密信</button>
+            </div>
+            <div class="profile-stats">
+              <span><strong>${u.post_count}</strong>貼文</span>
+              <span><strong>${u.reel_count}</strong>Reels</span>
+              <span><strong>${u.friend_count}</strong>密友</span>
+            </div>
+            <div id="other-bio-text" style="font-size:0.84rem; color:var(--ivory-soft); white-space:pre-wrap;"></div>
+          </div>
+        </div>
+        <div class="profile-tabs" style="margin:10px 0;">
+          <button id="other-tab-posts" onclick="switchOtherProfTab('posts')">🏛️ 貼文 (${data.posts.length})</button>
+          <button id="other-tab-reels" class="secondary" onclick="switchOtherProfTab('reels')">🎬 Reels (${data.reels.length})</button>
+        </div>
+        <div id="other-profile-grid" class="ig-grid"></div>
+      `;
+      box.querySelector('#other-bio-text').textContent = u.bio || '這位帝國公民很神秘，還沒寫簡介。';
+      window._otherProfData = data;
+      renderProfileGrid('other-profile-grid', data.posts, () => openUserProfile(username));
+    }
+    function switchOtherProfTab(tab) {
+      document.getElementById('other-tab-posts').className = tab === 'posts' ? '' : 'secondary';
+      document.getElementById('other-tab-reels').className = tab === 'reels' ? '' : 'secondary';
+      if (window._otherProfData) {
+        renderProfileGrid('other-profile-grid', tab === 'reels' ? window._otherProfData.reels : window._otherProfData.posts, () => openUserProfile(window._otherProfData.user.username));
+      }
+    }
+    function closeUserProfileModal() { document.getElementById('user-profile-modal').classList.add('hidden'); }
+    async function quickAddFriend(username) {
+      const res = await fetch('/api/friends/request', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username })
+      });
+      const data = await res.json();
+      if (!res.ok) alert(data.error || '邀請失敗');
+      else { alert(`已送出好友邀請給 ${username}！`); openUserProfile(username); }
     }
 
     // --- Friends & ECDH DM ---
@@ -2419,7 +3551,6 @@
       const res = await fetch('/api/friends');
       if (!res.ok) return;
       const data = await res.json();
-
       pendingFriendCount = data.pending.length;
       renderAllBadges();
 
@@ -2429,14 +3560,14 @@
         pendingBox.innerHTML = '<div class="cat-title">待確認邀請</div>';
         data.pending.forEach(req => {
           const div = document.createElement('div');
-          div.style.cssText = 'display:flex; align-items:center; justify-content:space-between; padding:7px 9px; background:rgba(16,25,38,0.86); border:1px solid var(--gold-line); border-radius:9px; margin-bottom:6px; font-size:0.84rem;';
-          div.innerHTML = `<span style="font-weight:600;">${req.username}</span><div style="display:flex; gap:4px;"><button style="padding:3px 8px; font-size:0.75rem;" onclick="respondFriend(${req.req_id}, 'accept')">同意</button><button class="secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="respondFriend(${req.req_id}, 'reject')">拒絕</button></div>`;
+          div.style.cssText = 'display:flex; align-items:center; justify-content:space-between; padding:7px 9px; background:rgba(16,25,38,0.88); border:1px solid var(--gold-line); border-radius:9px; margin-bottom:6px; font-size:0.84rem;';
+          div.innerHTML = `<span style="font-weight:600; cursor:pointer;" onclick="openUserProfile('${req.username}')">${req.username}</span><div style="display:flex; gap:4px;"><button style="padding:3px 8px; font-size:0.75rem;" onclick="respondFriend(${req.req_id}, 'accept')">同意</button><button class="secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="respondFriend(${req.req_id}, 'reject')">拒絕</button></div>`;
           pendingBox.appendChild(div);
         });
       }
 
       const list = document.getElementById('friend-list');
-      list.innerHTML = data.friends.length ? '' : '<div style="color:var(--muted); font-size:0.82rem; padding:8px;">尚無密友，請在上方輸入名稱加好友。</div>';
+      list.innerHTML = data.friends.length ? '' : '<div style="color:var(--muted); font-size:0.82rem; padding:8px;">尚無密友，請在上方搜尋並加好友。</div>';
       data.friends.forEach(f => {
         const item = document.createElement('div');
         item.className = 'channel-item' + (currentFriend && currentFriend.id === f.id ? ' active' : '');
@@ -2451,9 +3582,7 @@
       const username = input.value.trim();
       if (!username) return;
       const res = await fetch('/api/friends/request', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username })
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username })
       });
       const data = await res.json();
       if (!res.ok) alert(data.error || '邀請失敗');
@@ -2462,18 +3591,13 @@
 
     async function respondFriend(req_id, action) {
       await fetch('/api/friends/respond', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ req_id, action })
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ req_id, action })
       });
       loadFriends();
     }
 
     async function selectFriend(friend) {
-      if (!friend.public_key) {
-        alert('對方尚未產生 ECDH 公鑰，請對方重新整理網頁一次。');
-        return;
-      }
+      if (!friend.public_key) { alert('對方尚未產生 ECDH 公鑰，請對方重新整理網頁一次。'); return; }
       if (currentDmRoom) socket.emit('leave_channel', { room: currentDmRoom });
       currentFriend = friend;
       const ids = [currentUser.id, friend.id].sort((a, b) => a - b);
@@ -2491,77 +3615,36 @@
     function setupPeerConnection(peerUsername) {
       pc = new RTCPeerConnection(RTC_CONFIG);
       pc.onicecandidate = (e) => {
-        if (e.candidate) {
-          socket.emit('webrtc_ice', {
-            target: peerUsername,
-            sender: currentUser.username,
-            candidate: e.candidate
-          });
-        }
+        if (e.candidate) socket.emit('webrtc_ice', { target: peerUsername, sender: currentUser.username, candidate: e.candidate });
       };
-      pc.ontrack = (e) => {
-        document.getElementById('remote-video').srcObject = e.streams[0];
-      };
-      pc.onconnectionstatechange = () => {
-        if (pc && ['disconnected', 'failed', 'closed'].includes(pc.connectionState)) {
-          endCall(false);
-        }
-      };
+      pc.ontrack = (e) => { document.getElementById('remote-video').srcObject = e.streams[0]; };
+      pc.onconnectionstatechange = () => { if (pc && ['disconnected', 'failed', 'closed'].includes(pc.connectionState)) endCall(false); };
     }
-
     async function startCall(type) {
       if (!currentFriend) return;
-      callPeerName = currentFriend.username;
-      pendingCallType = type;
-      try {
-        localStream = await navigator.mediaDevices.getUserMedia({
-          audio: true,
-          video: type === 'video'
-        });
-      } catch (e) {
-        alert('無法存取麥克風或攝影機，請確認瀏覽器權限。');
-        return;
-      }
+      callPeerName = currentFriend.username; pendingCallType = type;
+      try { localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type === 'video' }); }
+      catch { alert('無法存取麥克風或攝影機，請確認權限。'); return; }
       showActiveCallUI(callPeerName, type);
       document.getElementById('local-video').srcObject = localStream;
       setupPeerConnection(callPeerName);
       localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
-      socket.emit('webrtc_offer', {
-        target: callPeerName,
-        caller: currentUser.username,
-        call_type: type,
-        offer
-      });
+      socket.emit('webrtc_offer', { target: callPeerName, caller: currentUser.username, call_type: type, offer });
     }
-
     socket.on('webrtc_offer', (data) => {
-      if (pc) {
-        socket.emit('webrtc_hangup', { target: data.caller, sender: currentUser.username });
-        return;
-      }
-      callPeerName = data.caller;
-      pendingIncomingOffer = data.offer;
-      pendingCallType = data.call_type || 'video';
+      if (pc) { socket.emit('webrtc_hangup', { target: data.caller, sender: currentUser.username }); return; }
+      callPeerName = data.caller; pendingIncomingOffer = data.offer; pendingCallType = data.call_type || 'video';
       const label = pendingCallType === 'video' ? '視訊通話' : '語音通話';
       document.getElementById('incoming-call-title').textContent = `📞 加密${label}來電`;
       document.getElementById('incoming-call-desc').textContent = `${data.caller} 正在邀請你進行 P2P 加密${label}`;
       document.getElementById('incoming-call-modal').classList.remove('hidden');
     });
-
     async function acceptIncomingCall() {
       document.getElementById('incoming-call-modal').classList.add('hidden');
-      try {
-        localStream = await navigator.mediaDevices.getUserMedia({
-          audio: true,
-          video: pendingCallType === 'video'
-        });
-      } catch (e) {
-        alert('無法存取麥克風或攝影機，通話已取消。');
-        rejectIncomingCall();
-        return;
-      }
+      try { localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: pendingCallType === 'video' }); }
+      catch { alert('無法存取麥克風或攝影機'); rejectIncomingCall(); return; }
       showActiveCallUI(callPeerName, pendingCallType);
       document.getElementById('local-video').srcObject = localStream;
       setupPeerConnection(callPeerName);
@@ -2569,39 +3652,17 @@
       await pc.setRemoteDescription(new RTCSessionDescription(pendingIncomingOffer));
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
-      socket.emit('webrtc_answer', {
-        target: callPeerName,
-        callee: currentUser.username,
-        answer
-      });
+      socket.emit('webrtc_answer', { target: callPeerName, callee: currentUser.username, answer });
       pendingIncomingOffer = null;
     }
-
     function rejectIncomingCall() {
       document.getElementById('incoming-call-modal').classList.add('hidden');
-      if (callPeerName) {
-        socket.emit('webrtc_hangup', { target: callPeerName, sender: currentUser.username });
-      }
-      callPeerName = null;
-      pendingIncomingOffer = null;
+      if (callPeerName) socket.emit('webrtc_hangup', { target: callPeerName, sender: currentUser.username });
+      callPeerName = null; pendingIncomingOffer = null;
     }
-
-    socket.on('webrtc_answer', async (data) => {
-      if (pc) {
-        await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
-      }
-    });
-
-    socket.on('webrtc_ice', async (data) => {
-      if (pc && data.candidate) {
-        try { await pc.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch {}
-      }
-    });
-
-    socket.on('webrtc_hangup', () => {
-      endCall(false);
-    });
-
+    socket.on('webrtc_answer', async (data) => { if (pc) await pc.setRemoteDescription(new RTCSessionDescription(data.answer)); });
+    socket.on('webrtc_ice', async (data) => { if (pc && data.candidate) { try { await pc.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch {} } });
+    socket.on('webrtc_hangup', () => endCall(false));
     function showActiveCallUI(peer, type) {
       document.getElementById('active-call-title').textContent = `🔐 與 ${peer} 的加密通話`;
       const isVideo = type === 'video';
@@ -2611,37 +3672,25 @@
       document.getElementById('btn-toggle-cam').classList.toggle('hidden', !isVideo);
       document.getElementById('active-call-modal').classList.remove('hidden');
     }
-
     function toggleMic() {
       if (!localStream) return;
-      const track = localStream.getAudioTracks()[0];
-      if (track) {
-        track.enabled = !track.enabled;
-        document.getElementById('btn-toggle-mic').textContent = track.enabled ? '🔇 靜音' : '🎙️ 取消靜音';
-      }
+      const t = localStream.getAudioTracks()[0];
+      if (t) { t.enabled = !t.enabled; document.getElementById('btn-toggle-mic').textContent = t.enabled ? '🔇 靜音' : '🎙️ 取消靜音'; }
     }
-
     function toggleCam() {
       if (!localStream) return;
-      const track = localStream.getVideoTracks()[0];
-      if (track) {
-        track.enabled = !track.enabled;
-        document.getElementById('btn-toggle-cam').textContent = track.enabled ? '📷 關閉鏡頭' : '📷 開啟鏡頭';
-      }
+      const t = localStream.getVideoTracks()[0];
+      if (t) { t.enabled = !t.enabled; document.getElementById('btn-toggle-cam').textContent = t.enabled ? '📷 關閉鏡頭' : '📷 開啟鏡頭'; }
     }
-
     function endCall(notifyPeer) {
-      if (notifyPeer && callPeerName) {
-        socket.emit('webrtc_hangup', { target: callPeerName, sender: currentUser.username });
-      }
+      if (notifyPeer && callPeerName) socket.emit('webrtc_hangup', { target: callPeerName, sender: currentUser.username });
       if (pc) { pc.close(); pc = null; }
       if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
       document.getElementById('remote-video').srcObject = null;
       document.getElementById('local-video').srcObject = null;
       document.getElementById('active-call-modal').classList.add('hidden');
       document.getElementById('incoming-call-modal').classList.add('hidden');
-      callPeerName = null;
-      pendingIncomingOffer = null;
+      callPeerName = null; pendingIncomingOffer = null;
     }
 
     // --- Internal E2EE Mail ---
@@ -2651,32 +3700,25 @@
       document.getElementById('btn-mail-sent').className = tab === 'sent' ? '' : 'secondary';
       loadMails();
     }
-    function openMailModal() {
+    function openMailModal(prefillTo = '') {
       document.getElementById('mail-error').textContent = '';
+      if (prefillTo) document.getElementById('mail-to').value = prefillTo;
       document.getElementById('mail-modal').classList.remove('hidden');
     }
     function closeMailModal() { document.getElementById('mail-modal').classList.add('hidden'); }
-
     async function sendEncryptedMail() {
       const toName = document.getElementById('mail-to').value.trim();
       const subject = document.getElementById('mail-subject').value.trim();
       const body = document.getElementById('mail-body').value.trim();
-      if (!toName || !subject || !body) {
-        document.getElementById('mail-error').textContent = '所有欄位皆不可為空';
-        return;
-      }
+      if (!toName || !subject || !body) { document.getElementById('mail-error').textContent = '所有欄位皆不可為空'; return; }
       const lookup = await fetch('/api/users/lookup/' + encodeURIComponent(toName));
       const peer = await lookup.json();
-      if (!lookup.ok) {
-        document.getElementById('mail-error').textContent = peer.error || '找不到收件人';
-        return;
-      }
+      if (!lookup.ok) { document.getElementById('mail-error').textContent = peer.error || '找不到收件人'; return; }
       const sharedKey = await deriveSharedAesKey(peer.public_key);
       const subEnc = await encryptWithKey(sharedKey, subject);
       const bodyEnc = await encryptWithKey(sharedKey, body);
       const res = await fetch('/api/mail', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           recipient_id: peer.id,
           subject_cipher: subEnc.ciphertext, subject_iv: subEnc.iv,
@@ -2691,7 +3733,6 @@
         loadMails();
       }
     }
-
     async function loadMails() {
       const res = await fetch('/api/mail');
       if (!res.ok) return;
@@ -2720,7 +3761,7 @@
         const label = currentMailTab === 'inbox' ? `寄件人：${m.peer_name}` : `收件人：${m.peer_name}`;
         item.innerHTML = `
           <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--gold); font-weight:600;">
-            <span>${label}</span>
+            <span style="cursor:pointer;" onclick="openUserProfile('${m.peer_name}')">${label}</span>
             <span>${m.created_at}</span>
           </div>
           <div style="font-weight:700; color:var(--gold-bright); font-size:1rem;" class="mail-sub"></div>
@@ -2747,27 +3788,18 @@
     }
     async function importChannelKey() {
       if (currentChannelKey) return currentChannelKey;
-      if (currentRoom) {
-        await loadChannels(true);
-        if (currentChannelKey) return currentChannelKey;
-      }
+      if (currentRoom) { await loadChannels(true); if (currentChannelKey) return currentChannelKey; }
       throw new Error('頻道自動加密金鑰尚未就緒，請重新整理網頁');
     }
     async function encryptWithKey(key, plaintext) {
       const iv = crypto.getRandomValues(new Uint8Array(12));
-      const encoded = new TextEncoder().encode(plaintext);
-      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
+      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(plaintext));
       return { ciphertext: bufToB64(cipher), iv: bufToB64(iv) };
     }
     async function decryptWithKey(key, ciphertextB64, ivB64) {
-      const plainBuf = await crypto.subtle.decrypt(
-        { name: 'AES-GCM', iv: b64ToBuf(ivB64) },
-        key,
-        b64ToBuf(ciphertextB64)
-      );
+      const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBuf(ivB64) }, key, b64ToBuf(ciphertextB64));
       return new TextDecoder().decode(plainBuf);
     }
-
     function readTtlValue(isDm) {
       const raw = parseInt(document.getElementById(isDm ? 'dm-ttl-input' : 'ttl-input').value);
       return isNaN(raw) ? 0 : Math.max(0, raw);
@@ -2782,20 +3814,12 @@
         const key = isDm ? currentDmKey : await importChannelKey();
         if (!key) throw new Error('尚未建立加密連線');
         const { ciphertext, iv } = await encryptWithKey(key, text);
-        const ttl = readTtlValue(isDm);
         socket.emit('encrypted_message', {
-          room: targetRoom,
-          sender: currentUser.username,
-          avatar: currentUser.avatar || '',
-          ciphertext, iv,
-          msg_type: 'text',
-          ttl,
-          is_dm: isDm
+          room: targetRoom, sender: currentUser.username, avatar: currentUser.avatar || '',
+          ciphertext, iv, msg_type: 'text', ttl: readTtlValue(isDm), is_dm: isDm
         });
         input.value = '';
-      } catch (e) {
-        alert(e.message || '加密失敗，請確認密鑰設定');
-      }
+      } catch (e) { alert(e.message || '加密失敗'); }
     }
 
     async function sendEncryptedImage(fileInput, isDm) {
@@ -2804,99 +3828,67 @@
       try {
         const key = isDm ? currentDmKey : await importChannelKey();
         if (!key) throw new Error('尚未建立加密連線');
-        const cleanDataUrl = await processImageClean(fileInput.files[0], 1280, 0.85, false);
+        const cleanDataUrl = await processImageClean(fileInput.files[0], 1280, 0.85, false, false);
         const { ciphertext, iv } = await encryptWithKey(key, cleanDataUrl);
-        const ttl = readTtlValue(isDm);
         socket.emit('encrypted_message', {
-          room: targetRoom,
-          sender: currentUser.username,
-          avatar: currentUser.avatar || '',
-          ciphertext, iv,
-          msg_type: 'image',
-          ttl,
-          is_dm: isDm
+          room: targetRoom, sender: currentUser.username, avatar: currentUser.avatar || '',
+          ciphertext, iv, msg_type: 'image', ttl: readTtlValue(isDm), is_dm: isDm
         });
         fileInput.value = '';
-      } catch (e) {
-        alert(e.message || '圖片加密失敗');
-      }
+      } catch (e) { alert(e.message || '圖片加密失敗'); }
     }
 
     socket.on('encrypted_message', async (data) => {
       const isDm = !!data.is_dm;
       if (currentUser && data.sender !== currentUser.username) {
-        if (isDm && currentView !== 'dm') {
-          unreadDmMsgCount++;
-          renderAllBadges();
-        } else if (!isDm && currentView !== 'channels') {
-          unreadChannelCount++;
-          renderAllBadges();
-        }
+        if (isDm && currentView !== 'dm') { unreadDmMsgCount++; renderAllBadges(); }
+        else if (!isDm && currentView !== 'channels') { unreadChannelCount++; renderAllBadges(); }
       }
-
       const box = document.getElementById(isDm ? 'dm-chat-box' : 'chat-box');
       const item = document.createElement('div');
       item.className = 'msg-item';
-
-      let decrypted = '';
-      let failed = false;
+      let decrypted = '', failed = false;
       try {
         const key = isDm ? currentDmKey : await importChannelKey();
         decrypted = await decryptWithKey(key, data.ciphertext, data.iv);
-      } catch {
-        failed = true;
-      }
-
+      } catch { failed = true; }
       const avatarSrc = data.avatar || DEFAULT_AVATAR;
       const ttl = (data.ttl !== undefined && data.ttl !== null) ? parseInt(data.ttl) : 0;
       const badgeText = ttl > 0 ? `🔥 ${ttl}s` : '∞ 永久保留';
       const bodyHtml = failed
-        ? `<div class="msg-text" style="color:var(--muted); font-style:italic;">🔒 [密鑰不符，無法解密此訊息]</div>`
-        : (data.msg_type === 'image'
-            ? `<div class="media-frame"><img class="msg-img" alt="加密圖片" /></div>`
-            : `<div class="msg-text"></div>`);
-
+        ? `<div class="msg-text" style="color:var(--muted); font-style:italic;">🔒 [無法解密此訊息]</div>`
+        : (data.msg_type === 'image' ? `<div class="media-frame"><img class="msg-img" alt="加密圖片" /></div>` : `<div class="msg-text"></div>`);
       item.innerHTML = `
-        <img class="avatar-img" src="${avatarSrc}" alt="頭像" />
+        <img class="avatar-img" style="cursor:pointer;" src="${avatarSrc}" alt="頭像" onclick="openUserProfile('${data.sender}')" />
         <div class="msg-content">
           <div class="msg-header">
-            <span>${data.sender}</span>
+            <span style="cursor:pointer;" onclick="openUserProfile('${data.sender}')">${data.sender}</span>
             <span class="countdown">${badgeText}</span>
           </div>
           ${bodyHtml}
         </div>
       `;
-      if (!failed && data.msg_type === 'text') {
-        item.querySelector('.msg-text').textContent = decrypted;
-      } else if (!failed && data.msg_type === 'image') {
+      if (!failed && data.msg_type === 'text') renderMentionText(item.querySelector('.msg-text'), decrypted);
+      else if (!failed && data.msg_type === 'image') {
         const imgEl = item.querySelector('.msg-img');
-        imgEl.src = decrypted;
-        imgEl.onclick = () => openLightbox(decrypted);
+        imgEl.src = decrypted; imgEl.onclick = () => openLightbox(decrypted);
       }
       box.appendChild(item);
       box.scrollTop = box.scrollHeight;
-
       if (ttl > 0) {
         let left = ttl;
         const timer = setInterval(() => {
           left--;
           const cd = item.querySelector('.countdown');
           if (cd) cd.textContent = `🔥 ${left}s`;
-          if (left <= 0) {
-            clearInterval(timer);
-            item.remove();
-          }
+          if (left <= 0) { clearInterval(timer); item.remove(); }
         }, 1000);
       }
     });
 
-    setInterval(refreshNotificationSummary, 30000);
-
-    selectGalleryStatue(activeStatue);
-    loadSiteAssets();
-    checkMe();
-    loadChannels();
-    loadAnnouncement();
+    // Pause polling when tab is hidden; check every 45s when active
+    setInterval(refreshNotificationSummary, 45000);
+    bootApp();
   </script>
 </body>
 </html>

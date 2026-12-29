@@ -1221,8 +1221,7 @@
         <!-- VIEW 1: Channels -->
         <div id="view-channels" class="view-section">
           <div class="toolbar-bar">
-            <input id="key-input" type="text" placeholder="🔑 256-bit 頻道密鑰" style="flex:1; min-width:140px;" />
-            <button onclick="generateKey()">生成密鑰</button>
+            <span id="channel-status" style="color:var(--gold-bright); font-weight:600; font-size:0.85rem; flex:1;">🔐 自動載入頻道加密連線中...</span>
             <span class="ttl-chip" title="輸入 0 代表永不自毀">
               <span id="ttl-icon">∞</span>
               <input id="ttl-input" type="number" min="0" max="86400" value="0" style="width:66px; padding:6px 8px;" oninput="syncTtlLabel('ttl-input','ttl-icon')" />
@@ -1231,7 +1230,7 @@
           </div>
           <div id="chat-box" class="chat-box">
             <div style="text-align:center; color:var(--muted); font-size:0.86rem; margin:auto;">
-              選擇左側頻道並設定密鑰，即可開始端對端加密對話（秒數設為 0 即永不自毀）。
+              選擇左側頻道即可直接開始自動加密對話（免手動貼密鑰 · 秒數設為 0 即永不自毀）。
             </div>
           </div>
           <div class="input-row">
@@ -1534,6 +1533,8 @@
     let currentUser = null;
     let currentView = 'channels';
     let currentRoom = null;
+    let currentChannelKey = null;
+    const channelKeyCache = {};
     let currentDmRoom = null;
     let currentFriend = null;
     let currentDmKey = null;
@@ -1935,6 +1936,7 @@
           body: JSON.stringify({ public_key: pubKeyStr })
         });
       }
+      await loadChannels(true);
       refreshNotificationSummary();
     }
 
@@ -2230,21 +2232,46 @@
       });
     }
 
-    async function loadChannels() {
+    async function loadChannels(refreshActiveKey = false) {
       const res = await fetch('/api/channels');
       cachedChannels = await res.json();
       if (!currentRoom && cachedChannels.length > 0) {
-        selectChannel(cachedChannels[0].name);
+        await selectChannel(cachedChannels[0].name);
       } else {
         renderChannelList();
+        if (refreshActiveKey && currentRoom) {
+          await syncCurrentChannelKey(currentRoom);
+        }
       }
     }
 
-    function selectChannel(name) {
-      if (currentRoom) socket.emit('leave_channel', { room: currentRoom });
+    async function syncCurrentChannelKey(roomName) {
+      const ch = cachedChannels.find(c => c.name === roomName);
+      const statusEl = document.getElementById('channel-status');
+      if (ch && ch.channel_key) {
+        if (!channelKeyCache[ch.channel_key]) {
+          channelKeyCache[ch.channel_key] = await crypto.subtle.importKey(
+            'raw', b64ToBuf(ch.channel_key), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']
+          );
+        }
+        currentChannelKey = channelKeyCache[ch.channel_key];
+        if (statusEl) statusEl.textContent = `🔐 #${roomName}（AES-256 自動加密已連線）`;
+      } else {
+        currentChannelKey = null;
+        if (statusEl) statusEl.textContent = currentUser
+          ? `🔐 #${roomName}（同步金鑰中...）`
+          : `🔒 #${roomName}（登入後自動建立加密連線）`;
+      }
+    }
+
+    async function selectChannel(name) {
+      if (currentRoom && currentRoom !== name) {
+        socket.emit('leave_channel', { room: currentRoom });
+      }
       currentRoom = name;
       socket.emit('join_channel', { room: currentRoom });
-      document.getElementById('chat-box').innerHTML = `<div style="text-align:center; color:var(--gold-bright); font-weight:600; font-size:0.84rem;">已進入 #${name}（端對端加密中 · 秒數 0 為永不自毀）</div>`;
+      await syncCurrentChannelKey(name);
+      document.getElementById('chat-box').innerHTML = `<div style="text-align:center; color:var(--gold-bright); font-weight:600; font-size:0.84rem;">已進入 #${name}（AES-256 自動加密 · 免貼密鑰 · 秒數 0 為永不自毀）</div>`;
       renderChannelList();
     }
 
@@ -2718,15 +2745,13 @@
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       return bytes;
     }
-    async function generateKey() {
-      const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
-      const raw = await crypto.subtle.exportKey('raw', key);
-      document.getElementById('key-input').value = bufToB64(raw);
-    }
     async function importChannelKey() {
-      const b64 = document.getElementById('key-input').value.trim();
-      if (!b64) throw new Error('請先輸入或生成 256-bit 密鑰');
-      return crypto.subtle.importKey('raw', b64ToBuf(b64), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+      if (currentChannelKey) return currentChannelKey;
+      if (currentRoom) {
+        await loadChannels(true);
+        if (currentChannelKey) return currentChannelKey;
+      }
+      throw new Error('頻道自動加密金鑰尚未就緒，請重新整理網頁');
     }
     async function encryptWithKey(key, plaintext) {
       const iv = crypto.getRandomValues(new Uint8Array(12));

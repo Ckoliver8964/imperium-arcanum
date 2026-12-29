@@ -204,6 +204,10 @@ def get_db():
     return DBWrapper()
 
 
+def _gen_aes256_b64():
+    return base64.b64encode(secrets.token_bytes(32)).decode('ascii')
+
+
 def init_db():
     db = get_db()
     pk = 'SERIAL PRIMARY KEY' if db.is_pg else 'INTEGER PRIMARY KEY AUTOINCREMENT'
@@ -224,9 +228,17 @@ def init_db():
             id {pk},
             name TEXT UNIQUE NOT NULL,
             category TEXT NOT NULL,
-            description TEXT DEFAULT ''
+            description TEXT DEFAULT '',
+            channel_key TEXT DEFAULT ''
         )
     """)
+    # Safe migration for existing databases created before Phase 6.6
+    if db.is_pg:
+        db.execute("ALTER TABLE channels ADD COLUMN IF NOT EXISTS channel_key TEXT DEFAULT ''")
+    else:
+        ch_cols = [c['name'] for c in db.fetchall("PRAGMA table_info(channels)")]
+        if 'channel_key' not in ch_cols:
+            db.execute("ALTER TABLE channels ADD COLUMN channel_key TEXT DEFAULT ''")
     db.execute("""
         CREATE TABLE IF NOT EXISTS announcements (
             id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -292,22 +304,28 @@ def init_db():
     """)
 
     default_channels = [
-        ('總部大廳', '帝國議會', '公開加密討論區，請先與夥伴同步密鑰。'),
-        ('密鑰議會', '帝國議會', '高機密情報交換頻道。'),
+        ('總部大廳', '帝國議會', '公開自動加密討論區，進入即可安全對話。'),
+        ('密鑰議會', '帝國議會', '高機密自動加密情報頻道。'),
         ('文藝復興沙龍', '自由廣場', '哲學、密碼學與思想交流。'),
         ('暗影酒館', '自由廣場', '輕鬆閒聊與秘密聚會。')
     ]
     for name, cat, desc in default_channels:
+        ckey = _gen_aes256_b64()
         if db.is_pg:
             db.execute(
-                'INSERT INTO channels (name, category, description) VALUES (?, ?, ?) ON CONFLICT (name) DO NOTHING',
-                (name, cat, desc)
+                'INSERT INTO channels (name, category, description, channel_key) VALUES (?, ?, ?, ?) ON CONFLICT (name) DO NOTHING',
+                (name, cat, desc, ckey)
             )
         else:
             db.execute(
-                'INSERT OR IGNORE INTO channels (name, category, description) VALUES (?, ?, ?)',
-                (name, cat, desc)
+                'INSERT OR IGNORE INTO channels (name, category, description, channel_key) VALUES (?, ?, ?, ?)',
+                (name, cat, desc, ckey)
             )
+
+    # Backfill automatic AES-256 keys for any existing channels that lack one
+    missing_key_channels = db.fetchall("SELECT id FROM channels WHERE channel_key IS NULL OR channel_key = ''")
+    for ch in missing_key_channels:
+        db.execute("UPDATE channels SET channel_key = ? WHERE id = ?", (_gen_aes256_b64(), ch['id']))
 
     ann_title = '帝國創世公告 (Phase 6.5)'
     ann_content = (
@@ -503,7 +521,7 @@ def index():
 def health():
     return jsonify({
         'status': 'ok',
-        'phase': '6.5',
+        'phase': '6.6',
         'database': 'postgresql' if USE_PG else 'sqlite'
     })
 
@@ -788,9 +806,24 @@ def update_avatar():
 # --- Channels & Announcement ---
 @app.route('/api/channels', methods=['GET'])
 def get_channels():
+    is_authed = 'user_id' in session
     db = get_db()
-    rows = db.fetchall('SELECT id, name, category, description FROM channels ORDER BY category, id')
-    db.close()
+    try:
+        rows = db.fetchall('SELECT id, name, category, description, channel_key FROM channels ORDER BY category, id')
+        updated = False
+        for r in rows:
+            if not r.get('channel_key'):
+                new_key = _gen_aes256_b64()
+                db.execute('UPDATE channels SET channel_key = ? WHERE id = ?', (new_key, r['id']))
+                r['channel_key'] = new_key
+                updated = True
+        if updated:
+            db.commit()
+    finally:
+        db.close()
+    if not is_authed:
+        for r in rows:
+            r.pop('channel_key', None)
     return jsonify(rows)
 
 
@@ -805,7 +838,10 @@ def create_channel():
         return jsonify({'error': '頻道名稱不可為空'}), 400
     db = get_db()
     try:
-        db.execute('INSERT INTO channels (name, category, description) VALUES (?, ?, ?)', (name, category, description))
+        db.execute(
+            'INSERT INTO channels (name, category, description, channel_key) VALUES (?, ?, ?, ?)',
+            (name, category, description, _gen_aes256_b64())
+        )
         db.commit()
     except DB_INTEGRITY_ERRORS:
         db.rollback()

@@ -511,6 +511,58 @@ def init_db():
         )
     """)
 
+
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS user_settings (
+            user_id INTEGER PRIMARY KEY,
+            notify_enabled INTEGER DEFAULT 1,
+            notify_channels INTEGER DEFAULT 1,
+            notify_dm INTEGER DEFAULT 1,
+            notify_groups INTEGER DEFAULT 1,
+            notify_mail INTEGER DEFAULT 1,
+            notify_mentions INTEGER DEFAULT 1,
+            notify_sound INTEGER DEFAULT 1,
+            show_online INTEGER DEFAULT 1,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS user_blocks (
+            blocker_id INTEGER NOT NULL,
+            blocked_id INTEGER NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (blocker_id, blocked_id),
+            FOREIGN KEY(blocker_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY(blocked_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+
+    db.execute(f"""
+        CREATE TABLE IF NOT EXISTS private_groups (
+            id {pk},
+            name TEXT NOT NULL,
+            description TEXT DEFAULT '',
+            creator_id INTEGER NOT NULL,
+            group_key TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(creator_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS private_group_members (
+            group_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            role TEXT NOT NULL DEFAULT 'member',
+            joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (group_id, user_id),
+            FOREIGN KEY(group_id) REFERENCES private_groups(id) ON DELETE CASCADE,
+            FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+
     db.execute("""
         CREATE TABLE IF NOT EXISTS site_assets (
             asset_key TEXT PRIMARY KEY,
@@ -528,7 +580,9 @@ def init_db():
         'CREATE INDEX IF NOT EXISTS idx_comments_post ON post_comments(post_id, id ASC)',
         'CREATE INDEX IF NOT EXISTS idx_stories_exp ON stories(expires_at DESC)',
         'CREATE INDEX IF NOT EXISTS idx_mentions_user ON mentions(mentioned_user_id, is_read)',
-        'CREATE INDEX IF NOT EXISTS idx_friends_pair ON friends(requester_id, addressee_id, status)'
+        'CREATE INDEX IF NOT EXISTS idx_friends_pair ON friends(requester_id, addressee_id, status)',
+        'CREATE INDEX IF NOT EXISTS idx_blocks_pair ON user_blocks(blocker_id, blocked_id)',
+        'CREATE INDEX IF NOT EXISTS idx_grp_members_user ON private_group_members(user_id, group_id)'
     ):
         try:
             db.execute(idx_sql)
@@ -563,11 +617,10 @@ def init_db():
     for u in users_with_av:
         db.execute("UPDATE users SET avatar_version = ? WHERE id = ?", (secrets.token_hex(4), u['id']))
 
-    ann_title = '帝國創世公告 (Phase 7)'
+    ann_title = '帝國創世公告 (Phase 8 完整版)'
     ann_content = (
-        'Phase 7 IG 社群影音與極速優化上線：新增影片上傳、Reels 短影音、24 小時限時動態、'
-        '個人檔案與簡介、公開/好友/私密貼文權限、@ 標記好友、即時搜尋自動提示與貼文留言功能，'
-        '同時全面加速連線池與畫面渲染！'
+        'Phase 8 終極完成版上線：新增密友即時在線綠燈、自訂多人自動加密私人群組、'
+        '全站紅底白字未讀通知徽章與提示音，以及個人設定（關閉通知、隱身模式、封鎖名單）！'
     )
     if db.is_pg:
         db.execute(
@@ -608,6 +661,142 @@ def _get_friend_ids(db, uid):
         WHERE (requester_id = ? OR addressee_id = ?) AND status = 'accepted'
     """, (uid, uid, uid))
     return {r['fid'] for r in rows}
+
+
+
+# ==============================================================================
+# PHASE 8: REAL-TIME PRESENCE, USER SETTINGS & BLOCK HELPERS (#4, #12)
+# ==============================================================================
+_presence_lock = threading.Lock()
+_sid_to_user = {}      # sid -> {'id': uid, 'username': uname}
+_user_sids = {}        # uid -> set(sids)
+_user_stealth = {}     # uid -> bool (True means hide online status)
+
+DEFAULT_USER_SETTINGS = {
+    'notify_enabled': True,
+    'notify_channels': True,
+    'notify_dm': True,
+    'notify_groups': True,
+    'notify_mail': True,
+    'notify_mentions': True,
+    'notify_sound': True,
+    'show_online': True
+}
+
+
+def _is_user_online(uid: int) -> bool:
+    with _presence_lock:
+        if _user_stealth.get(uid, False):
+            return False
+        return bool(_user_sids.get(uid))
+
+
+def _get_user_settings(db, uid: int) -> dict:
+    row = db.fetchone('SELECT * FROM user_settings WHERE user_id = ?', (uid,))
+    if not row:
+        return dict(DEFAULT_USER_SETTINGS)
+    out = {}
+    for k, default_v in DEFAULT_USER_SETTINGS.items():
+        val = row.get(k)
+        out[k] = bool(default_v if val is None else val)
+    return out
+
+
+def _get_block_sets(db, uid: int):
+    """Returns (blocked_by_me_ids, blocked_me_ids, blocked_by_me_usernames)."""
+    rows = db.fetchall("""
+        SELECT b.blocker_id, b.blocked_id, u.username AS blocked_username
+        FROM user_blocks b
+        JOIN users u ON b.blocked_id = u.id
+        WHERE b.blocker_id = ? OR b.blocked_id = ?
+    """, (uid, uid))
+    by_me = set()
+    me_blocked = set()
+    by_me_names = []
+    for r in rows:
+        if r['blocker_id'] == uid:
+            by_me.add(r['blocked_id'])
+            by_me_names.append(r['blocked_username'])
+        if r['blocked_id'] == uid:
+            me_blocked.add(r['blocker_id'])
+    return by_me, me_blocked, by_me_names
+
+
+def _is_blocked_pair(db, uid1: int, uid2: int) -> bool:
+    row = db.fetchone("""
+        SELECT 1 AS hit FROM user_blocks
+        WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?)
+    """, (uid1, uid2, uid2, uid1))
+    return bool(row)
+
+
+def _broadcast_presence_to_friends(uid: int, username: str, online: bool):
+    db = get_db()
+    try:
+        rows = db.fetchall("""
+            SELECT u.username
+            FROM friends f
+            JOIN users u ON (CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END) = u.id
+            WHERE (f.requester_id = ? OR f.addressee_id = ?) AND f.status = 'accepted'
+        """, (uid, uid, uid))
+    finally:
+        db.close()
+    for r in rows:
+        socketio.emit('presence_update', {
+            'user_id': uid,
+            'username': username,
+            'online': online
+        }, room=f"user_{r['username']}")
+
+
+def _fetch_user_groups(db, uid: int):
+    groups = db.fetchall("""
+        SELECT g.id, g.name, g.description, g.creator_id, g.group_key, g.created_at,
+               m.role AS my_role
+        FROM private_groups g
+        JOIN private_group_members m ON g.id = m.group_id
+        WHERE m.user_id = ?
+        ORDER BY g.id DESC
+    """, (uid,))
+    if not groups:
+        return []
+    gids = [g['id'] for g in groups]
+    placeholders = ','.join(['?'] * len(gids))
+    members = db.fetchall(f"""
+        SELECT m.group_id, m.user_id, m.role, u.username, u.avatar_version,
+               CASE WHEN u.avatar != '' THEN 1 ELSE 0 END AS has_av, u.is_admin
+        FROM private_group_members m
+        JOIN users u ON m.user_id = u.id
+        WHERE m.group_id IN ({placeholders})
+        ORDER BY CASE WHEN m.role = 'owner' THEN 0 ELSE 1 END, u.username ASC
+    """, tuple(gids))
+    by_gid = {gid: [] for gid in gids}
+    for mem in members:
+        by_gid[mem['group_id']].append({
+            'id': mem['user_id'],
+            'username': mem['username'],
+            'avatar': avatar_url_for(mem['user_id'], mem.get('avatar_version'), bool(mem.get('has_av'))),
+            'role': mem['role'],
+            'is_admin': bool(mem['is_admin']),
+            'online': _is_user_online(mem['user_id'])
+        })
+    result = []
+    for g in groups:
+        mems = by_gid.get(g['id'], [])
+        result.append({
+            'id': g['id'],
+            'room': f"grp_{g['id']}",
+            'name': g['name'],
+            'description': g.get('description') or '',
+            'creator_id': g['creator_id'],
+            'group_key': g['group_key'],
+            'my_role': g['my_role'],
+            'is_owner': g['creator_id'] == uid,
+            'member_count': len(mems),
+            'members': mems,
+            'created_at': g['created_at']
+        })
+    return result
 
 
 def _record_mentions(db, actor_id, text, post_id=None, comment_id=None):
@@ -728,7 +917,7 @@ def send_2fa_email(to_email, code, action_label):
             headers={
                 'Authorization': f'Bearer {resend_key}',
                 'Content-Type': 'application/json',
-                'User-Agent': 'ImperiumArcanum/7.0'
+                'User-Agent': 'ImperiumArcanum/8.0'
             },
             method='POST'
         )
@@ -752,7 +941,7 @@ def send_2fa_email(to_email, code, action_label):
         }).encode('utf-8')
         req = urllib.request.Request(
             webhook_url, data=payload,
-            headers={'Content-Type': 'application/json', 'User-Agent': 'ImperiumArcanum/7.0'},
+            headers={'Content-Type': 'application/json', 'User-Agent': 'ImperiumArcanum/8.0'},
             method='POST'
         )
         try:
@@ -983,7 +1172,7 @@ def index():
 def health():
     return jsonify({
         'status': 'ok',
-        'phase': 7,
+        'phase': 8,
         'database': 'postgresql' if USE_PG else 'sqlite',
         'media_storage': 'supabase_storage' if USE_SUPABASE_STORAGE else 'database_stream'
     })
@@ -999,6 +1188,9 @@ def bootstrap():
         since_mail_id = 0
 
     user_payload = None
+    user_settings = dict(DEFAULT_USER_SETTINGS)
+    blocked_usernames = []
+    user_groups = []
     notif = {'pending_friends': 0, 'latest_mail_id': 0, 'unread_mails': 0, 'unread_mentions': 0}
 
     db = get_db()
@@ -1026,6 +1218,11 @@ def bootstrap():
                 """, (uid, uid, uid, since_mail_id, uid))
                 if stats:
                     notif = {k: int(stats[k] or 0) for k in notif}
+                user_settings = _get_user_settings(db, uid)
+                with _presence_lock:
+                    _user_stealth[uid] = not user_settings.get('show_online', True)
+                _, _, blocked_usernames = _get_block_sets(db, uid)
+                user_groups = _fetch_user_groups(db, uid)
             else:
                 session.clear()
 
@@ -1042,7 +1239,10 @@ def bootstrap():
         'channels': channels,
         'announcement': announcement,
         'site_assets': site_assets,
-        'notifications': notif
+        'notifications': notif,
+        'settings': user_settings,
+        'blocked_usernames': blocked_usernames,
+        'groups': user_groups
     })
 
 
@@ -1291,6 +1491,10 @@ def admin_delete_user(target_id):
         db.execute('DELETE FROM post_likes WHERE user_id = ? OR post_id IN (SELECT id FROM posts WHERE user_id = ?)', (target_id, target_id))
         db.execute('DELETE FROM posts WHERE user_id = ?', (target_id,))
         db.execute('DELETE FROM media_files WHERE user_id = ?', (target_id,))
+        db.execute('DELETE FROM user_settings WHERE user_id = ?', (target_id,))
+        db.execute('DELETE FROM user_blocks WHERE blocker_id = ? OR blocked_id = ?', (target_id, target_id))
+        db.execute('DELETE FROM private_group_members WHERE user_id = ?', (target_id,))
+        db.execute('DELETE FROM private_groups WHERE creator_id = ?', (target_id,))
         db.execute('DELETE FROM friends WHERE requester_id = ? OR addressee_id = ?', (target_id, target_id))
         db.execute('DELETE FROM mails WHERE sender_id = ? OR recipient_id = ?', (target_id, target_id))
         db.execute('DELETE FROM users WHERE id = ?', (target_id,))
@@ -1430,15 +1634,23 @@ def search_users():
             """, (limit,))
     finally:
         db.close()
+    uid = session['user_id']
+    db2 = get_db()
+    try:
+        by_me, me_blocked, _ = _get_block_sets(db2, uid)
+    finally:
+        db2.close()
     return jsonify([
         {
             'id': r['id'],
             'username': r['username'],
             'bio': (r.get('bio') or '')[:80],
             'avatar': avatar_url_for(r['id'], r.get('avatar_version'), bool(r.get('has_av'))),
-            'is_admin': bool(r['is_admin'])
+            'is_admin': bool(r['is_admin']),
+            'online': _is_user_online(r['id']),
+            'is_blocked': r['id'] in by_me
         }
-        for r in rows
+        for r in rows if r['id'] not in me_blocked
     ])
 
 
@@ -1472,7 +1684,10 @@ def get_user_profile(username):
             else:
                 friend_status = 'none'
 
-        is_friend = (friend_status == 'accepted')
+        by_me, me_blocked, _ = _get_block_sets(db, viewer_id)
+        is_blocked_by_me = tid in by_me
+        has_blocked_me = tid in me_blocked
+        is_friend = (friend_status == 'accepted') and not is_blocked_by_me and not has_blocked_me
         allowed_vis = ['public', 'friends', 'private'] if is_me else (['public', 'friends'] if is_friend else ['public'])
         vis_placeholders = ','.join(['?'] * len(allowed_vis))
 
@@ -1535,14 +1750,17 @@ def get_user_profile(username):
             'is_admin': bool(target['is_admin']),
             'created_at': target['created_at'],
             'is_me': is_me,
+            'online': _is_user_online(tid) if (is_me or is_friend) else False,
+            'is_blocked_by_me': is_blocked_by_me,
+            'has_blocked_me': has_blocked_me,
             'friend_status': friend_status,
-            'post_count': len(formatted_posts),
+            'post_count': 0 if (is_blocked_by_me or has_blocked_me) else len(formatted_posts),
             'reel_count': len(formatted_reels),
             'friend_count': int(friend_cnt_row['cnt']) if friend_cnt_row else 0,
             'active_story_count': int(story_cnt_row['cnt']) if story_cnt_row else 0
         },
-        'posts': formatted_posts,
-        'reels': formatted_reels
+        'posts': [] if (is_blocked_by_me or has_blocked_me) else formatted_posts,
+        'reels': [] if (is_blocked_by_me or has_blocked_me) else formatted_reels
     })
 
 
@@ -1696,6 +1914,8 @@ def get_posts():
     db = get_db()
     try:
         friend_ids = _get_friend_ids(db, uid)
+        by_me, me_blocked, _ = _get_block_sets(db, uid)
+        blocked_any = by_me | me_blocked
         rows = db.fetchall("""
             SELECT p.id, p.content, p.image, p.media_id, p.media_type, p.visibility, p.is_reel, p.created_at, p.user_id,
                    u.username, u.avatar_version,
@@ -1719,6 +1939,8 @@ def get_posts():
         vis = r.get('visibility') or 'public'
         author_id = r['user_id']
         if author_id != uid:
+            if author_id in blocked_any:
+                continue
             if vis == 'private':
                 continue
             if vis == 'friends' and author_id not in friend_ids:
@@ -1870,8 +2092,11 @@ def delete_post(post_id):
 @app.route('/api/posts/<int:post_id>/comments', methods=['GET'])
 @login_required
 def get_comments(post_id):
+    uid = session['user_id']
     db = get_db()
     try:
+        by_me, me_blocked, _ = _get_block_sets(db, uid)
+        blocked_any = by_me | me_blocked
         rows = db.fetchall("""
             SELECT c.id, c.post_id, c.user_id, c.content, c.created_at,
                    u.username, u.avatar_version,
@@ -1895,7 +2120,7 @@ def get_comments(post_id):
             'content': r['content'],
             'created_at': r['created_at']
         }
-        for r in rows
+        for r in rows if r['user_id'] not in blocked_any
     ])
 
 
@@ -1978,6 +2203,8 @@ def get_stories():
     db = get_db()
     try:
         friend_ids = _get_friend_ids(db, uid)
+        by_me, me_blocked, _ = _get_block_sets(db, uid)
+        blocked_any = by_me | me_blocked
         rows = db.fetchall("""
             SELECT s.id, s.user_id, s.media_id, s.media_type, s.caption, s.visibility, s.created_at, s.expires_at,
                    u.username, u.avatar_version,
@@ -1998,6 +2225,8 @@ def get_stories():
     for r in rows:
         author_id = r['user_id']
         vis = r.get('visibility') or 'public'
+        if author_id != uid and author_id in blocked_any:
+            continue
         if author_id != uid and vis == 'friends' and author_id not in friend_ids:
             continue
         if author_id != uid and vis == 'private':
@@ -2140,13 +2369,14 @@ def get_friends():
         db.close()
 
     return jsonify({
-        'friends': [
+        'friends': sorted([
             {
                 'id': r['id'], 'username': r['username'],
                 'avatar': avatar_url_for(r['id'], r.get('avatar_version'), bool(r.get('has_av'))),
-                'public_key': r['public_key'], 'is_admin': bool(r['is_admin'])
+                'public_key': r['public_key'], 'is_admin': bool(r['is_admin']),
+                'online': _is_user_online(r['id'])
             } for r in accepted
-        ],
+        ], key=lambda x: (0 if x['online'] else 1, x['username'].lower())),
         'pending': [
             {
                 'req_id': r['req_id'], 'id': r['id'], 'username': r['username'],
@@ -2169,6 +2399,8 @@ def request_friend():
             return jsonify({'error': '找不到此使用者'}), 404
         if target['id'] == uid:
             return jsonify({'error': '不能加自己為好友'}), 400
+        if _is_blocked_pair(db, uid, target['id']):
+            return jsonify({'error': '無法對此使用者送出好友邀請（已封鎖）'}), 403
         exists = db.fetchone("""
             SELECT id, status FROM friends
             WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)
@@ -2236,6 +2468,12 @@ def get_mails():
         """, (uid,))
     finally:
         db.close()
+    db2 = get_db()
+    try:
+        by_me, _, _ = _get_block_sets(db2, uid)
+    finally:
+        db2.close()
+    inbox = [m for m in inbox if m['sender_id'] not in by_me]
     return jsonify({'inbox': inbox, 'sent': sent})
 
 
@@ -2246,6 +2484,8 @@ def send_mail():
     recipient_id = data.get('recipient_id')
     db = get_db()
     try:
+        if _is_blocked_pair(db, session['user_id'], recipient_id):
+            return jsonify({'error': '無法寄信給此使用者（已封鎖）'}), 403
         db.execute("""
             INSERT INTO mails (sender_id, recipient_id, subject_cipher, subject_iv, body_cipher, body_iv)
             VALUES (?, ?, ?, ?, ?, ?)
@@ -2377,14 +2617,389 @@ def delete_site_asset(key):
     return jsonify({'status': 'deleted', 'key': key})
 
 
+
+# ==============================================================================
+# PHASE 8: PERSONAL SETTINGS & BLOCK LIST (#12)
+# ==============================================================================
+@app.route('/api/settings', methods=['GET'])
+@login_required
+def get_settings():
+    uid = session['user_id']
+    db = get_db()
+    try:
+        settings = _get_user_settings(db, uid)
+        blocked = db.fetchall("""
+            SELECT u.id, u.username, u.avatar_version,
+                   CASE WHEN u.avatar != '' THEN 1 ELSE 0 END AS has_av,
+                   b.created_at
+            FROM user_blocks b
+            JOIN users u ON b.blocked_id = u.id
+            WHERE b.blocker_id = ?
+            ORDER BY b.created_at DESC
+        """, (uid,))
+    finally:
+        db.close()
+    return jsonify({
+        'settings': settings,
+        'blocked_users': [
+            {
+                'id': r['id'],
+                'username': r['username'],
+                'avatar': avatar_url_for(r['id'], r.get('avatar_version'), bool(r.get('has_av'))),
+                'created_at': r['created_at']
+            } for r in blocked
+        ]
+    })
+
+
+@app.route('/api/settings', methods=['POST'])
+@login_required
+def update_settings():
+    uid = session['user_id']
+    data = request.get_json() or {}
+    db = get_db()
+    try:
+        current = _get_user_settings(db, uid)
+        old_show_online = current['show_online']
+        for k in DEFAULT_USER_SETTINGS:
+            if k in data:
+                current[k] = bool(data[k])
+        vals = (
+            uid,
+            1 if current['notify_enabled'] else 0,
+            1 if current['notify_channels'] else 0,
+            1 if current['notify_dm'] else 0,
+            1 if current['notify_groups'] else 0,
+            1 if current['notify_mail'] else 0,
+            1 if current['notify_mentions'] else 0,
+            1 if current['notify_sound'] else 0,
+            1 if current['show_online'] else 0
+        )
+        if db.is_pg:
+            db.execute("""
+                INSERT INTO user_settings (
+                    user_id, notify_enabled, notify_channels, notify_dm, notify_groups,
+                    notify_mail, notify_mentions, notify_sound, show_online, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                ON CONFLICT (user_id) DO UPDATE SET
+                    notify_enabled = EXCLUDED.notify_enabled,
+                    notify_channels = EXCLUDED.notify_channels,
+                    notify_dm = EXCLUDED.notify_dm,
+                    notify_groups = EXCLUDED.notify_groups,
+                    notify_mail = EXCLUDED.notify_mail,
+                    notify_mentions = EXCLUDED.notify_mentions,
+                    notify_sound = EXCLUDED.notify_sound,
+                    show_online = EXCLUDED.show_online,
+                    updated_at = CURRENT_TIMESTAMP
+            """, vals)
+        else:
+            db.execute("""
+                INSERT INTO user_settings (
+                    user_id, notify_enabled, notify_channels, notify_dm, notify_groups,
+                    notify_mail, notify_mentions, notify_sound, show_online, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    notify_enabled = excluded.notify_enabled,
+                    notify_channels = excluded.notify_channels,
+                    notify_dm = excluded.notify_dm,
+                    notify_groups = excluded.notify_groups,
+                    notify_mail = excluded.notify_mail,
+                    notify_mentions = excluded.notify_mentions,
+                    notify_sound = excluded.notify_sound,
+                    show_online = excluded.show_online,
+                    updated_at = CURRENT_TIMESTAMP
+            """, vals)
+        u = db.fetchone('SELECT username FROM users WHERE id = ?', (uid,))
+        db.commit()
+    finally:
+        db.close()
+
+    with _presence_lock:
+        _user_stealth[uid] = not current['show_online']
+        has_conn = bool(_user_sids.get(uid))
+    if old_show_online != current['show_online'] and u and has_conn:
+        _broadcast_presence_to_friends(uid, u['username'], current['show_online'])
+
+    return jsonify({'ok': True, 'settings': current})
+
+
+@app.route('/api/blocks', methods=['POST'])
+@login_required
+def block_user():
+    uid = session['user_id']
+    data = request.get_json() or {}
+    target_name = (data.get('username') or '').strip()
+    if not target_name:
+        return jsonify({'error': '請輸入要封鎖的使用者名稱'}), 400
+    db = get_db()
+    try:
+        target = db.fetchone('SELECT id, username FROM users WHERE username = ?', (target_name,))
+        if not target:
+            return jsonify({'error': '找不到此使用者'}), 404
+        tid = target['id']
+        if tid == uid:
+            return jsonify({'error': '不能封鎖自己'}), 400
+        if db.is_pg:
+            db.execute(
+                'INSERT INTO user_blocks (blocker_id, blocked_id) VALUES (?, ?) ON CONFLICT (blocker_id, blocked_id) DO NOTHING',
+                (uid, tid)
+            )
+        else:
+            db.execute(
+                'INSERT OR IGNORE INTO user_blocks (blocker_id, blocked_id) VALUES (?, ?)',
+                (uid, tid)
+            )
+        # Also remove any existing friendship or pending invitation between both users
+        db.execute(
+            'DELETE FROM friends WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)',
+            (uid, tid, tid, uid)
+        )
+        db.commit()
+    finally:
+        db.close()
+    return jsonify({'ok': True, 'blocked_id': tid, 'blocked_username': target['username']})
+
+
+@app.route('/api/blocks/<int:blocked_id>', methods=['DELETE'])
+@login_required
+def unblock_user(blocked_id):
+    uid = session['user_id']
+    db = get_db()
+    try:
+        db.execute('DELETE FROM user_blocks WHERE blocker_id = ? AND blocked_id = ?', (uid, blocked_id))
+        db.commit()
+    finally:
+        db.close()
+    return jsonify({'ok': True})
+
+
+# ==============================================================================
+# PHASE 8: CUSTOM MULTI-PERSON PRIVATE ENCRYPTED GROUPS (#15 + #11)
+# ==============================================================================
+@app.route('/api/groups', methods=['GET'])
+@login_required
+def list_my_groups():
+    uid = session['user_id']
+    db = get_db()
+    try:
+        groups = _fetch_user_groups(db, uid)
+    finally:
+        db.close()
+    return jsonify(groups)
+
+
+@app.route('/api/groups', methods=['POST'])
+@login_required
+def create_private_group():
+    uid = session['user_id']
+    data = request.get_json() or {}
+    name = (data.get('name') or '').strip()[:36]
+    description = (data.get('description') or '').strip()[:160]
+    member_names = data.get('members') or []
+    if len(name) < 1:
+        return jsonify({'error': '群組名稱不可為空'}), 400
+    if not isinstance(member_names, list):
+        member_names = []
+
+    gkey = _gen_aes256_b64()
+    notified_users = []
+    db = get_db()
+    try:
+        gid = db.insert_returning_id(
+            'INSERT INTO private_groups (name, description, creator_id, group_key) VALUES (?, ?, ?, ?)',
+            (name, description, uid, gkey)
+        )
+        db.execute(
+            "INSERT INTO private_group_members (group_id, user_id, role) VALUES (?, ?, 'owner')",
+            (gid, uid)
+        )
+        seen_ids = {uid}
+        for uname in member_names[:30]:
+            uname = str(uname or '').strip()
+            if not uname:
+                continue
+            u = db.fetchone('SELECT id, username FROM users WHERE username = ?', (uname,))
+            if not u or u['id'] in seen_ids:
+                continue
+            if _is_blocked_pair(db, uid, u['id']):
+                continue
+            seen_ids.add(u['id'])
+            db.execute(
+                "INSERT INTO private_group_members (group_id, user_id, role) VALUES (?, ?, 'member')",
+                (gid, u['id'])
+            )
+            notified_users.append(u['username'])
+        db.commit()
+        groups = _fetch_user_groups(db, uid)
+    finally:
+        db.close()
+
+    for uname in notified_users:
+        socketio.emit('group_updated', {'group_id': gid, 'action': 'invited'}, room=f'user_{uname}')
+
+    created = next((g for g in groups if g['id'] == gid), None)
+    return jsonify({'ok': True, 'group': created})
+
+
+@app.route('/api/groups/<int:group_id>/members', methods=['POST'])
+@login_required
+def add_group_member(group_id):
+    uid = session['user_id']
+    data = request.get_json() or {}
+    target_name = (data.get('username') or '').strip()
+    if not target_name:
+        return jsonify({'error': '請輸入成員名稱'}), 400
+    db = get_db()
+    try:
+        me = db.fetchone('SELECT role FROM private_group_members WHERE group_id = ? AND user_id = ?', (group_id, uid))
+        if not me:
+            return jsonify({'error': '你不是此私人群組成員'}), 403
+        target = db.fetchone('SELECT id, username FROM users WHERE username = ?', (target_name,))
+        if not target:
+            return jsonify({'error': '找不到此使用者'}), 404
+        if _is_blocked_pair(db, uid, target['id']):
+            return jsonify({'error': '無法邀請此使用者（已封鎖）'}), 403
+        exists = db.fetchone('SELECT 1 AS hit FROM private_group_members WHERE group_id = ? AND user_id = ?', (group_id, target['id']))
+        if exists:
+            return jsonify({'error': '該成員已在群組內'}), 409
+        db.execute(
+            "INSERT INTO private_group_members (group_id, user_id, role) VALUES (?, ?, 'member')",
+            (group_id, target['id'])
+        )
+        db.commit()
+        members = db.fetchall('SELECT u.username FROM private_group_members m JOIN users u ON m.user_id = u.id WHERE m.group_id = ?', (group_id,))
+    finally:
+        db.close()
+
+    for m in members:
+        socketio.emit('group_updated', {'group_id': group_id, 'action': 'member_added'}, room=f"user_{m['username']}")
+    return jsonify({'ok': True})
+
+
+@app.route('/api/groups/<int:group_id>/members/<int:target_id>', methods=['DELETE'])
+@login_required
+def remove_or_leave_group(group_id, target_id):
+    uid = session['user_id']
+    db = get_db()
+    try:
+        grp = db.fetchone('SELECT creator_id FROM private_groups WHERE id = ?', (group_id,))
+        if not grp:
+            return jsonify({'error': '找不到群組'}), 404
+        is_owner = (grp['creator_id'] == uid)
+        if target_id != uid and not is_owner:
+            return jsonify({'error': '只有群組建立者可以移除成員'}), 403
+        if target_id == grp['creator_id']:
+            return jsonify({'error': '建立者請使用「解散群組」功能'}), 400
+        members = db.fetchall('SELECT u.username FROM private_group_members m JOIN users u ON m.user_id = u.id WHERE m.group_id = ?', (group_id,))
+        db.execute('DELETE FROM private_group_members WHERE group_id = ? AND user_id = ?', (group_id, target_id))
+        db.commit()
+    finally:
+        db.close()
+
+    for m in members:
+        socketio.emit('group_updated', {'group_id': group_id, 'action': 'member_removed'}, room=f"user_{m['username']}")
+    return jsonify({'ok': True})
+
+
+@app.route('/api/groups/<int:group_id>', methods=['DELETE'])
+@login_required
+def delete_private_group(group_id):
+    uid = session['user_id']
+    db = get_db()
+    try:
+        grp = db.fetchone('SELECT creator_id FROM private_groups WHERE id = ?', (group_id,))
+        if not grp:
+            return jsonify({'error': '找不到群組'}), 404
+        if grp['creator_id'] != uid:
+            return jsonify({'error': '只有群組建立者可以解散群組'}), 403
+        members = db.fetchall('SELECT u.username FROM private_group_members m JOIN users u ON m.user_id = u.id WHERE m.group_id = ?', (group_id,))
+        db.execute('DELETE FROM private_group_members WHERE group_id = ?', (group_id,))
+        db.execute('DELETE FROM private_groups WHERE id = ?', (group_id,))
+        db.commit()
+    finally:
+        db.close()
+
+    for m in members:
+        socketio.emit('group_updated', {'group_id': group_id, 'action': 'deleted'}, room=f"user_{m['username']}")
+    return jsonify({'ok': True})
+
+
 # ==============================================================================
 # SOCKET.IO BLIND RELAY & WEBRTC SIGNALING
 # ==============================================================================
 @socketio.on('register_user_socket')
 def on_register_user(data):
     username = (data.get('username') or '').strip()
-    if username:
-        join_room(f'user_{username}')
+    uid = session.get('user_id')
+    if not username:
+        return
+    join_room(f'user_{username}')
+    db = get_db()
+    try:
+        if not uid:
+            row = db.fetchone('SELECT id FROM users WHERE username = ?', (username,))
+            uid = row['id'] if row else None
+        if uid:
+            settings = _get_user_settings(db, uid)
+            show_online = settings.get('show_online', True)
+            # Auto-join all accepted DM rooms & Private Group rooms so unread red badges work immediately!
+            friend_ids = _get_friend_ids(db, uid)
+            for fid in friend_ids:
+                a, b = sorted((uid, fid))
+                join_room(f'dm_{a}_{b}')
+            grp_rows = db.fetchall('SELECT group_id FROM private_group_members WHERE user_id = ?', (uid,))
+            for gr in grp_rows:
+                join_room(f"grp_{gr['group_id']}")
+    finally:
+        db.close()
+
+    if uid:
+        sid = request.sid
+        became_online = False
+        with _presence_lock:
+            _user_stealth[uid] = not show_online
+            _sid_to_user[sid] = {'id': uid, 'username': username}
+            sids = _user_sids.setdefault(uid, set())
+            if not sids:
+                became_online = True
+            sids.add(sid)
+        if became_online and show_online:
+            _broadcast_presence_to_friends(uid, username, True)
+
+
+@socketio.on('sync_user_rooms')
+def on_sync_user_rooms():
+    uid = session.get('user_id')
+    if not uid:
+        return
+    db = get_db()
+    try:
+        for fid in _get_friend_ids(db, uid):
+            a, b = sorted((uid, fid))
+            join_room(f'dm_{a}_{b}')
+        for gr in db.fetchall('SELECT group_id FROM private_group_members WHERE user_id = ?', (uid,)):
+            join_room(f"grp_{gr['group_id']}")
+    finally:
+        db.close()
+
+
+@socketio.on('disconnect')
+def on_disconnect():
+    sid = request.sid
+    went_offline_user = None
+    with _presence_lock:
+        info = _sid_to_user.pop(sid, None)
+        if info:
+            uid = info['id']
+            sids = _user_sids.get(uid)
+            if sids:
+                sids.discard(sid)
+                if not sids:
+                    _user_sids.pop(uid, None)
+                    if not _user_stealth.get(uid, False):
+                        went_offline_user = info
+    if went_offline_user:
+        _broadcast_presence_to_friends(went_offline_user['id'], went_offline_user['username'], False)
 
 
 @socketio.on('join_channel')
@@ -2411,6 +3026,8 @@ def on_encrypted_message(data):
         ttl = max(0, int(raw_ttl))
     except (TypeError, ValueError):
         ttl = 0
+    is_dm = bool(data.get('is_dm', False))
+    is_group = bool(data.get('is_group', False))
     emit('encrypted_message', {
         'room': room,
         'sender': data.get('sender', '匿名'),
@@ -2419,14 +3036,26 @@ def on_encrypted_message(data):
         'iv': data.get('iv'),
         'msg_type': data.get('msg_type', 'text'),
         'ttl': ttl,
-        'is_dm': bool(data.get('is_dm', False))
+        'is_dm': is_dm,
+        'is_group': is_group,
+        'group_id': data.get('group_id')
     }, room=room)
 
 
 @socketio.on('webrtc_offer')
 def on_webrtc_offer(data):
     target = data.get('target')
+    caller_uid = session.get('user_id')
     if target:
+        if caller_uid:
+            db = get_db()
+            try:
+                trow = db.fetchone('SELECT id FROM users WHERE username = ?', (target,))
+                if trow and _is_blocked_pair(db, caller_uid, trow['id']):
+                    emit('webrtc_hangup', {'sender': target})
+                    return
+            finally:
+                db.close()
         emit('webrtc_offer', {
             'caller': data.get('caller'),
             'call_type': data.get('call_type', 'video'),

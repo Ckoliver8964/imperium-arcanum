@@ -1211,6 +1211,158 @@
     .otp-input { text-align: center; font-size: 1.5rem; letter-spacing: 8px; font-weight: 700; color: var(--gold-bright); }
     .hidden { display: none !important; }
 
+
+    /* Phase 8: Real-time Online Green Dot (#4), Inline Red Badges (#10), Settings (#12), Groups (#15) */
+    .avatar-wrap {
+      position: relative;
+      display: inline-flex;
+      flex-shrink: 0;
+    }
+    .online-dot {
+      position: absolute;
+      right: -1px;
+      bottom: -1px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 2px solid #0B121B;
+      background: #64748B;
+      pointer-events: none;
+    }
+    .online-dot.online {
+      background: #22C55E;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
+    }
+    .online-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 99px;
+      border: 1px solid rgba(153, 172, 191, 0.35);
+      color: var(--muted);
+      background: rgba(9, 15, 24, 0.72);
+    }
+    .online-pill.online {
+      border-color: rgba(34, 197, 94, 0.55);
+      color: #86EFAC;
+      background: rgba(20, 83, 45, 0.45);
+    }
+    .inline-unread-badge {
+      margin-left: auto;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--notify-red);
+      color: #FFFFFF;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 0.69rem;
+      font-weight: 700;
+      line-height: 19px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 11px;
+      background: rgba(16, 25, 38, 0.84);
+      border: 1px solid var(--silver-line);
+      border-radius: 9px;
+    }
+    .setting-label { font-size: 0.85rem; color: var(--ivory); font-weight: 600; }
+    .setting-sub { font-size: 0.73rem; color: var(--muted); margin-top: 2px; }
+    .switch-toggle {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 23px;
+      flex-shrink: 0;
+    }
+    .switch-toggle input { opacity: 0; width: 0; height: 0; }
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      cursor: pointer;
+      background: rgba(100, 116, 139, 0.45);
+      border: 1px solid var(--silver-line);
+      border-radius: 999px;
+      transition: background 0.16s ease;
+    }
+    .switch-slider::before {
+      content: '';
+      position: absolute;
+      width: 17px;
+      height: 17px;
+      left: 2px;
+      top: 2px;
+      background: var(--ivory);
+      border-radius: 50%;
+      transition: transform 0.16s ease;
+    }
+    .switch-toggle input:checked + .switch-slider {
+      background: linear-gradient(145deg, #D9BA7C 0%, #A98544 100%);
+      border-color: var(--gold-bright);
+    }
+    .switch-toggle input:checked + .switch-slider::before {
+      transform: translateX(19px);
+      background: #0B121B;
+    }
+    .member-chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 28px;
+    }
+    .member-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(212, 180, 114, 0.18);
+      border: 1px solid var(--gold-line-strong);
+      color: var(--gold-bright);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .member-chip button {
+      background: transparent;
+      border: none;
+      color: var(--ivory);
+      padding: 0 2px;
+      font-size: 0.78rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .toast-stack {
+      position: fixed;
+      right: 18px;
+      top: 90px;
+      z-index: 260;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 300px;
+      pointer-events: none;
+    }
+    .toast-item {
+      background: rgba(11, 18, 28, 0.95);
+      border: 1px solid var(--gold-line-strong);
+      border-left: 3px solid var(--notify-red);
+      color: var(--ivory);
+      padding: 9px 13px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(212, 180, 114, 0.32); border-radius: 99px; }
@@ -1313,6 +1465,17 @@
           <span id="badge-dm" class="notify-badge hidden">0</span>
         </button>
 
+        <!-- 4b. Multi-Person Private Encrypted Groups (#15) -->
+        <button class="rail-btn" id="tab-groups" data-tooltip="私人群組（多人加密）" onclick="switchView('groups')">
+          <svg viewBox="0 0 24 24">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          <span id="badge-groups" class="notify-badge hidden">0</span>
+        </button>
+
         <!-- 5. Encrypted Mail (Envelope — 信封) -->
         <button class="rail-btn" id="tab-mail" data-tooltip="加密信箱" onclick="switchView('mail')">
           <svg viewBox="0 0 24 24">
@@ -1359,7 +1522,13 @@
       <div class="rail-spacer"></div>
 
       <div class="rail-group">
-        <button class="rail-btn" id="rail-zen" data-tooltip="純享哈修塔特湖景與雕像" onclick="toggleMistZen()">
+        <button class="rail-btn hidden" id="rail-settings" data-tooltip="個人設定與封鎖名單" onclick="openSettingsModal()">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+                <button class="rail-btn" id="rail-zen" data-tooltip="純享哈修塔特湖景與雕像" onclick="toggleMistZen()">
           <svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" /><circle cx="12" cy="12" r="3" /></svg>
         </button>
         <button class="rail-btn hidden" id="rail-logout" data-tooltip="登出帳戶" onclick="logout()">
@@ -1414,9 +1583,17 @@
         <div id="friend-list" style="flex:1; overflow-y:auto;"></div>
       </div>
 
+      <!-- Sidebar for Multi-Person Private Encrypted Groups (#15) -->
+      <div id="sidebar-groups" class="hidden" style="flex:1; display:flex; flex-direction:column; gap:10px; overflow-y:auto;">
+        <button onclick="openCreateGroupModal()" style="width:100%;">＋ 建立私人群組</button>
+        <div class="cat-title">我的加密私人群組</div>
+        <div id="group-list" style="flex:1; overflow-y:auto;"></div>
+      </div>
+
       <!-- Admin & Database Controls -->
       <div class="sidebar-footer">
         <div id="db-status-pill" class="db-pill hidden">資料庫檢查中...</div>
+        <button id="btn-settings" class="secondary hidden" onclick="openSettingsModal()">⚙️ 個人設定與封鎖</button>
         <button id="btn-assets" class="secondary hidden" onclick="openAssetsModal()">🎨 實景美學設定</button>
         <button id="btn-roster" class="secondary hidden" onclick="openRosterModal()">♛ 成員名單（作者限定）</button>
         <button id="btn-add-channel" class="secondary hidden" onclick="openChannelModal()">＋ 新增頻道（作者限定）</button>
@@ -1540,6 +1717,34 @@
                    oninput="handleMentionInput(this)"
                    onkeydown="if(handleMentionKeydown(event, this)) return; if(event.key==='Enter') sendEncryptedText(true)" />
             <button onclick="sendEncryptedText(true)">發送</button>
+          </div>
+        </div>
+
+        <!-- VIEW 4b: Multi-Person Private Encrypted Groups (#15) -->
+        <div id="view-groups" class="view-section hidden">
+          <div class="toolbar-bar">
+            <span id="group-status" style="color:var(--gold-bright); font-weight:600; font-size:0.85rem; flex:1;">👥 請從左側選擇或建立私人群組</span>
+            <button id="btn-group-manage" class="secondary hidden" style="padding:5px 10px; font-size:0.78rem;" onclick="openGroupManageModal()">👥 成員與管理</button>
+            <span class="ttl-chip" title="輸入 0 代表永不自毀">
+              <span id="group-ttl-icon">∞</span>
+              <input id="group-ttl-input" type="number" min="0" max="86400" value="0" style="width:62px; padding:6px 8px;" oninput="syncTtlLabel('group-ttl-input','group-ttl-icon')" />
+              <button class="secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="toggleNoBurn('group-ttl-input','group-ttl-icon')">不自毀</button>
+            </span>
+          </div>
+          <div id="group-chat-box" class="chat-box">
+            <div style="text-align:center; color:var(--muted); font-size:0.86rem; margin:auto;">
+              點擊左側「＋ 建立私人群組」即可邀請多位成員加入專屬多人房間，全程自動 AES-256 加密（免貼密鑰）。
+            </div>
+          </div>
+          <div class="input-row">
+            <label class="plus-btn" title="上傳群組加密圖片（原比例保留、自動抹除 EXIF 定位）">
+              ＋
+              <input type="file" id="group-img-input" accept="image/*" class="hidden" onchange="sendEncryptedImage(this, 'group')" />
+            </label>
+            <input id="group-msg-input" type="text" placeholder="輸入私人群組加密訊息（可輸入 @ 標記成員）..."
+                   oninput="handleMentionInput(this)"
+                   onkeydown="if(handleMentionKeydown(event, this)) return; if(event.key==='Enter') sendEncryptedText('group')" />
+            <button onclick="sendEncryptedText('group')">發送</button>
           </div>
         </div>
 
@@ -1904,6 +2109,128 @@
     </div>
   </div>
 
+  <!-- Toast Notification Stack (#10) -->
+  <div id="toast-stack" class="toast-stack"></div>
+
+  <!-- Create Private Encrypted Group Modal (#15) -->
+  <div id="create-group-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeCreateGroupModal()">
+    <div class="modal-card">
+      <div class="modal-title">👥 建立多人私人群組</div>
+      <div style="font-size:0.79rem; color:var(--ivory-soft); text-align:center;">
+        群組建立時將自動配發獨立 256-bit AES-GCM 密鑰，僅群組成員可同步解密，完全免手動貼密鑰。
+      </div>
+      <input id="new-grp-name" type="text" placeholder="群組名稱（例如：元老院核心圈）" maxlength="36" />
+      <input id="new-grp-desc" type="text" placeholder="群組簡介（選填）" maxlength="160" />
+      <div class="search-wrap">
+        <input id="new-grp-member-search" type="text" placeholder="🔍 搜尋並加入初始成員（輸入字元即可提示）" autocomplete="off"
+               oninput="handleUserAutocomplete(this, 'new-grp-ac', (u) => addDraftGroupMember(u.username))" />
+        <div id="new-grp-ac" class="ac-dropdown hidden"></div>
+      </div>
+      <div id="new-grp-chips" class="member-chips-wrap"></div>
+      <div id="new-grp-error" style="color:#FB7185; font-size:0.8rem; text-align:center; font-weight:600;"></div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button class="secondary" onclick="closeCreateGroupModal()">取消</button>
+        <button onclick="submitCreateGroup()">建立群組</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manage Private Group Modal (#15) -->
+  <div id="group-manage-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeGroupManageModal()">
+    <div class="modal-card roster-card">
+      <div class="modal-title" id="gm-title">👥 群組成員與管理</div>
+      <div id="gm-desc" style="font-size:0.8rem; color:var(--muted); text-align:center;"></div>
+      <div style="display:flex; gap:6px; position:relative;">
+        <div class="search-wrap" style="flex:1;">
+          <input id="gm-invite-input" type="text" placeholder="搜尋成員名稱以邀請加入..." autocomplete="off"
+                 oninput="handleUserAutocomplete(this, 'gm-invite-ac', (u) => { document.getElementById('gm-invite-input').value = u.username; })" />
+          <div id="gm-invite-ac" class="ac-dropdown hidden"></div>
+        </div>
+        <button onclick="inviteMemberToCurrentGroup()">邀請加入</button>
+      </div>
+      <div id="gm-msg" style="font-size:0.78rem; color:var(--gold-bright); text-align:center; min-height:16px;"></div>
+      <div id="gm-members-list" class="roster-list" style="max-height:260px;"></div>
+      <div style="display:flex; justify-content:space-between; gap:10px; margin-top:4px;">
+        <button id="gm-leave-btn" class="danger hidden" onclick="leaveCurrentGroup()">退出群組</button>
+        <button id="gm-delete-btn" class="danger hidden" onclick="dissolveCurrentGroup()">解散群組</button>
+        <button class="secondary" style="margin-left:auto;" onclick="closeGroupManageModal()">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Personal Settings & Block List Modal (#12) -->
+  <div id="settings-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeSettingsModal()">
+    <div class="modal-card roster-card">
+      <div class="modal-title">⚙️ 個人設定與封鎖名單</div>
+
+      <div class="cat-title" style="margin-top:0;">通知與提醒偏好</div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">🔔 啟用站內通知總開關</div>
+          <div class="setting-sub">關閉後將隱藏所有紅底白字未讀通知徽章與彈出提醒</div>
+        </div>
+        <label class="switch-toggle"><input type="checkbox" id="set-notify-enabled" onchange="saveUserSettings()" /><span class="switch-slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">🔊 新訊息古典提示音</div>
+          <div class="setting-sub">收到未讀訊息、私訊或 @ 標記時播放柔和提示音</div>
+        </div>
+        <label class="switch-toggle"><input type="checkbox" id="set-notify-sound" onchange="saveUserSettings()" /><span class="switch-slider"></span></label>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;">
+        <div class="setting-row">
+          <div class="setting-label" style="font-size:0.8rem;">💬 加密頻道紅點</div>
+          <label class="switch-toggle"><input type="checkbox" id="set-notify-channels" onchange="saveUserSettings()" /><span class="switch-slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <div class="setting-label" style="font-size:0.8rem;">✈️ 密友私訊紅點</div>
+          <label class="switch-toggle"><input type="checkbox" id="set-notify-dm" onchange="saveUserSettings()" /><span class="switch-slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <div class="setting-label" style="font-size:0.8rem;">👥 私人群組紅點</div>
+          <label class="switch-toggle"><input type="checkbox" id="set-notify-groups" onchange="saveUserSettings()" /><span class="switch-slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <div class="setting-label" style="font-size:0.8rem;">✉️ 加密信箱紅點</div>
+          <label class="switch-toggle"><input type="checkbox" id="set-notify-mail" onchange="saveUserSettings()" /><span class="switch-slider"></span></label>
+        </div>
+        <div class="setting-row" style="grid-column:1/-1;">
+          <div class="setting-label" style="font-size:0.8rem;">🏷️ 廣場 @ 標記通知紅點</div>
+          <label class="switch-toggle"><input type="checkbox" id="set-notify-mentions" onchange="saveUserSettings()" /><span class="switch-slider"></span></label>
+        </div>
+      </div>
+
+      <div class="cat-title">隱私與在線狀態</div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">🟢 向密友顯示即時在線綠燈</div>
+          <div class="setting-sub">關閉即進入隱身模式，朋友清單中會顯示你為離線</div>
+        </div>
+        <label class="switch-toggle"><input type="checkbox" id="set-show-online" onchange="saveUserSettings()" /><span class="switch-slider"></span></label>
+      </div>
+
+      <div class="cat-title">封鎖名單管理</div>
+      <div style="font-size:0.76rem; color:var(--muted);">
+        封鎖後將自動解除好友，並全面阻擋對方的私訊、通話、加密信件、貼文與留言。
+      </div>
+      <div style="display:flex; gap:6px; position:relative;">
+        <div class="search-wrap" style="flex:1;">
+          <input id="block-user-input" type="text" placeholder="搜尋成員名稱以加入封鎖名單..." autocomplete="off"
+                 oninput="handleUserAutocomplete(this, 'block-user-ac', (u) => { document.getElementById('block-user-input').value = u.username; })" />
+          <div id="block-user-ac" class="ac-dropdown hidden"></div>
+        </div>
+        <button class="danger" onclick="submitBlockUser()">封鎖</button>
+      </div>
+      <div id="blocked-users-list" class="roster-list" style="max-height:170px;"></div>
+      <div id="settings-status-msg" style="font-size:0.78rem; color:#8BE4BC; text-align:center; min-height:16px;"></div>
+
+      <div style="display:flex; justify-content:flex-end;">
+        <button onclick="closeSettingsModal()">完成</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Compose Encrypted Mail Modal (With Live Autocomplete #7) -->
   <div id="mail-modal" class="modal-backdrop hidden">
     <div class="modal-card">
@@ -1934,6 +2261,22 @@
     let currentDmRoom = null;
     let currentFriend = null;
     let currentDmKey = null;
+    let currentGroup = null;
+    let currentGroupRoom = null;
+    let currentGroupKey = null;
+    const groupKeyCache = {};
+    let cachedFriends = [];
+    let cachedGroups = [];
+    let draftGroupMembers = [];
+    const unreadDmByRoom = {};
+    const unreadGroupByRoom = {};
+    const pendingRoomMsgs = {};
+    let userSettings = {
+      notify_enabled: true, notify_channels: true, notify_dm: true,
+      notify_groups: true, notify_mail: true, notify_mentions: true,
+      notify_sound: true, show_online: true
+    };
+    let blockedUsernamesSet = new Set();
     let myPrivateKey = null;
     let isRegisterMode = false;
     let currentMailTab = 'inbox';
@@ -2358,15 +2701,60 @@
         el.classList.add('hidden');
       }
     }
-    function renderAllBadges() {
-      renderBadge('badge-channels', unreadChannelCount);
-      renderBadge('badge-plaza', unreadMentionCount);
-      renderBadge('badge-dm', pendingFriendCount + unreadDmMsgCount);
-      renderBadge('badge-mail', unreadMailCount);
+    function playNotifyChime() {
+      if (!userSettings.notify_enabled || !userSettings.notify_sound) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!window._impAudioCtx) window._impAudioCtx = new AudioCtx();
+        const ctx = window._impAudioCtx;
+        if (ctx.state === 'suspended') ctx.resume();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(740, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(987.77, ctx.currentTime + 0.09);
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.06, ctx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.24);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.26);
+      } catch {}
     }
+
+    function showToast(text, onClickFn) {
+      if (!userSettings.notify_enabled) return;
+      const stack = document.getElementById('toast-stack');
+      if (!stack) return;
+      const el = document.createElement('div');
+      el.className = 'toast-item';
+      el.textContent = text;
+      if (onClickFn) el.onclick = () => { el.remove(); onClickFn(); };
+      stack.appendChild(el);
+      setTimeout(() => el.remove(), 4200);
+    }
+
+    function sumValues(obj) {
+      return Object.values(obj).reduce((a, b) => a + (b || 0), 0);
+    }
+
+    function renderAllBadges() {
+      const on = !!userSettings.notify_enabled;
+      const totalDm = pendingFriendCount + sumValues(unreadDmByRoom);
+      const totalGrp = sumValues(unreadGroupByRoom);
+      renderBadge('badge-channels', (on && userSettings.notify_channels) ? unreadChannelCount : 0);
+      renderBadge('badge-plaza', (on && userSettings.notify_mentions) ? unreadMentionCount : 0);
+      renderBadge('badge-dm', (on && userSettings.notify_dm) ? totalDm : 0);
+      renderBadge('badge-groups', (on && userSettings.notify_groups) ? totalGrp : 0);
+      renderBadge('badge-mail', (on && userSettings.notify_mail) ? unreadMailCount : 0);
+    }
+
     function getSeenMailKey() {
       return currentUser ? `imperium_seen_mail_${currentUser.id}` : 'imperium_seen_mail';
     }
+
     async function refreshNotificationSummary() {
       if (!currentUser || document.hidden) return;
       const seenMailId = parseInt(localStorage.getItem(getSeenMailKey()) || '0') || 0;
@@ -2389,6 +2777,64 @@
       if (currentView !== 'plaza') {
         unreadMentionCount++;
         renderAllBadges();
+        if (userSettings.notify_mentions) {
+          playNotifyChime();
+          showToast('🏷️ 有人在帝國廣場 @ 標記了你', () => switchView('plaza'));
+        }
+      }
+    });
+
+    socket.on('presence_update', (data) => {
+      let changed = false;
+      cachedFriends.forEach(f => {
+        if (f.id === data.user_id || f.username === data.username) {
+          f.online = !!data.online;
+          changed = true;
+        }
+      });
+      if (changed) {
+        cachedFriends.sort((a, b) => (a.online === b.online ? a.username.localeCompare(b.username) : (a.online ? -1 : 1)));
+        renderFriendList();
+      }
+      if (currentFriend && (currentFriend.id === data.user_id || currentFriend.username === data.username)) {
+        currentFriend.online = !!data.online;
+        updateDmStatusHeader();
+      }
+      let grpChanged = false;
+      cachedGroups.forEach(g => {
+        (g.members || []).forEach(m => {
+          if (m.id === data.user_id || m.username === data.username) {
+            m.online = !!data.online;
+            grpChanged = true;
+          }
+        });
+      });
+      if (grpChanged && !document.getElementById('group-manage-modal').classList.contains('hidden')) {
+        renderGroupManageMembers();
+      }
+    });
+
+    socket.on('group_updated', async (data) => {
+      socket.emit('sync_user_rooms');
+      await loadGroups();
+      if (data && data.action === 'invited' && userSettings.notify_groups) {
+        playNotifyChime();
+        showToast('👥 你被邀請加入一個新的加密私人群組', () => switchView('groups'));
+      }
+      if (currentGroup && !cachedGroups.some(g => g.id === currentGroup.id)) {
+        currentGroup = null;
+        currentGroupRoom = null;
+        currentGroupKey = null;
+        document.getElementById('group-status').textContent = '👥 請從左側選擇或建立私人群組';
+        document.getElementById('btn-group-manage').classList.add('hidden');
+        document.getElementById('group-chat-box').innerHTML = '<div style="text-align:center; color:var(--muted); margin:auto;">你已不在先前開啟的群組中。</div>';
+        closeGroupManageModal();
+      } else if (currentGroup) {
+        currentGroup = cachedGroups.find(g => g.id === currentGroup.id) || currentGroup;
+        updateGroupStatusHeader();
+        if (!document.getElementById('group-manage-modal').classList.contains('hidden')) {
+          renderGroupManageMembers();
+        }
       }
     });
 
@@ -2408,6 +2854,9 @@
         closeSearchModal();
         closeUserProfileModal();
         closePostDetailModal();
+        closeSettingsModal();
+        closeCreateGroupModal();
+        closeGroupManageModal();
         if (document.body.classList.contains('mist-zen')) toggleMistZen();
       }
     });
@@ -2427,12 +2876,13 @@
     // --- Navigation ---
     function switchView(view) {
       currentView = view;
-      ['channels', 'plaza', 'reels', 'dm', 'mail', 'profile'].forEach(v => {
+      ['channels', 'plaza', 'reels', 'dm', 'groups', 'mail', 'profile'].forEach(v => {
         document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
         document.getElementById('tab-' + v).classList.toggle('active', v === view);
       });
-      document.getElementById('sidebar-channels').classList.toggle('hidden', view === 'dm');
+      document.getElementById('sidebar-channels').classList.toggle('hidden', view === 'dm' || view === 'groups');
       document.getElementById('sidebar-friends').classList.toggle('hidden', view !== 'dm');
+      document.getElementById('sidebar-groups').classList.toggle('hidden', view !== 'groups');
 
       if (view === 'channels') unreadChannelCount = 0;
       if (view === 'plaza') {
@@ -2444,7 +2894,14 @@
         loadPosts();
       }
       if (view === 'reels') loadReels();
-      if (view === 'dm') { unreadDmMsgCount = 0; loadFriends(); }
+      if (view === 'dm') {
+        if (currentDmRoom) unreadDmByRoom[currentDmRoom] = 0;
+        loadFriends();
+      }
+      if (view === 'groups') {
+        if (currentGroupRoom) unreadGroupByRoom[currentGroupRoom] = 0;
+        loadGroups();
+      }
       if (view === 'mail') {
         unreadMailCount = 0;
         if (latestServerMailId > 0) localStorage.setItem(getSeenMailKey(), String(latestServerMailId));
@@ -2513,6 +2970,9 @@
           else renderChannelList();
         }
         if (data.authenticated && data.user) {
+          if (data.settings) userSettings = { ...userSettings, ...data.settings };
+          if (Array.isArray(data.blocked_usernames)) blockedUsernamesSet = new Set(data.blocked_usernames);
+          if (Array.isArray(data.groups)) { cachedGroups = data.groups; renderGroupList(); }
           await setUser(data.user, false);
           if (data.notifications) {
             pendingFriendCount = data.notifications.pending_friends || 0;
@@ -2552,6 +3012,8 @@
       document.getElementById('my-avatar').src = user.avatar || DEFAULT_AVATAR;
       document.getElementById('btn-logout').classList.remove('hidden');
       document.getElementById('rail-logout').classList.remove('hidden');
+      document.getElementById('btn-settings').classList.remove('hidden');
+      document.getElementById('rail-settings').classList.remove('hidden');
       updateDbStatusUI(dbMode, user.is_admin);
       const adminEls = ['btn-edit-ann', 'btn-add-channel', 'btn-roster', 'btn-assets', 'rail-roster', 'rail-add-channel', 'rail-assets'];
       adminEls.forEach(id => document.getElementById(id).classList.toggle('hidden', !user.is_admin));
@@ -2568,6 +3030,8 @@
       }
       if (reloadChannels) {
         await loadChannels(true);
+        loadGroups();
+        loadSettingsSilent();
         refreshNotificationSummary();
       } else if (currentRoom) {
         await syncCurrentChannelKey(currentRoom);
@@ -3495,21 +3959,35 @@
       const data = await res.json();
       const u = data.user;
       let actionBtnHtml = '';
-      if (u.friend_status === 'none') {
-        actionBtnHtml = `<button style="padding:5px 11px; font-size:0.78rem;" onclick="quickAddFriend('${u.username}')">＋ 加好友</button>`;
-      } else if (u.friend_status === 'pending_sent') {
-        actionBtnHtml = `<span class="vis-pill">⏳ 已送出邀請</span>`;
-      } else if (u.friend_status === 'accepted') {
-        actionBtnHtml = `<button style="padding:5px 11px; font-size:0.78rem;" onclick="closeUserProfileModal(); switchView('dm');">✈️ 去密友私訊</button>`;
+      if (u.is_blocked_by_me) {
+        actionBtnHtml = `<button class="secondary" style="padding:5px 11px; font-size:0.78rem;" onclick="unblockFromProfile(${u.id}, '${u.username}')">🔓 解除封鎖</button>`;
+      } else if (u.has_blocked_me) {
+        actionBtnHtml = `<span class="vis-pill">🚫 對方已限制互動</span>`;
+      } else {
+        if (u.friend_status === 'none') {
+          actionBtnHtml = `<button style="padding:5px 11px; font-size:0.78rem;" onclick="quickAddFriend('${u.username}')">＋ 加好友</button>`;
+        } else if (u.friend_status === 'pending_sent') {
+          actionBtnHtml = `<span class="vis-pill">⏳ 已送出邀請</span>`;
+        } else if (u.friend_status === 'accepted') {
+          actionBtnHtml = `<button style="padding:5px 11px; font-size:0.78rem;" onclick="closeUserProfileModal(); switchView('dm');">✈️ 去密友私訊</button>`;
+        }
+        actionBtnHtml += ` <button class="secondary" style="padding:5px 10px; font-size:0.76rem;" onclick="closeUserProfileModal(); openMailModal('${u.username}')">✉️ 寫加密信</button>`;
+        actionBtnHtml += ` <button class="danger" style="padding:5px 10px; font-size:0.76rem;" onclick="blockFromProfile('${u.username}')">🚫 封鎖</button>`;
       }
+      const onlineBadgeHtml = (u.friend_status === 'accepted' && !u.is_blocked_by_me && !u.has_blocked_me)
+        ? `<span class="online-pill ${u.online ? 'online' : ''}">${u.online ? '🟢 在線' : '⚫ 離線'}</span>`
+        : '';
       box.innerHTML = `
         <div class="profile-header-card">
-          <img class="profile-avatar-lg" src="${u.avatar || DEFAULT_AVATAR}" alt="" />
+          <div class="avatar-wrap">
+            <img class="profile-avatar-lg" src="${u.avatar || DEFAULT_AVATAR}" alt="" />
+            ${(u.friend_status === 'accepted' && !u.is_blocked_by_me && !u.has_blocked_me) ? `<span class="online-dot ${u.online ? 'online' : ''}" style="width:14px;height:14px;right:2px;bottom:2px;"></span>` : ''}
+          </div>
           <div style="flex:1; min-width:180px;">
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
               <span style="font-size:1.12rem; font-weight:700; color:var(--gold-bright);">${u.username} ${u.is_admin ? '♛' : ''}</span>
+              ${onlineBadgeHtml}
               ${actionBtnHtml}
-              <button class="secondary" style="padding:5px 10px; font-size:0.76rem;" onclick="closeUserProfileModal(); openMailModal('${u.username}')">✉️ 寫加密信</button>
             </div>
             <div class="profile-stats">
               <span><strong>${u.post_count}</strong>貼文</span>
@@ -3546,12 +4024,53 @@
       else { alert(`已送出好友邀請給 ${username}！`); openUserProfile(username); }
     }
 
-    // --- Friends & ECDH DM ---
+    // --- Friends, Live Presence (#4) & ECDH DM ---
+    function getDmRoomIdFor(friendId) {
+      const ids = [currentUser.id, friendId].sort((a, b) => a - b);
+      return `dm_${ids[0]}_${ids[1]}`;
+    }
+
+    function updateDmStatusHeader() {
+      if (!currentFriend) return;
+      const dot = currentFriend.online ? '🟢 在線' : '⚫ 離線';
+      document.getElementById('dm-status').textContent = `🔐 ${currentFriend.username}（${dot} · ECDH 自動加密）`;
+    }
+
+    function renderFriendList() {
+      const list = document.getElementById('friend-list');
+      if (!list) return;
+      list.innerHTML = cachedFriends.length ? '' : '<div style="color:var(--muted); font-size:0.82rem; padding:8px;">尚無密友，請在上方搜尋並加好友。</div>';
+      cachedFriends.forEach(f => {
+        const roomKey = currentUser ? getDmRoomIdFor(f.id) : '';
+        const unread = (userSettings.notify_enabled && userSettings.notify_dm) ? (unreadDmByRoom[roomKey] || 0) : 0;
+        const item = document.createElement('div');
+        item.className = 'channel-item' + (currentFriend && currentFriend.id === f.id ? ' active' : '');
+        item.innerHTML = `
+          <div class="avatar-wrap">
+            <img class="avatar-img" style="width:28px; height:28px;" src="${f.avatar || DEFAULT_AVATAR}" alt="" />
+            <span class="online-dot ${f.online ? 'online' : ''}" title="${f.online ? '在線' : '離線'}"></span>
+          </div>
+          <div style="flex:1; min-width:0;">
+            <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${f.username}</div>
+            <div style="font-size:0.68rem; color:${f.online ? '#86EFAC' : 'var(--muted)'};">${f.online ? '在線中' : '離線'}</div>
+          </div>
+          ${unread > 0 ? `<span class="inline-unread-badge">${unread > 99 ? '99+' : unread}</span>` : ''}
+        `;
+        item.onclick = () => selectFriend(f);
+        list.appendChild(item);
+      });
+    }
+
     async function loadFriends() {
       const res = await fetch('/api/friends');
       if (!res.ok) return;
       const data = await res.json();
       pendingFriendCount = data.pending.length;
+      cachedFriends = data.friends || [];
+      if (currentFriend) {
+        const updated = cachedFriends.find(f => f.id === currentFriend.id);
+        if (updated) { currentFriend = updated; updateDmStatusHeader(); }
+      }
       renderAllBadges();
 
       const pendingBox = document.getElementById('pending-requests');
@@ -3565,16 +4084,7 @@
           pendingBox.appendChild(div);
         });
       }
-
-      const list = document.getElementById('friend-list');
-      list.innerHTML = data.friends.length ? '' : '<div style="color:var(--muted); font-size:0.82rem; padding:8px;">尚無密友，請在上方搜尋並加好友。</div>';
-      data.friends.forEach(f => {
-        const item = document.createElement('div');
-        item.className = 'channel-item' + (currentFriend && currentFriend.id === f.id ? ' active' : '');
-        item.innerHTML = `<img class="avatar-img" style="width:26px; height:26px;" src="${f.avatar || DEFAULT_AVATAR}" /> <span>${f.username}</span>`;
-        item.onclick = () => selectFriend(f);
-        list.appendChild(item);
-      });
+      renderFriendList();
     }
 
     async function sendFriendRequest() {
@@ -3593,22 +4103,374 @@
       await fetch('/api/friends/respond', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ req_id, action })
       });
+      socket.emit('sync_user_rooms');
       loadFriends();
     }
 
     async function selectFriend(friend) {
       if (!friend.public_key) { alert('對方尚未產生 ECDH 公鑰，請對方重新整理網頁一次。'); return; }
-      if (currentDmRoom) socket.emit('leave_channel', { room: currentDmRoom });
       currentFriend = friend;
-      const ids = [currentUser.id, friend.id].sort((a, b) => a - b);
-      currentDmRoom = `dm_${ids[0]}_${ids[1]}`;
+      currentDmRoom = getDmRoomIdFor(friend.id);
       currentDmKey = await deriveSharedAesKey(friend.public_key);
       socket.emit('join_channel', { room: currentDmRoom });
-      document.getElementById('dm-status').textContent = `🔐 ${friend.username}（ECDH 已連線）`;
+      unreadDmByRoom[currentDmRoom] = 0;
+      renderAllBadges();
+      renderFriendList();
+      updateDmStatusHeader();
       document.getElementById('btn-voice-call').classList.remove('hidden');
       document.getElementById('btn-video-call').classList.remove('hidden');
-      document.getElementById('dm-chat-box').innerHTML = `<div style="text-align:center; color:var(--gold-bright); font-weight:600; font-size:0.84rem;">與 ${friend.username} 的端對端加密私訊已建立</div>`;
-      loadFriends();
+      const box = document.getElementById('dm-chat-box');
+      box.innerHTML = `<div style="text-align:center; color:var(--gold-bright); font-weight:600; font-size:0.84rem;">與 ${friend.username} 的端對端加密私訊已建立</div>`;
+      // Flush any encrypted messages that arrived while in another tab/room
+      const queued = pendingRoomMsgs[currentDmRoom] || [];
+      pendingRoomMsgs[currentDmRoom] = [];
+      for (const msg of queued) {
+        await renderEncryptedMessageToBox(msg, box, currentDmKey);
+      }
+    }
+
+    // =========================================================================
+    // PHASE 8: CUSTOM MULTI-PERSON PRIVATE ENCRYPTED GROUPS (#15)
+    // =========================================================================
+    function updateGroupStatusHeader() {
+      if (!currentGroup) return;
+      const onlineCnt = (currentGroup.members || []).filter(m => m.online).length;
+      document.getElementById('group-status').textContent = `👥 ${currentGroup.name}（${currentGroup.member_count} 位成員 · ${onlineCnt} 人在線 · AES-256 自動加密）`;
+    }
+
+    function renderGroupList() {
+      const list = document.getElementById('group-list');
+      if (!list) return;
+      list.innerHTML = cachedGroups.length ? '' : '<div style="color:var(--muted); font-size:0.82rem; padding:8px;">尚未加入私人群組，點擊上方按鈕即可建立。</div>';
+      cachedGroups.forEach(g => {
+        const unread = (userSettings.notify_enabled && userSettings.notify_groups) ? (unreadGroupByRoom[g.room] || 0) : 0;
+        const item = document.createElement('div');
+        item.className = 'channel-item' + (currentGroup && currentGroup.id === g.id ? ' active' : '');
+        item.innerHTML = `
+          <div style="flex:1; min-width:0;">
+            <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">🔐 ${g.name}</div>
+            <div style="font-size:0.7rem; color:var(--muted);">${g.member_count} 位成員${g.is_owner ? ' · ♛ 建立者' : ''}</div>
+          </div>
+          ${unread > 0 ? `<span class="inline-unread-badge">${unread > 99 ? '99+' : unread}</span>` : ''}
+        `;
+        item.onclick = () => selectGroup(g);
+        list.appendChild(item);
+      });
+    }
+
+    async function loadGroups() {
+      if (!currentUser) return;
+      const res = await fetch('/api/groups');
+      if (!res.ok) return;
+      cachedGroups = await res.json();
+      renderGroupList();
+      if (currentGroup) {
+        const refreshed = cachedGroups.find(g => g.id === currentGroup.id);
+        if (refreshed) { currentGroup = refreshed; updateGroupStatusHeader(); }
+      }
+    }
+
+    async function selectGroup(grp) {
+      currentGroup = grp;
+      currentGroupRoom = grp.room;
+      if (!groupKeyCache[grp.group_key]) {
+        groupKeyCache[grp.group_key] = await crypto.subtle.importKey(
+          'raw', b64ToBuf(grp.group_key), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']
+        );
+      }
+      currentGroupKey = groupKeyCache[grp.group_key];
+      socket.emit('join_channel', { room: currentGroupRoom });
+      unreadGroupByRoom[currentGroupRoom] = 0;
+      renderAllBadges();
+      renderGroupList();
+      updateGroupStatusHeader();
+      document.getElementById('btn-group-manage').classList.remove('hidden');
+      const box = document.getElementById('group-chat-box');
+      box.innerHTML = `<div style="text-align:center; color:var(--gold-bright); font-weight:600; font-size:0.84rem;">已進入私人群組「${grp.name}」（AES-256 自動加密 · 免貼密鑰）</div>`;
+      const queued = pendingRoomMsgs[currentGroupRoom] || [];
+      pendingRoomMsgs[currentGroupRoom] = [];
+      for (const msg of queued) {
+        await renderEncryptedMessageToBox(msg, box, currentGroupKey);
+      }
+    }
+
+    function openCreateGroupModal() {
+      draftGroupMembers = [];
+      document.getElementById('new-grp-name').value = '';
+      document.getElementById('new-grp-desc').value = '';
+      document.getElementById('new-grp-member-search').value = '';
+      document.getElementById('new-grp-error').textContent = '';
+      renderDraftGroupChips();
+      document.getElementById('create-group-modal').classList.remove('hidden');
+    }
+    function closeCreateGroupModal() { document.getElementById('create-group-modal').classList.add('hidden'); }
+    function addDraftGroupMember(username) {
+      document.getElementById('new-grp-member-search').value = '';
+      if (!username || (currentUser && username === currentUser.username)) return;
+      if (!draftGroupMembers.includes(username)) {
+        draftGroupMembers.push(username);
+        renderDraftGroupChips();
+      }
+    }
+    function removeDraftGroupMember(username) {
+      draftGroupMembers = draftGroupMembers.filter(u => u !== username);
+      renderDraftGroupChips();
+    }
+    function renderDraftGroupChips() {
+      const wrap = document.getElementById('new-grp-chips');
+      if (!draftGroupMembers.length) {
+        wrap.innerHTML = '<span style="font-size:0.75rem; color:var(--muted);">尚未選擇初始成員（建立後也可隨時邀請）</span>';
+        return;
+      }
+      wrap.innerHTML = '';
+      draftGroupMembers.forEach(u => {
+        const chip = document.createElement('span');
+        chip.className = 'member-chip';
+        chip.innerHTML = `<span>${u}</span><button onclick="removeDraftGroupMember('${u}')">✕</button>`;
+        wrap.appendChild(chip);
+      });
+    }
+    async function submitCreateGroup() {
+      const name = document.getElementById('new-grp-name').value.trim();
+      const description = document.getElementById('new-grp-desc').value.trim();
+      const errEl = document.getElementById('new-grp-error');
+      errEl.textContent = '';
+      if (!name) { errEl.textContent = '請輸入群組名稱'; return; }
+      const res = await fetch('/api/groups', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, description, members: draftGroupMembers })
+      });
+      const data = await res.json();
+      if (!res.ok) { errEl.textContent = data.error || '建立失敗'; return; }
+      closeCreateGroupModal();
+      socket.emit('sync_user_rooms');
+      await loadGroups();
+      if (data.group) {
+        const g = cachedGroups.find(x => x.id === data.group.id) || data.group;
+        selectGroup(g);
+      }
+    }
+
+    function openGroupManageModal() {
+      if (!currentGroup) return;
+      document.getElementById('gm-title').textContent = `👥 ${currentGroup.name}`;
+      document.getElementById('gm-desc').textContent = currentGroup.description || '專屬多人自動加密私人群組';
+      document.getElementById('gm-invite-input').value = '';
+      document.getElementById('gm-msg').textContent = '';
+      document.getElementById('gm-delete-btn').classList.toggle('hidden', !currentGroup.is_owner);
+      document.getElementById('gm-leave-btn').classList.toggle('hidden', currentGroup.is_owner);
+      renderGroupManageMembers();
+      document.getElementById('group-manage-modal').classList.remove('hidden');
+    }
+    function closeGroupManageModal() { document.getElementById('group-manage-modal').classList.add('hidden'); }
+    function renderGroupManageMembers() {
+      const list = document.getElementById('gm-members-list');
+      if (!list || !currentGroup) return;
+      list.innerHTML = '';
+      (currentGroup.members || []).forEach(m => {
+        const row = document.createElement('div');
+        row.className = 'roster-row';
+        row.innerHTML = `
+          <div style="display:flex; align-items:center; gap:9px; min-width:0; cursor:pointer;" onclick="closeGroupManageModal(); openUserProfile('${m.username}')">
+            <div class="avatar-wrap">
+              <img class="avatar-img" style="width:30px; height:30px;" src="${m.avatar || DEFAULT_AVATAR}" alt="" />
+              <span class="online-dot ${m.online ? 'online' : ''}"></span>
+            </div>
+            <div>
+              <div style="font-weight:700; font-size:0.86rem; color:var(--gold-bright);">${m.username} ${m.role === 'owner' ? '♛ 建立者' : ''}</div>
+              <div style="font-size:0.71rem; color:${m.online ? '#86EFAC' : 'var(--muted)'};">${m.online ? '🟢 在線' : '⚫ 離線'}</div>
+            </div>
+          </div>
+        `;
+        if (currentGroup.is_owner && m.role !== 'owner') {
+          const btn = document.createElement('button');
+          btn.className = 'danger';
+          btn.style.cssText = 'padding:4px 9px; font-size:0.74rem;';
+          btn.textContent = '移出';
+          btn.onclick = () => kickGroupMember(m.id, m.username);
+          row.appendChild(btn);
+        }
+        list.appendChild(row);
+      });
+    }
+    async function inviteMemberToCurrentGroup() {
+      if (!currentGroup) return;
+      const inp = document.getElementById('gm-invite-input');
+      const username = inp.value.trim();
+      const msgEl = document.getElementById('gm-msg');
+      if (!username) return;
+      const res = await fetch(`/api/groups/${currentGroup.id}/members`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username })
+      });
+      const data = await res.json();
+      if (!res.ok) { msgEl.style.color = '#FB7185'; msgEl.textContent = data.error || '邀請失敗'; return; }
+      inp.value = '';
+      msgEl.style.color = '#8BE4BC'; msgEl.textContent = `✦ 已將 ${username} 加入群組！`;
+      await loadGroups();
+      renderGroupManageMembers();
+    }
+    async function kickGroupMember(uid, username) {
+      if (!currentGroup || !confirm(`確定將「${username}」移出群組嗎？`)) return;
+      const res = await fetch(`/api/groups/${currentGroup.id}/members/${uid}`, { method: 'DELETE' });
+      if (res.ok) { await loadGroups(); renderGroupManageMembers(); }
+    }
+    async function leaveCurrentGroup() {
+      if (!currentGroup || !confirm(`確定要退出「${currentGroup.name}」嗎？`)) return;
+      const res = await fetch(`/api/groups/${currentGroup.id}/members/${currentUser.id}`, { method: 'DELETE' });
+      if (res.ok) {
+        closeGroupManageModal();
+        currentGroup = null; currentGroupRoom = null; currentGroupKey = null;
+        document.getElementById('group-status').textContent = '👥 請從左側選擇或建立私人群組';
+        document.getElementById('btn-group-manage').classList.add('hidden');
+        document.getElementById('group-chat-box').innerHTML = '<div style="text-align:center; color:var(--muted); margin:auto;">已退出該私人群組。</div>';
+        loadGroups();
+      }
+    }
+    async function dissolveCurrentGroup() {
+      if (!currentGroup || !confirm(`確定要永久解散私人群組「${currentGroup.name}」嗎？所有成員將立即移出。`)) return;
+      const res = await fetch(`/api/groups/${currentGroup.id}`, { method: 'DELETE' });
+      if (res.ok) {
+        closeGroupManageModal();
+        currentGroup = null; currentGroupRoom = null; currentGroupKey = null;
+        document.getElementById('group-status').textContent = '👥 請從左側選擇或建立私人群組';
+        document.getElementById('btn-group-manage').classList.add('hidden');
+        document.getElementById('group-chat-box').innerHTML = '<div style="text-align:center; color:var(--muted); margin:auto;">已解散該私人群組。</div>';
+        loadGroups();
+      }
+    }
+
+    // =========================================================================
+    // PHASE 8: PERSONAL SETTINGS & BLOCK LIST (#12)
+    // =========================================================================
+    async function loadSettingsSilent() {
+      if (!currentUser) return;
+      try {
+        const res = await fetch('/api/settings');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.settings) userSettings = { ...userSettings, ...data.settings };
+        blockedUsernamesSet = new Set((data.blocked_users || []).map(b => b.username));
+        renderAllBadges();
+      } catch {}
+    }
+
+    async function openSettingsModal() {
+      document.getElementById('settings-status-msg').textContent = '';
+      document.getElementById('block-user-input').value = '';
+      document.getElementById('settings-modal').classList.remove('hidden');
+      await refreshSettingsModal();
+    }
+    function closeSettingsModal() { document.getElementById('settings-modal').classList.add('hidden'); }
+
+    async function refreshSettingsModal() {
+      const res = await fetch('/api/settings');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.settings) userSettings = { ...userSettings, ...data.settings };
+      document.getElementById('set-notify-enabled').checked = !!userSettings.notify_enabled;
+      document.getElementById('set-notify-sound').checked = !!userSettings.notify_sound;
+      document.getElementById('set-notify-channels').checked = !!userSettings.notify_channels;
+      document.getElementById('set-notify-dm').checked = !!userSettings.notify_dm;
+      document.getElementById('set-notify-groups').checked = !!userSettings.notify_groups;
+      document.getElementById('set-notify-mail').checked = !!userSettings.notify_mail;
+      document.getElementById('set-notify-mentions').checked = !!userSettings.notify_mentions;
+      document.getElementById('set-show-online').checked = !!userSettings.show_online;
+
+      const blocked = data.blocked_users || [];
+      blockedUsernamesSet = new Set(blocked.map(b => b.username));
+      const blist = document.getElementById('blocked-users-list');
+      if (!blocked.length) {
+        blist.innerHTML = '<div style="text-align:center; color:var(--muted); font-size:0.8rem; padding:10px;">目前封鎖名單為空</div>';
+      } else {
+        blist.innerHTML = '';
+        blocked.forEach(b => {
+          const row = document.createElement('div');
+          row.className = 'roster-row';
+          row.innerHTML = `
+            <div style="display:flex; align-items:center; gap:9px;">
+              <img class="avatar-img" style="width:28px; height:28px;" src="${b.avatar || DEFAULT_AVATAR}" alt="" />
+              <div>
+                <div style="font-weight:700; font-size:0.85rem; color:var(--ivory);">${b.username}</div>
+                <div style="font-size:0.71rem; color:var(--muted);">封鎖於 ${b.created_at}</div>
+              </div>
+            </div>
+            <button class="secondary" style="padding:4px 9px; font-size:0.75rem;" onclick="unblockUserById(${b.id})">解除封鎖</button>
+          `;
+          blist.appendChild(row);
+        });
+      }
+      renderAllBadges();
+      renderFriendList();
+      renderGroupList();
+    }
+
+    async function saveUserSettings() {
+      const payload = {
+        notify_enabled: document.getElementById('set-notify-enabled').checked,
+        notify_sound: document.getElementById('set-notify-sound').checked,
+        notify_channels: document.getElementById('set-notify-channels').checked,
+        notify_dm: document.getElementById('set-notify-dm').checked,
+        notify_groups: document.getElementById('set-notify-groups').checked,
+        notify_mail: document.getElementById('set-notify-mail').checked,
+        notify_mentions: document.getElementById('set-notify-mentions').checked,
+        show_online: document.getElementById('set-show-online').checked
+      };
+      userSettings = { ...userSettings, ...payload };
+      renderAllBadges();
+      renderFriendList();
+      renderGroupList();
+      const st = document.getElementById('settings-status-msg');
+      const res = await fetch('/api/settings', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        st.textContent = '✦ 個人設定已永久同步至 Supabase';
+        setTimeout(() => { st.textContent = ''; }, 2200);
+      }
+    }
+
+    async function submitBlockUser() {
+      const inp = document.getElementById('block-user-input');
+      const username = inp.value.trim();
+      if (!username) return;
+      if (!confirm(`確定要封鎖「${username}」嗎？封鎖後將解除好友並阻擋所有訊息與貼文。`)) return;
+      const res = await fetch('/api/blocks', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username })
+      });
+      const data = await res.json();
+      if (!res.ok) { alert(data.error || '封鎖失敗'); return; }
+      inp.value = '';
+      await refreshSettingsModal();
+      if (currentView === 'dm') loadFriends();
+      if (currentView === 'plaza') loadPosts();
+    }
+
+    async function unblockUserById(blockedId) {
+      const res = await fetch(`/api/blocks/${blockedId}`, { method: 'DELETE' });
+      if (res.ok) await refreshSettingsModal();
+    }
+
+    async function blockFromProfile(username) {
+      if (!confirm(`確定要封鎖「${username}」嗎？`)) return;
+      const res = await fetch('/api/blocks', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username })
+      });
+      if (res.ok) {
+        blockedUsernamesSet.add(username);
+        openUserProfile(username);
+      }
+    }
+
+    async function unblockFromProfile(uid, username) {
+      const res = await fetch(`/api/blocks/${uid}`, { method: 'DELETE' });
+      if (res.ok) {
+        blockedUsernamesSet.delete(username);
+        openUserProfile(username);
+      }
     }
 
     // --- WebRTC P2P Voice & Video Calls ---
@@ -3800,56 +4662,65 @@
       const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBuf(ivB64) }, key, b64ToBuf(ciphertextB64));
       return new TextDecoder().decode(plainBuf);
     }
-    function readTtlValue(isDm) {
-      const raw = parseInt(document.getElementById(isDm ? 'dm-ttl-input' : 'ttl-input').value);
+    function normalizeChatMode(mode) {
+      if (mode === 'group') return 'group';
+      if (mode === true || mode === 'dm') return 'dm';
+      return 'channel';
+    }
+
+    function readTtlValue(mode) {
+      const m = normalizeChatMode(mode);
+      const id = m === 'dm' ? 'dm-ttl-input' : (m === 'group' ? 'group-ttl-input' : 'ttl-input');
+      const raw = parseInt(document.getElementById(id).value);
       return isNaN(raw) ? 0 : Math.max(0, raw);
     }
 
-    async function sendEncryptedText(isDm) {
-      const input = document.getElementById(isDm ? 'dm-msg-input' : 'msg-input');
+    async function sendEncryptedText(mode) {
+      const m = normalizeChatMode(mode);
+      const inputId = m === 'dm' ? 'dm-msg-input' : (m === 'group' ? 'group-msg-input' : 'msg-input');
+      const input = document.getElementById(inputId);
       const text = input.value.trim();
-      const targetRoom = isDm ? currentDmRoom : currentRoom;
+      const targetRoom = m === 'dm' ? currentDmRoom : (m === 'group' ? currentGroupRoom : currentRoom);
       if (!text || !targetRoom || !currentUser) return;
       try {
-        const key = isDm ? currentDmKey : await importChannelKey();
+        const key = m === 'dm' ? currentDmKey : (m === 'group' ? currentGroupKey : await importChannelKey());
         if (!key) throw new Error('尚未建立加密連線');
         const { ciphertext, iv } = await encryptWithKey(key, text);
         socket.emit('encrypted_message', {
           room: targetRoom, sender: currentUser.username, avatar: currentUser.avatar || '',
-          ciphertext, iv, msg_type: 'text', ttl: readTtlValue(isDm), is_dm: isDm
+          ciphertext, iv, msg_type: 'text', ttl: readTtlValue(m),
+          is_dm: m === 'dm', is_group: m === 'group',
+          group_id: m === 'group' && currentGroup ? currentGroup.id : null
         });
         input.value = '';
       } catch (e) { alert(e.message || '加密失敗'); }
     }
 
-    async function sendEncryptedImage(fileInput, isDm) {
-      const targetRoom = isDm ? currentDmRoom : currentRoom;
+    async function sendEncryptedImage(fileInput, mode) {
+      const m = normalizeChatMode(mode);
+      const targetRoom = m === 'dm' ? currentDmRoom : (m === 'group' ? currentGroupRoom : currentRoom);
       if (!fileInput.files[0] || !targetRoom || !currentUser) return;
       try {
-        const key = isDm ? currentDmKey : await importChannelKey();
+        const key = m === 'dm' ? currentDmKey : (m === 'group' ? currentGroupKey : await importChannelKey());
         if (!key) throw new Error('尚未建立加密連線');
         const cleanDataUrl = await processImageClean(fileInput.files[0], 1280, 0.85, false, false);
         const { ciphertext, iv } = await encryptWithKey(key, cleanDataUrl);
         socket.emit('encrypted_message', {
           room: targetRoom, sender: currentUser.username, avatar: currentUser.avatar || '',
-          ciphertext, iv, msg_type: 'image', ttl: readTtlValue(isDm), is_dm: isDm
+          ciphertext, iv, msg_type: 'image', ttl: readTtlValue(m),
+          is_dm: m === 'dm', is_group: m === 'group',
+          group_id: m === 'group' && currentGroup ? currentGroup.id : null
         });
         fileInput.value = '';
       } catch (e) { alert(e.message || '圖片加密失敗'); }
     }
 
-    socket.on('encrypted_message', async (data) => {
-      const isDm = !!data.is_dm;
-      if (currentUser && data.sender !== currentUser.username) {
-        if (isDm && currentView !== 'dm') { unreadDmMsgCount++; renderAllBadges(); }
-        else if (!isDm && currentView !== 'channels') { unreadChannelCount++; renderAllBadges(); }
-      }
-      const box = document.getElementById(isDm ? 'dm-chat-box' : 'chat-box');
+    async function renderEncryptedMessageToBox(data, box, key) {
       const item = document.createElement('div');
       item.className = 'msg-item';
       let decrypted = '', failed = false;
       try {
-        const key = isDm ? currentDmKey : await importChannelKey();
+        if (!key) throw new Error('no key');
         decrypted = await decryptWithKey(key, data.ciphertext, data.iv);
       } catch { failed = true; }
       const avatarSrc = data.avatar || DEFAULT_AVATAR;
@@ -3884,6 +4755,68 @@
           if (left <= 0) { clearInterval(timer); item.remove(); }
         }, 1000);
       }
+    }
+
+    function bufferUnreadRoomMsg(room, data) {
+      const arr = pendingRoomMsgs[room] || [];
+      arr.push(data);
+      if (arr.length > 50) arr.shift();
+      pendingRoomMsgs[room] = arr;
+    }
+
+    socket.on('encrypted_message', async (data) => {
+      // Silently ignore messages from users in personal block list (#12)
+      if (data.sender && blockedUsernamesSet.has(data.sender)) return;
+
+      const isDm = !!data.is_dm;
+      const isGroup = !!data.is_group;
+      const isSelf = currentUser && data.sender === currentUser.username;
+
+      if (isGroup) {
+        if (currentView === 'groups' && data.room === currentGroupRoom) {
+          await renderEncryptedMessageToBox(data, document.getElementById('group-chat-box'), currentGroupKey);
+        } else if (!isSelf) {
+          bufferUnreadRoomMsg(data.room, data);
+          unreadGroupByRoom[data.room] = (unreadGroupByRoom[data.room] || 0) + 1;
+          renderAllBadges();
+          renderGroupList();
+          if (userSettings.notify_groups) {
+            playNotifyChime();
+            const grpObj = cachedGroups.find(g => g.room === data.room);
+            showToast(`👥 ${grpObj ? grpObj.name : '私人群組'} · ${data.sender} 傳來新訊息`, () => switchView('groups'));
+          }
+        }
+        return;
+      }
+
+      if (isDm) {
+        if (currentView === 'dm' && data.room === currentDmRoom) {
+          await renderEncryptedMessageToBox(data, document.getElementById('dm-chat-box'), currentDmKey);
+        } else if (!isSelf) {
+          bufferUnreadRoomMsg(data.room, data);
+          unreadDmByRoom[data.room] = (unreadDmByRoom[data.room] || 0) + 1;
+          renderAllBadges();
+          renderFriendList();
+          if (userSettings.notify_dm) {
+            playNotifyChime();
+            showToast(`✈️ 密友 ${data.sender} 傳來加密私訊`, () => switchView('dm'));
+          }
+        }
+        return;
+      }
+
+      // Public encrypted channel
+      if (data.room !== currentRoom) return;
+      if (!isSelf && currentView !== 'channels') {
+        unreadChannelCount++;
+        renderAllBadges();
+        if (userSettings.notify_channels) {
+          playNotifyChime();
+          showToast(`💬 #${data.room} · ${data.sender} 發送了新訊息`, () => switchView('channels'));
+        }
+      }
+      const key = await importChannelKey().catch(() => null);
+      await renderEncryptedMessageToBox(data, document.getElementById('chat-box'), key);
     });
 
     // Pause polling when tab is hidden; check every 45s when active

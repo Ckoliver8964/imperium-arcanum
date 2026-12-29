@@ -49,18 +49,21 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
-    html, body {
-      min-height: 100vh;
+    html {
+      min-height: 100%;
       background-color: var(--bg-base);
-      color: var(--ivory);
-      font-family: 'Noto Serif TC', Georgia, serif;
-      overflow-x: hidden;
-      overscroll-behavior-y: contain;
-      -webkit-tap-highlight-color: transparent;
-      -webkit-font-smoothing: antialiased;
+      -webkit-text-size-adjust: 100%;
     }
 
     body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-color: var(--bg-base);
+      color: var(--ivory);
+      font-family: 'Noto Serif TC', Georgia, serif;
+      overflow-x: clip;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
       display: flex;
       flex-direction: column;
       position: relative;
@@ -292,6 +295,7 @@
       flex-direction: column;
       padding: 13px 12px;
       gap: 11px;
+      min-width: 0;
       transition: opacity 0.3s ease;
     }
     .user-box {
@@ -440,19 +444,21 @@
       font-weight: 600;
     }
 
-    /* Col 3: Main Centered Stage */
+    /* Col 3: Main Centered Stage (Let root viewport scroll naturally — no nested trap!) */
     main {
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 15px 18px 20px;
+      padding: 15px 18px 24px;
       gap: 11px;
-      overflow-y: auto;
+      min-width: 0;
+      overflow: visible;
       transition: opacity 0.3s ease;
     }
     .workspace-column {
       width: 100%;
       max-width: 676px;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 11px;
@@ -479,6 +485,8 @@
       flex-direction: column;
       gap: 10px;
       flex: 1;
+      min-width: 0;
+      min-height: 0;
     }
     .toolbar-bar {
       display: flex;
@@ -579,6 +587,8 @@
       display: flex;
       gap: 12px;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
       padding: 10px 12px;
       background: var(--glass-panel);
       border: 1px solid var(--gold-line);
@@ -641,24 +651,28 @@
       text-overflow: ellipsis;
     }
 
-    /* Main Scroll Containers (Zero blur = crisp 60fps scroll!) */
+    /* Main Scroll Containers (Zero blur, no content-visibility scroll-jump bug!) */
     .chat-box, .feed-box, .mail-box, .reels-box, .profile-box {
-      height: 60vh;
-      min-height: 440px;
+      height: clamp(380px, 62vh, 720px);
+      height: clamp(380px, 62dvh, 720px);
+      min-height: 360px;
       background: var(--glass-panel);
       border: 1px solid var(--gold-line);
       border-radius: 13px;
       padding: 15px;
       overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: auto;
       display: flex;
       flex-direction: column;
       gap: 11px;
       box-shadow: var(--shadow-luxury);
-      contain: layout style;
     }
     .reels-box {
-      height: 68vh;
-      min-height: 480px;
+      height: clamp(420px, 68vh, 760px);
+      height: clamp(420px, 68dvh, 760px);
+      min-height: 400px;
       align-items: center;
       gap: 18px;
       scroll-snap-type: y proximity;
@@ -666,12 +680,11 @@
     .msg-item, .post-card, .mail-item {
       display: flex;
       gap: 11px;
+      flex-shrink: 0;
       background: var(--glass-card);
       border: 1px solid var(--silver-line);
       border-radius: 11px;
       padding: 12px 14px;
-      content-visibility: auto;
-      contain-intrinsic-size: 140px;
     }
     .post-card, .mail-item { flex-direction: column; gap: 9px; }
     .msg-content { flex: 1; min-width: 0; }
@@ -941,7 +954,7 @@
       align-items: center;
       padding: 16px 14px 18px 4px;
       pointer-events: none;
-      overflow: hidden;
+      overflow: clip;
     }
     .sculpture-stage {
       position: sticky;
@@ -1033,6 +1046,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       z-index: 100;
       padding: 16px;
     }
@@ -1044,7 +1059,11 @@
       width: 100%;
       max-width: 452px;
       max-height: 90vh;
+      max-height: 90dvh;
+      margin: auto;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
       padding: 24px 22px;
       display: flex;
       flex-direction: column;
@@ -1395,7 +1414,10 @@
         flex-direction: row;
         justify-content: flex-start;
         overflow-x: auto;
+        overflow-y: hidden;
+        touch-action: pan-x;
         -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
         scrollbar-width: none;
         gap: 6px;
         padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
@@ -1410,8 +1432,21 @@
       .rail-btn.active::before, .rail-btn::after { display: none; }
       .toast-stack { left: 10px; right: 10px; top: calc(76px + env(safe-area-inset-top)); max-width: none; }
       aside.context-panel { border-right: none; border-bottom: 1px solid var(--gold-line); }
-      .athenian-column-img { height: 44px; }
-      .chat-box, .feed-box, .mail-box, .reels-box, .profile-box { height: 54vh; min-height: 340px; }
+      #sidebar-channels, #sidebar-friends, #sidebar-groups,
+      #channel-list, #friend-list, #group-list {
+        overflow-y: visible !important;
+        flex: none !important;
+      }
+      main { overflow: visible; padding: 12px 12px 18px; }
+      .athenian-column-img { height: 42px; }
+      .chat-box { height: 55dvh; min-height: 280px; max-height: 65dvh; overflow-y: auto; }
+      .feed-box, .mail-box, .reels-box, .profile-box {
+        height: auto;
+        min-height: 220px;
+        max-height: none;
+        overflow-y: visible;
+        scroll-snap-type: none;
+      }
       .asset-grid { grid-template-columns: 1fr; }
     }
   </style>
@@ -4921,7 +4956,7 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+        navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(() => {});
       });
     }
 

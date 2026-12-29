@@ -1251,7 +1251,7 @@ def pwa_offline():
 
 @app.route('/sw.js', methods=['GET'])
 def pwa_service_worker():
-    sw_js = """const CACHE_NAME = 'imperium-shell-v1';
+    sw_js = """const CACHE_NAME = 'imperium-shell-v2';
 const PRECACHE_URLS = [
   '/offline',
   '/manifest.webmanifest',
@@ -1329,7 +1329,7 @@ self.addEventListener('fetch', (event) => {
 def health():
     return jsonify({
         'status': 'ok',
-        'phase': '8-pwa',
+        'phase': '8-pwa-scrollfix',
         'database': 'postgresql' if USE_PG else 'sqlite',
         'media_storage': 'supabase_storage' if USE_SUPABASE_STORAGE else 'database_stream'
     })

@@ -2,7 +2,15 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B121B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Imperium" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/img/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/img/icon-192.png" />
   <title>Imperium Arcanum Liberum Utopicum Novi Saeculi</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,6 +55,8 @@
       color: var(--ivory);
       font-family: 'Noto Serif TC', Georgia, serif;
       overflow-x: hidden;
+      overscroll-behavior-y: contain;
+      -webkit-tap-highlight-color: transparent;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -94,7 +104,7 @@
     header {
       position: relative;
       z-index: 20;
-      padding: 10px 22px 9px;
+      padding: calc(10px + env(safe-area-inset-top)) 22px 9px;
       background: linear-gradient(180deg, rgba(8, 14, 22, 0.90) 0%, rgba(10, 17, 26, 0.80) 100%);
       border-bottom: 1px solid var(--gold-line);
       box-shadow: 0 4px 20px rgba(3, 8, 14, 0.36);
@@ -1376,22 +1386,29 @@
       .sculpture-img { max-height: 295px; }
     }
     @media (max-width: 960px) {
-      .app-shell { grid-template-columns: 1fr; padding-bottom: 66px; }
+      .app-shell { grid-template-columns: 1fr; padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
       aside.sculpture-gallery { display: none; }
       .icon-rail {
         position: fixed;
         left: 0; right: 0; bottom: 0; top: auto;
-        height: 62px;
+        height: calc(62px + env(safe-area-inset-bottom));
         flex-direction: row;
-        justify-content: space-around;
-        padding: 6px 8px;
+        justify-content: flex-start;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 6px;
+        padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
         border-right: none;
         border-top: 1px solid var(--gold-line);
         z-index: 40;
       }
-      .rail-group { flex-direction: row; justify-content: space-around; width: auto; gap: 4px; }
+      .icon-rail::-webkit-scrollbar { display: none; }
+      .rail-group { flex-direction: row; justify-content: flex-start; width: auto; gap: 6px; flex-shrink: 0; }
+      .rail-btn { flex-shrink: 0; }
       .rail-spacer, .rail-divider { display: none; }
       .rail-btn.active::before, .rail-btn::after { display: none; }
+      .toast-stack { left: 10px; right: 10px; top: calc(76px + env(safe-area-inset-top)); max-width: none; }
       aside.context-panel { border-right: none; border-bottom: 1px solid var(--gold-line); }
       .athenian-column-img { height: 44px; }
       .chat-box, .feed-box, .mail-box, .reels-box, .profile-box { height: 54vh; min-height: 340px; }
@@ -1522,6 +1539,14 @@
       <div class="rail-spacer"></div>
 
       <div class="rail-group">
+        <button class="rail-btn hidden" id="rail-install-app" data-tooltip="安裝 Imperium App" onclick="triggerInstallApp()">
+          <svg viewBox="0 0 24 24">
+            <rect x="6" y="2" width="12" height="20" rx="2.5" />
+            <line x1="12" y1="7" x2="12" y2="14" />
+            <polyline points="9 11 12 14 15 11" />
+            <line x1="11" y1="18" x2="13" y2="18" />
+          </svg>
+        </button>
         <button class="rail-btn hidden" id="rail-settings" data-tooltip="個人設定與封鎖名單" onclick="openSettingsModal()">
           <svg viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="3" />
@@ -2223,11 +2248,34 @@
         <button class="danger" onclick="submitBlockUser()">封鎖</button>
       </div>
       <div id="blocked-users-list" class="roster-list" style="max-height:170px;"></div>
+      <div id="settings-app-install-row" class="setting-row hidden">
+        <div>
+          <div class="setting-label">📲 安裝為手機 / 電腦 App</div>
+          <div class="setting-sub">加入桌面享有全螢幕無網址列與獨立圖示體驗</div>
+        </div>
+        <button id="btn-settings-install" style="padding:6px 12px; font-size:0.8rem;" onclick="triggerInstallApp()">安裝 App</button>
+      </div>
+
       <div id="settings-status-msg" style="font-size:0.78rem; color:#8BE4BC; text-align:center; min-height:16px;"></div>
 
       <div style="display:flex; justify-content:flex-end;">
         <button onclick="closeSettingsModal()">完成</button>
       </div>
+    </div>
+  </div>
+
+  <!-- iOS Safari Add-to-Home-Screen Guide Modal -->
+  <div id="ios-install-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeIosInstallModal()">
+    <div class="modal-card" style="text-align:center;">
+      <div class="modal-title">📲 安裝 Imperium 到主畫面</div>
+      <img src="/static/img/icon-180.png" alt="Imperium" style="width:76px; height:76px; border-radius:18px; margin:2px auto; border:1px solid var(--gold-line-strong);" />
+      <div style="font-size:0.86rem; color:var(--ivory-soft); text-align:left; line-height:1.8; background:rgba(16,25,38,0.8); padding:14px 16px; border-radius:10px; border:1px solid var(--silver-line);">
+        1. 確認目前是用 <strong style="color:var(--gold-bright);">Safari</strong> 開啟本網站。<br/>
+        2. 點擊底部工具列中間的 <strong style="color:var(--gold-bright);">「分享」按鈕（方框＋向上箭頭）</strong>。<br/>
+        3. 往下滑選擇 <strong style="color:var(--gold-bright);">「加入主畫面」</strong>。<br/>
+        4. 點右上角 <strong style="color:var(--gold-bright);">「新增」</strong>，桌面就會出現 Imperium 專屬圖示！
+      </div>
+      <button onclick="closeIosInstallModal()">知道了</button>
     </div>
   </div>
 
@@ -2828,7 +2876,7 @@
         document.getElementById('group-status').textContent = '👥 請從左側選擇或建立私人群組';
         document.getElementById('btn-group-manage').classList.add('hidden');
         document.getElementById('group-chat-box').innerHTML = '<div style="text-align:center; color:var(--muted); margin:auto;">你已不在先前開啟的群組中。</div>';
-        closeGroupManageModal();
+        closeGroupManageModal(); closeIosInstallModal();
       } else if (currentGroup) {
         currentGroup = cachedGroups.find(g => g.id === currentGroup.id) || currentGroup;
         updateGroupStatusHeader();
@@ -4821,7 +4869,74 @@
 
     // Pause polling when tab is hidden; check every 45s when active
     setInterval(refreshNotificationSummary, 45000);
-    bootApp();
+    bootApp().then(() => applyInitialShortcutView());
+
+    // =========================================================================
+    // PWA (PROGRESSIVE WEB APP): SERVICE WORKER & APP INSTALL PROMPT
+    // =========================================================================
+    let deferredInstallPrompt = null;
+    const isStandaloneApp = () =>
+      window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isIosSafari = () =>
+      /iphone|ipad|ipod/i.test(navigator.userAgent) && /safari/i.test(navigator.userAgent) && !/crios|fxios|edgios/i.test(navigator.userAgent);
+
+    function updateInstallButtons() {
+      const show = !isStandaloneApp() && (Boolean(deferredInstallPrompt) || isIosSafari());
+      const railBtn = document.getElementById('rail-install-app');
+      const setRow = document.getElementById('settings-app-install-row');
+      if (railBtn) railBtn.classList.toggle('hidden', !show);
+      if (setRow) setRow.classList.toggle('hidden', !show);
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      updateInstallButtons();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      updateInstallButtons();
+      showToast('✦ Imperium App 已成功安裝到裝置桌面！');
+    });
+
+    async function triggerInstallApp() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice.catch(() => null);
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          updateInstallButtons();
+        }
+        return;
+      }
+      if (isIosSafari() && !isStandaloneApp()) {
+        document.getElementById('ios-install-modal').classList.remove('hidden');
+      }
+    }
+
+    function closeIosInstallModal() {
+      document.getElementById('ios-install-modal').classList.add('hidden');
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+      });
+    }
+
+    // Apply Home-Screen shortcut ?view=channels|plaza|dm|groups
+    function applyInitialShortcutView() {
+      try {
+        const v = new URLSearchParams(window.location.search).get('view');
+        if (v && ['channels', 'plaza', 'reels', 'dm', 'groups', 'mail', 'profile'].includes(v)) {
+          switchView(v);
+        }
+      } catch {}
+    }
+
+    updateInstallButtons();
+
   </script>
 </body>
 </html>

@@ -1168,11 +1168,168 @@ def index():
     return render_template('index.html')
 
 
+
+# ==============================================================================
+# PWA (PROGRESSIVE WEB APP): MANIFEST, SERVICE WORKER & OFFLINE SCREEN
+# ==============================================================================
+@app.route('/manifest.webmanifest', methods=['GET'])
+def pwa_manifest():
+    manifest = {
+        'id': '/',
+        'name': 'Imperium Arcanum',
+        'short_name': 'Imperium',
+        'description': 'Imperium Arcanum Liberum Utopicum Novi Saeculi — 端對端加密社群與通訊平台',
+        'start_url': '/',
+        'scope': '/',
+        'display': 'standalone',
+        'orientation': 'any',
+        'background_color': '#0B121B',
+        'theme_color': '#0B121B',
+        'lang': 'zh-Hant',
+        'categories': ['social', 'communication'],
+        'icons': [
+            {'src': '/static/img/icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
+            {'src': '/static/img/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
+            {'src': '/static/img/icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}
+        ],
+        'shortcuts': [
+            {'name': '加密頻道', 'short_name': '頻道', 'url': '/?view=channels', 'icons': [{'src': '/static/img/icon-192.png', 'sizes': '192x192'}]},
+            {'name': '帝國廣場', 'short_name': '廣場', 'url': '/?view=plaza', 'icons': [{'src': '/static/img/icon-192.png', 'sizes': '192x192'}]},
+            {'name': '密友私訊', 'short_name': '密友', 'url': '/?view=dm', 'icons': [{'src': '/static/img/icon-192.png', 'sizes': '192x192'}]},
+            {'name': '私人群組', 'short_name': '群組', 'url': '/?view=groups', 'icons': [{'src': '/static/img/icon-192.png', 'sizes': '192x192'}]}
+        ]
+    }
+    resp = Response(json.dumps(manifest, ensure_ascii=False), mimetype='application/manifest+json; charset=utf-8')
+    resp.headers['Cache-Control'] = 'public, max-age=3600'
+    return resp
+
+
+@app.route('/offline', methods=['GET'])
+def pwa_offline():
+    offline_html = """<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B121B" />
+  <title>Imperium Arcanum — 連線中</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 24px; background: #0B121B; color: #F3EFE6;
+      font-family: Georgia, 'Noto Serif TC', serif;
+    }
+    .card {
+      max-width: 360px; width: 100%; text-align: center;
+      background: rgba(16, 25, 38, 0.94); border: 1px solid rgba(224, 194, 130, 0.5);
+      border-radius: 16px; padding: 30px 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    img { width: 88px; height: 88px; border-radius: 20px; margin-bottom: 16px; border: 1px solid rgba(224,194,130,0.45); }
+    h1 { font-size: 1.25rem; color: #E6CB90; letter-spacing: 1.5px; margin-bottom: 10px; }
+    p { font-size: 0.88rem; color: #D6DFEA; line-height: 1.6; margin-bottom: 20px; }
+    button {
+      background: linear-gradient(145deg, #D9BA7C 0%, #A98544 100%);
+      color: #10151C; border: none; border-radius: 9px; padding: 10px 22px;
+      font-weight: 700; font-size: 0.9rem; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <img src="/static/img/icon-192.png" alt="Imperium" />
+    <h1>IMPERIUM ARCANUM</h1>
+    <p>目前暫時無法連線至伺服器。<br/>可能是網路中斷，或 Render 雲端伺服器正在喚醒中（約需 20～30 秒）。</p>
+    <button onclick="location.reload()">重新連線</button>
+  </div>
+</body>
+</html>"""
+    resp = Response(offline_html, mimetype='text/html; charset=utf-8')
+    resp.headers['Cache-Control'] = 'public, max-age=3600'
+    return resp
+
+
+@app.route('/sw.js', methods=['GET'])
+def pwa_service_worker():
+    sw_js = """const CACHE_NAME = 'imperium-shell-v1';
+const PRECACHE_URLS = [
+  '/offline',
+  '/manifest.webmanifest',
+  '/static/img/icon-192.png',
+  '/static/img/icon-512.png',
+  '/static/img/icon-180.png'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then(() => self.skipWaiting())
+      .catch(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Never cache live API, sockets, uploaded videos/media, or dynamic avatars
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/socket.io') ||
+    url.pathname.startsWith('/media/') ||
+    url.pathname.startsWith('/avatar/')
+  ) {
+    return;
+  }
+
+  // Page navigations: Network-first, fallback to branded /offline screen
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).catch(() => caches.match('/offline'))
+    );
+    return;
+  }
+
+  // Static images & site assets: Cache-first / stale-while-revalidate for instant App launch
+  if (url.pathname.startsWith('/static/img/') || url.pathname.startsWith('/asset/')) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        const cached = await cache.match(req);
+        const fetchPromise = fetch(req).then((networkResp) => {
+          if (networkResp && networkResp.ok) {
+            cache.put(req, networkResp.clone());
+          }
+          return networkResp;
+        }).catch(() => cached);
+        return cached || fetchPromise;
+      })
+    );
+  }
+});
+"""
+    resp = Response(sw_js, mimetype='application/javascript; charset=utf-8')
+    resp.headers['Service-Worker-Allowed'] = '/'
+    resp.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    return resp
+
+
 @app.route('/api/health')
 def health():
     return jsonify({
         'status': 'ok',
-        'phase': 8,
+        'phase': '8-pwa',
         'database': 'postgresql' if USE_PG else 'sqlite',
         'media_storage': 'supabase_storage' if USE_SUPABASE_STORAGE else 'database_stream'
     })

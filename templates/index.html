@@ -10,47 +10,47 @@
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <style>
     :root {
-      --bg-sky-top: #E6EFF6;
-      --bg-sky-mid: #C6D9E8;
-      --bg-lake-deep: #587895;
+      /* Obsidian Smoked Glass & Antique Champagne Gold Palette */
+      --bg-base: #0B121B;
+      --glass-rail: rgba(9, 15, 23, 0.78);
+      --glass-sidebar: rgba(11, 18, 28, 0.72);
+      --glass-panel: rgba(11, 18, 28, 0.72);
+      --glass-card: rgba(16, 25, 38, 0.80);
+      --glass-card-hover: rgba(22, 34, 51, 0.88);
+      --glass-input: rgba(8, 13, 20, 0.76);
 
-      /* Frosted Morning Mist Glass Palette */
-      --glass-rail: rgba(246, 250, 254, 0.80);
-      --glass-panel: rgba(247, 251, 255, 0.76);
-      --glass-card: rgba(255, 255, 255, 0.84);
-      --glass-card-soft: rgba(244, 249, 253, 0.72);
-      --glass-border: rgba(255, 255, 255, 0.82);
-      --hairline: rgba(96, 128, 158, 0.24);
-      --hairline-strong: rgba(96, 128, 158, 0.42);
+      /* Champagne Gold & Architectural Hairlines */
+      --gold: #C9A96A;
+      --gold-bright: #E6CB90;
+      --gold-deep: #8F723B;
+      --gold-line: rgba(212, 180, 114, 0.30);
+      --gold-line-strong: rgba(224, 194, 130, 0.56);
+      --silver-line: rgba(196, 218, 238, 0.16);
 
-      /* Neoclassical Ink & Metallic Accents */
-      --ink-primary: #162536;
-      --ink-secondary: #4B637A;
-      --ink-muted: #6C8399;
-      --alpine-navy: #244363;
-      --alpine-navy-deep: #183049;
-      --gold: #9A7D46;
-      --gold-bright: #B69658;
-      --gold-soft: rgba(154, 125, 70, 0.16);
-      --gold-border: rgba(154, 125, 70, 0.36);
+      /* Marble Ivory Typography */
+      --ivory: #F3EFE6;
+      --ivory-soft: #D6DFEA;
+      --muted: #99ACBF;
 
-      /* Semantic Colors */
+      /* Semantic Accents */
       --notify-red: #DC2626;
-      --heart-red: #E11D48;
-      --crimson: #B43242;
-      --emerald: #236B52;
-      --shadow-soft: 0 12px 34px rgba(24, 48, 73, 0.10);
-      --shadow-card: 0 6px 20px rgba(24, 48, 73, 0.07);
+      --heart-red: #F43F5E;
+      --crimson: #B93545;
+      --emerald: #267355;
+
+      --shadow-luxury: 0 18px 46px rgba(4, 9, 15, 0.48);
+      --shadow-card: 0 8px 24px rgba(4, 9, 15, 0.32);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
       min-height: 100vh;
-      color: var(--ink-primary);
+      background-color: var(--bg-base);
+      color: var(--ivory);
       font-family: 'Noto Serif TC', Georgia, serif;
-      background-color: #C9DCEB;
       overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
 
     body {
@@ -60,7 +60,7 @@
     }
 
     /* ============================================================
-       LAYER 0: HALLSTATT LAKE MORNING MIST FULL-VIEWPORT BACKDROP
+       LAYER 0: REAL HALLSTATT MORNING MIST PHOTOGRAPH (ZERO-LAG)
        ============================================================ */
     .hallstatt-backdrop {
       position: fixed;
@@ -68,107 +68,67 @@
       z-index: 0;
       overflow: hidden;
       pointer-events: none;
-      background: linear-gradient(180deg, #EBF2F8 0%, #D4E4F0 36%, #AFC7DA 62%, #7D9FB9 100%);
+      background: linear-gradient(180deg, #1A2B3D 0%, #101C29 100%);
     }
-    .hallstatt-svg {
+    .hallstatt-photo {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: center 42%;
+      filter: contrast(1.04) saturate(0.96);
+      transform: translateZ(0);
     }
-    .mist-veil {
+    /* Crisp stationary vignette — lets snow peaks, church spire & lake reflection shine */
+    .hallstatt-scrim {
       position: absolute;
-      inset: -10% -20%;
-      background:
-        radial-gradient(ellipse 65% 32% at 22% 48%, rgba(255, 255, 255, 0.56), transparent 72%),
-        radial-gradient(ellipse 55% 28% at 76% 56%, rgba(235, 245, 252, 0.48), transparent 70%),
-        radial-gradient(ellipse 70% 24% at 48% 72%, rgba(246, 251, 255, 0.34), transparent 75%);
-      animation: mistDrift 34s ease-in-out infinite alternate;
-      filter: blur(18px);
-    }
-    .mist-veil-2 {
-      position: absolute;
-      inset: -5% -15%;
-      background:
-        radial-gradient(ellipse 50% 22% at 65% 42%, rgba(255, 255, 255, 0.42), transparent 70%),
-        radial-gradient(ellipse 60% 20% at 28% 66%, rgba(226, 239, 249, 0.42), transparent 72%);
-      animation: mistDriftReverse 44s ease-in-out infinite alternate;
-      filter: blur(24px);
-    }
-    @keyframes mistDrift {
-      0% { transform: translateX(-2.5%) translateY(0); }
-      100% { transform: translateX(3%) translateY(-1.2%); }
-    }
-    @keyframes mistDriftReverse {
-      0% { transform: translateX(2.5%) translateY(-0.8%); }
-      100% { transform: translateX(-3%) translateY(1%); }
-    }
-
-    /* ============================================================
-       LAYER 1: RENAISSANCE MARBLE SCULPTURES IN QUIET WHITESPACE
-       ============================================================ */
-    .sculpture-layer {
-      position: fixed;
       inset: 0;
-      z-index: 1;
-      pointer-events: none;
-      overflow: hidden;
-    }
-    .statue-david-wrap {
-      position: fixed;
-      right: 14px;
-      bottom: -8px;
-      width: clamp(200px, 19vw, 300px);
-      opacity: 0.34;
-      filter: drop-shadow(0 12px 24px rgba(24, 48, 73, 0.14));
-      -webkit-mask-image: linear-gradient(to top, transparent 0%, rgba(0,0,0,0.75) 14%, black 38%);
-      mask-image: linear-gradient(to top, transparent 0%, rgba(0,0,0,0.75) 14%, black 38%);
+      background:
+        linear-gradient(180deg,
+          rgba(7, 12, 19, 0.56) 0%,
+          rgba(9, 15, 24, 0.22) 38%,
+          rgba(9, 15, 24, 0.26) 66%,
+          rgba(6, 11, 18, 0.62) 100%),
+        radial-gradient(ellipse 80% 70% at 50% 45%, transparent 45%, rgba(6, 10, 16, 0.42) 100%);
       transition: opacity 0.4s ease;
     }
-    .statue-athena-wrap {
-      position: fixed;
-      left: 332px;
-      bottom: -6px;
-      width: clamp(150px, 13vw, 210px);
-      opacity: 0.22;
-      filter: drop-shadow(0 8px 18px rgba(24, 48, 73, 0.10));
-      -webkit-mask-image: linear-gradient(to top, transparent 0%, rgba(0,0,0,0.7) 16%, black 42%);
-      mask-image: linear-gradient(to top, transparent 0%, rgba(0,0,0,0.7) 16%, black 42%);
-      transition: opacity 0.4s ease;
+    body.mist-zen .hallstatt-scrim {
+      opacity: 0.28;
     }
-    body.mist-zen .statue-david-wrap { opacity: 0.56; }
-    body.mist-zen .statue-athena-wrap { opacity: 0.40; }
 
     /* ============================================================
-       LAYER 2: HEADER WITH ATHENIAN IONIC COLUMNS (#8)
+       LAYER 1: HEADER WITH REAL CARVED MARBLE ATHENIAN COLUMNS (#8)
        ============================================================ */
     header {
       position: relative;
       z-index: 20;
-      padding: 12px 20px 10px;
-      background: linear-gradient(180deg, rgba(248, 252, 255, 0.84) 0%, rgba(238, 246, 252, 0.68) 100%);
-      backdrop-filter: blur(18px) saturate(135%);
-      -webkit-backdrop-filter: blur(18px) saturate(135%);
-      border-bottom: 1px solid var(--hairline);
-      box-shadow: 0 4px 20px rgba(24, 48, 73, 0.06);
+      padding: 10px 22px 9px;
+      background: linear-gradient(180deg, rgba(8, 14, 22, 0.84) 0%, rgba(10, 17, 26, 0.68) 100%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--gold-line);
+      box-shadow: 0 6px 26px rgba(3, 8, 14, 0.36);
       display: flex;
       align-items: center;
       justify-content: center;
+      transition: opacity 0.35s ease;
     }
     .title-temple-lockup {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: clamp(10px, 2vw, 24px);
+      gap: clamp(12px, 2.2vw, 28px);
       max-width: 100%;
     }
-    .athenian-column {
-      width: 26px;
-      height: 58px;
+    .athenian-column-img {
+      height: 62px;
+      width: auto;
+      display: block;
       flex-shrink: 0;
-      filter: drop-shadow(0 2px 6px rgba(24, 48, 73, 0.14));
-      opacity: 0.92;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.65)) brightness(1.03);
+      user-select: none;
     }
     .title-center-text {
       text-align: center;
@@ -176,60 +136,61 @@
     }
     .art-title {
       font-family: 'Cinzel Decorative', 'Cinzel', serif;
-      font-size: clamp(0.98rem, 2.05vw, 1.78rem);
+      font-size: clamp(0.96rem, 2.0vw, 1.76rem);
       font-weight: 900;
-      letter-spacing: 1.8px;
-      background: linear-gradient(180deg, #1E3854 0%, #2C4E70 55%, #8D703B 100%);
+      letter-spacing: 2.2px;
+      background: linear-gradient(180deg, #FAF0D7 0%, #DFBE7B 52%, #A68443 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
+      text-shadow: 0 2px 18px rgba(212, 180, 114, 0.16);
       line-height: 1.24;
     }
     .motto-row {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 12px;
       margin-top: 3px;
     }
     .motto-rule {
-      width: 28px;
+      width: 36px;
       height: 1px;
-      background: linear-gradient(90deg, transparent, var(--gold-bright), transparent);
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
     }
     .motto {
       font-family: 'Cinzel', serif;
       font-style: italic;
-      font-size: 0.8rem;
-      color: var(--gold);
-      letter-spacing: 2.8px;
+      font-size: 0.78rem;
+      color: var(--gold-bright);
+      letter-spacing: 3.2px;
+      opacity: 0.92;
     }
 
     /* ============================================================
-       LAYER 3: APP SHELL — ICON RAIL + CONTEXT DRAWER + WORKSPACE
+       LAYER 2: 4-COLUMN LUXURY SHELL
+       [Icon Rail] [Context Sidebar] [Main Stage] [Sculpture Gallery]
        ============================================================ */
     .app-shell {
       position: relative;
       z-index: 10;
       display: grid;
-      grid-template-columns: 72px 252px 1fr;
+      grid-template-columns: 68px 240px minmax(0, 1fr) 236px;
       flex: 1;
       min-height: calc(100vh - 84px);
-      transition: opacity 0.35s ease;
     }
 
-    /* Far-Left Minimalist Line-Art Icon Navigation Rail (#13) */
+    /* Col 1: Far-Left Minimalist Line-Art Icon Navigation Rail (#13 & #10) */
     .icon-rail {
       background: var(--glass-rail);
-      backdrop-filter: blur(20px) saturate(140%);
-      -webkit-backdrop-filter: blur(20px) saturate(140%);
-      border-right: 1px solid var(--hairline);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-right: 1px solid var(--gold-line);
       display: flex;
       flex-direction: column;
       align-items: center;
       padding: 16px 8px;
       gap: 8px;
-      box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.7);
-      z-index: 15;
+      z-index: 18;
     }
     .rail-group {
       display: flex;
@@ -240,79 +201,77 @@
     }
     .rail-spacer { flex: 1; }
     .rail-divider {
-      width: 30px;
+      width: 28px;
       height: 1px;
-      background: var(--hairline);
+      background: var(--gold-line);
       margin: 4px 0;
     }
     .rail-btn {
       position: relative;
-      width: 46px;
-      height: 46px;
-      border-radius: 13px;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
       border: 1px solid transparent;
       background: transparent;
-      color: var(--ink-secondary);
+      color: var(--ivory-soft);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       padding: 0;
-      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: none;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
     }
     .rail-btn svg {
-      width: 22px;
-      height: 22px;
+      width: 21px;
+      height: 21px;
       stroke: currentColor;
       fill: none;
-      stroke-width: 1.65;
+      stroke-width: 1.55;
       stroke-linecap: round;
       stroke-linejoin: round;
-      transition: transform 0.2s ease;
     }
     .rail-btn:hover {
-      background: rgba(255, 255, 255, 0.78);
-      border-color: var(--hairline);
-      color: var(--alpine-navy);
+      background: rgba(212, 180, 114, 0.14);
+      border-color: var(--gold-line);
+      color: var(--gold-bright);
       transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(24, 48, 73, 0.08);
     }
     .rail-btn.active {
-      background: linear-gradient(145deg, #27486B 0%, #1B334E 100%);
-      color: #F6FAFE;
-      border-color: rgba(182, 150, 88, 0.55);
-      box-shadow: 0 6px 16px rgba(24, 48, 73, 0.24);
+      background: linear-gradient(145deg, rgba(212, 180, 114, 0.28) 0%, rgba(143, 114, 59, 0.22) 100%);
+      color: #FAF0D7;
+      border-color: var(--gold-line-strong);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 245, 220, 0.22);
     }
     .rail-btn.active::before {
       content: '';
       position: absolute;
-      left: -13px;
-      top: 10px;
-      bottom: 10px;
+      left: -12px;
+      top: 9px;
+      bottom: 9px;
       width: 3px;
       border-radius: 0 3px 3px 0;
       background: var(--gold-bright);
+      box-shadow: 0 0 8px rgba(230, 203, 144, 0.6);
     }
-    /* Crisp Tooltip on Hover */
     .rail-btn::after {
       content: attr(data-tooltip);
       position: absolute;
-      left: 58px;
+      left: 56px;
       top: 50%;
       transform: translateY(-50%) translateX(-4px);
-      background: rgba(22, 37, 54, 0.92);
-      color: #F4F9FD;
+      background: rgba(8, 13, 21, 0.94);
+      color: #FAF0D7;
       font-size: 0.76rem;
-      font-weight: 500;
-      letter-spacing: 0.4px;
-      padding: 5px 10px;
+      letter-spacing: 0.6px;
+      padding: 6px 11px;
       border-radius: 7px;
       white-space: nowrap;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.18s ease, transform 0.18s ease;
-      box-shadow: 0 6px 18px rgba(15, 30, 48, 0.22);
-      border: 1px solid rgba(182, 150, 88, 0.35);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      border: 1px solid var(--gold-line-strong);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
       z-index: 60;
     }
     .rail-btn:hover::after {
@@ -334,35 +293,33 @@
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       font-size: 0.68rem;
       font-weight: 700;
-      line-height: 19px;
+      line-height: 17px;
       text-align: center;
-      border: 2px solid #F7FBFF;
-      box-shadow: 0 2px 8px rgba(220, 38, 38, 0.48);
+      border: 2px solid #0B121B;
+      box-shadow: 0 2px 10px rgba(220, 38, 38, 0.6);
       pointer-events: none;
-      transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     }
 
-    /* Secondary Context Sidebar */
+    /* Col 2: Context Sidebar (Obsidian Smoked Glass) */
     aside.context-panel {
-      background: var(--glass-panel);
-      backdrop-filter: blur(18px) saturate(135%);
-      -webkit-backdrop-filter: blur(18px) saturate(135%);
-      border-right: 1px solid var(--hairline);
+      background: var(--glass-sidebar);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-right: 1px solid var(--gold-line);
       display: flex;
       flex-direction: column;
       padding: 14px 12px;
       gap: 12px;
-      box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.55);
+      transition: opacity 0.35s ease;
     }
     .user-box {
       display: flex;
       flex-direction: column;
       gap: 9px;
       padding: 11px;
-      background: var(--glass-card);
-      border: 1px solid var(--glass-border);
-      outline: 1px solid var(--hairline);
-      border-radius: 12px;
+      background: rgba(16, 25, 38, 0.78);
+      border: 1px solid var(--gold-line);
+      border-radius: 11px;
       box-shadow: var(--shadow-card);
     }
     .user-top { display: flex; align-items: center; gap: 10px; }
@@ -373,38 +330,39 @@
       height: 38px;
       border-radius: 50%;
       object-fit: cover;
-      border: 1.5px solid var(--gold-bright);
-      background: #E2ECF4;
+      border: 1.5px solid var(--gold);
+      background: #162231;
       flex-shrink: 0;
-      box-shadow: 0 2px 8px rgba(24, 48, 73, 0.12);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.38);
     }
     .user-meta { flex: 1; min-width: 0; }
     .user-name {
       font-weight: 700;
       font-size: 0.92rem;
-      color: var(--ink-primary);
+      color: var(--ivory);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .user-badge { font-size: 0.72rem; color: var(--gold); font-weight: 600; }
+    .user-badge { font-size: 0.72rem; color: var(--gold-bright); letter-spacing: 0.4px; }
 
     .cat-title {
+      font-family: 'Cinzel', 'Noto Serif TC', serif;
       font-size: 0.72rem;
-      letter-spacing: 2px;
+      letter-spacing: 2.2px;
       color: var(--gold);
       font-weight: 700;
       text-transform: uppercase;
       margin: 8px 6px 5px;
-      border-bottom: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--gold-line);
       padding-bottom: 4px;
     }
     .channel-item {
       padding: 8px 11px;
-      border-radius: 9px;
+      border-radius: 8px;
       cursor: pointer;
-      color: var(--ink-secondary);
-      transition: all 0.2s;
+      color: var(--ivory-soft);
+      transition: background 0.16s, color 0.16s, border-color 0.16s;
       font-size: 0.88rem;
       display: flex;
       align-items: center;
@@ -412,68 +370,67 @@
       border: 1px solid transparent;
     }
     .channel-item:hover {
-      background: rgba(255, 255, 255, 0.72);
-      color: var(--ink-primary);
-      border-color: var(--hairline);
+      background: rgba(212, 180, 114, 0.12);
+      color: #FFFFFF;
+      border-color: rgba(212, 180, 114, 0.22);
     }
     .channel-item.active {
-      background: rgba(255, 255, 255, 0.92);
-      color: var(--alpine-navy);
-      border-color: var(--gold-border);
+      background: linear-gradient(90deg, rgba(212, 180, 114, 0.22) 0%, rgba(212, 180, 114, 0.06) 100%);
+      color: var(--gold-bright);
+      border-color: var(--gold-line);
       border-left: 3px solid var(--gold-bright);
       font-weight: 700;
-      box-shadow: 0 3px 10px rgba(24, 48, 73, 0.06);
     }
 
     .sidebar-footer {
       display: flex;
       flex-direction: column;
       gap: 6px;
-      padding-top: 8px;
-      border-top: 1px solid var(--hairline);
+      padding-top: 9px;
+      border-top: 1px solid var(--gold-line);
     }
     .db-pill {
       font-size: 0.72rem;
       text-align: center;
       padding: 5px 8px;
-      border-radius: 8px;
-      border: 1px solid var(--hairline);
-      color: var(--ink-secondary);
-      background: rgba(255, 255, 255, 0.6);
+      border-radius: 7px;
+      border: 1px solid var(--silver-line);
+      color: var(--muted);
+      background: rgba(8, 13, 20, 0.52);
     }
     .db-pill.pg {
-      border-color: rgba(35, 107, 82, 0.38);
-      color: #1B5E46;
-      background: rgba(226, 246, 238, 0.82);
+      border-color: rgba(74, 196, 146, 0.42);
+      color: #8BE4BC;
+      background: rgba(20, 62, 48, 0.48);
       font-weight: 600;
     }
 
-    /* Main Centered Stage */
+    /* Col 3: Main Centered Luxury Workspace */
     main {
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 18px 22px 24px;
+      padding: 16px 20px 22px;
       gap: 12px;
       overflow-y: auto;
+      transition: opacity 0.35s ease;
     }
     .workspace-column {
       width: 100%;
-      max-width: 688px;
+      max-width: 668px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
       flex: 1;
     }
 
     .announcement-card {
-      background: var(--glass-card);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--glass-border);
-      outline: 1px solid var(--hairline);
+      background: var(--glass-panel);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--gold-line);
       border-left: 3px solid var(--gold-bright);
-      border-radius: 12px;
+      border-radius: 11px;
       padding: 11px 15px;
       display: flex;
       justify-content: space-between;
@@ -481,8 +438,8 @@
       gap: 12px;
       box-shadow: var(--shadow-card);
     }
-    .announcement-title { color: var(--alpine-navy); font-weight: 700; font-size: 0.9rem; margin-bottom: 2px; }
-    .announcement-body { font-size: 0.82rem; color: var(--ink-secondary); line-height: 1.5; white-space: pre-wrap; }
+    .announcement-title { color: var(--gold-bright); font-weight: 700; font-size: 0.9rem; letter-spacing: 0.5px; margin-bottom: 2px; }
+    .announcement-body { font-size: 0.82rem; color: var(--ivory-soft); line-height: 1.5; white-space: pre-wrap; }
 
     .view-section {
       display: flex;
@@ -495,72 +452,71 @@
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
-      background: var(--glass-card);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--glass-border);
-      outline: 1px solid var(--hairline);
-      border-radius: 12px;
+      background: var(--glass-panel);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--gold-line);
+      border-radius: 11px;
       padding: 9px 12px;
       box-shadow: var(--shadow-card);
     }
 
     input, textarea, select {
-      background: rgba(255, 255, 255, 0.88);
-      border: 1px solid var(--hairline-strong);
-      color: var(--ink-primary);
+      background: var(--glass-input);
+      border: 1px solid var(--gold-line);
+      color: var(--ivory);
       padding: 8px 11px;
       border-radius: 8px;
       font-family: inherit;
       font-size: 0.88rem;
       outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
+      transition: border-color 0.18s, box-shadow 0.18s;
     }
-    input::placeholder, textarea::placeholder { color: var(--ink-muted); }
+    input::placeholder, textarea::placeholder { color: var(--muted); }
     input:focus, textarea:focus {
-      border-color: var(--alpine-navy);
-      box-shadow: 0 0 0 3px rgba(36, 67, 99, 0.10);
-      background: #FFFFFF;
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 0 2px rgba(212, 180, 114, 0.18);
+      background: rgba(8, 13, 21, 0.90);
     }
 
     button {
-      background: linear-gradient(145deg, #2B4E73 0%, #1B344F 100%);
-      color: #F7FBFF;
-      border: 1px solid rgba(182, 150, 88, 0.42);
+      background: linear-gradient(145deg, #D9BA7C 0%, #A98544 100%);
+      color: #10151C;
+      border: 1px solid rgba(250, 236, 200, 0.45);
       padding: 8px 14px;
       border-radius: 8px;
       font-family: inherit;
-      font-weight: 600;
+      font-weight: 700;
       font-size: 0.84rem;
-      letter-spacing: 0.3px;
+      letter-spacing: 0.4px;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: all 0.2s ease;
-      box-shadow: 0 3px 10px rgba(24, 48, 73, 0.14);
+      transition: filter 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.28);
     }
     button:hover {
-      opacity: 0.94;
+      filter: brightness(1.07);
       transform: translateY(-1px);
-      box-shadow: 0 5px 14px rgba(24, 48, 73, 0.18);
     }
     button.secondary {
-      background: rgba(255, 255, 255, 0.72);
-      color: var(--alpine-navy);
-      border: 1px solid var(--hairline-strong);
+      background: rgba(14, 22, 34, 0.72);
+      color: var(--gold-bright);
+      border: 1px solid var(--gold-line);
       box-shadow: none;
     }
     button.secondary:hover {
-      background: rgba(255, 255, 255, 0.95);
-      border-color: var(--gold-bright);
+      background: rgba(212, 180, 114, 0.16);
+      border-color: var(--gold-line-strong);
+      filter: none;
     }
     button.danger {
-      background: linear-gradient(145deg, #C43B4B 0%, #9E2735 100%);
+      background: linear-gradient(145deg, #C73E4E 0%, #962332 100%);
       color: #FFFFFF;
       border-color: rgba(255, 255, 255, 0.2);
     }
     button.success {
-      background: linear-gradient(145deg, #2A7A5E 0%, #1F5E48 100%);
+      background: linear-gradient(145deg, #2C8464 0%, #1F6049 100%);
       color: #FFFFFF;
       border-color: rgba(255, 255, 255, 0.2);
     }
@@ -570,16 +526,16 @@
       align-items: center;
       gap: 5px;
       font-size: 0.82rem;
-      color: var(--alpine-navy);
+      color: var(--gold-bright);
       font-weight: 600;
     }
     .plus-btn {
       width: 38px;
       height: 38px;
       border-radius: 9px;
-      border: 1px solid var(--gold-border);
-      background: rgba(255, 255, 255, 0.86);
-      color: var(--alpine-navy);
+      border: 1px solid var(--gold-line-strong);
+      background: rgba(14, 22, 34, 0.82);
+      color: var(--gold-bright);
       font-size: 1.35rem;
       font-weight: 600;
       display: inline-flex;
@@ -587,50 +543,48 @@
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
-      transition: all 0.2s;
+      transition: background 0.16s, border-color 0.16s;
       line-height: 1;
-      box-shadow: 0 2px 8px rgba(24, 48, 73, 0.06);
     }
     .plus-btn:hover {
-      background: #FFFFFF;
+      background: rgba(212, 180, 114, 0.2);
       border-color: var(--gold-bright);
-      color: var(--gold);
     }
 
+    /* Main Scroll Containers — Single-layer glass for buttery 60fps scrolling */
     .chat-box, .feed-box, .mail-box {
       height: 60vh;
       min-height: 440px;
       background: var(--glass-panel);
-      backdrop-filter: blur(18px) saturate(135%);
-      -webkit-backdrop-filter: blur(18px) saturate(135%);
-      border: 1px solid var(--glass-border);
-      outline: 1px solid var(--hairline);
-      border-radius: 14px;
-      padding: 16px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--gold-line);
+      border-radius: 13px;
+      padding: 15px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      box-shadow: var(--shadow-soft);
+      gap: 11px;
+      box-shadow: var(--shadow-luxury);
+      contain: layout style;
     }
     .msg-item, .post-card, .mail-item {
       display: flex;
       gap: 11px;
-      background: rgba(255, 255, 255, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.9);
-      outline: 1px solid rgba(96, 128, 158, 0.16);
-      border-radius: 12px;
+      background: var(--glass-card);
+      border: 1px solid var(--silver-line);
+      border-radius: 11px;
       padding: 12px 14px;
-      box-shadow: 0 3px 12px rgba(24, 48, 73, 0.05);
-      animation: fadeIn 0.22s ease;
+      box-shadow: 0 3px 12px rgba(4, 9, 15, 0.24);
+      animation: fadeIn 0.18s ease;
     }
     .post-card, .mail-item { flex-direction: column; gap: 9px; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     .msg-content { flex: 1; min-width: 0; }
-    .msg-header { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--gold); font-weight: 600; margin-bottom: 4px; }
-    .msg-text { font-size: 0.94rem; line-height: 1.58; color: var(--ink-primary); word-break: break-word; white-space: pre-wrap; }
+    .msg-header { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--gold-bright); font-weight: 600; margin-bottom: 4px; }
+    .msg-text { font-size: 0.94rem; line-height: 1.58; color: var(--ivory); word-break: break-word; white-space: pre-wrap; }
 
-    /* Preserves exact original aspect ratio */
+    /* Preserves exact original aspect ratio (#5) */
     .media-frame {
       display: flex;
       justify-content: flex-start;
@@ -645,35 +599,35 @@
       max-height: 460px;
       object-fit: contain;
       align-self: flex-start;
-      border-radius: 10px;
-      border: 1px solid var(--hairline);
+      border-radius: 9px;
+      border: 1px solid var(--gold-line);
       display: block;
       cursor: zoom-in;
-      background: rgba(226, 236, 245, 0.45);
-      box-shadow: 0 4px 14px rgba(24, 48, 73, 0.08);
+      background: rgba(6, 11, 18, 0.5);
     }
 
-    /* Heart Like Button (Single-Like Toggle) */
+    /* Heart Like Button (#16) */
     .like-btn {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: rgba(246, 250, 254, 0.9);
-      color: var(--ink-secondary);
-      border: 1px solid var(--hairline-strong);
+      background: rgba(9, 15, 23, 0.65);
+      color: var(--ivory-soft);
+      border: 1px solid var(--gold-line);
       padding: 5px 13px;
       border-radius: 20px;
       font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
       box-shadow: none;
-      transition: all 0.18s ease;
+      transition: all 0.16s ease;
     }
     .like-btn:hover {
       border-color: var(--heart-red);
-      color: var(--heart-red);
-      background: rgba(255, 241, 244, 0.9);
+      color: #FFE4E9;
+      background: rgba(244, 63, 94, 0.14);
       transform: none;
+      filter: none;
     }
     .like-btn .heart-svg {
       width: 16px;
@@ -682,8 +636,8 @@
     }
     .like-btn.liked {
       color: var(--heart-red);
-      border-color: rgba(225, 29, 72, 0.45);
-      background: rgba(255, 236, 240, 0.92);
+      border-color: rgba(244, 63, 94, 0.55);
+      background: rgba(244, 63, 94, 0.16);
     }
     .like-btn.liked .heart-svg {
       fill: var(--heart-red);
@@ -696,12 +650,11 @@
     .input-row input[type="text"] { flex: 1; height: 39px; }
 
     .composer-card {
-      background: var(--glass-card);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--glass-border);
-      outline: 1px solid var(--hairline);
-      border-radius: 14px;
+      background: var(--glass-panel);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--gold-line);
+      border-radius: 12px;
       padding: 13px;
       display: flex;
       flex-direction: column;
@@ -720,8 +673,8 @@
       max-width: 100%;
       max-height: 220px;
       object-fit: contain;
-      border-radius: 9px;
-      border: 1px solid var(--hairline-strong);
+      border-radius: 8px;
+      border: 1px solid var(--gold-line-strong);
       display: block;
     }
     .composer-preview-clear {
@@ -732,14 +685,129 @@
       height: 24px;
       padding: 0;
       border-radius: 50%;
-      background: rgba(22, 37, 54, 0.86);
-      color: #FFFFFF;
-      border: 1px solid rgba(255, 255, 255, 0.65);
+      background: rgba(9, 14, 22, 0.88);
+      color: var(--ivory);
+      border: 1px solid var(--gold);
       font-size: 0.78rem;
       line-height: 1;
     }
 
-    /* Mist Zen Mode (Pure Hallstatt View) */
+    /* ============================================================
+       COL 4: RENAISSANCE MARBLE SCULPTURE GALLERY WHITESPACE (#14)
+       Always visible on desktop/laptop — real David & Athena busts!
+       ============================================================ */
+    aside.sculpture-gallery {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 16px 14px 18px 4px;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .sculpture-stage {
+      position: sticky;
+      bottom: 18px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: auto;
+    }
+    .sculpture-spotlight {
+      position: relative;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      padding-top: 12px;
+    }
+    /* Subtle gallery ambient halo behind white Carrara marble */
+    .sculpture-spotlight::before {
+      content: '';
+      position: absolute;
+      bottom: 10%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 190px;
+      height: 240px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(235, 224, 198, 0.16) 0%, rgba(180, 206, 232, 0.06) 50%, transparent 74%);
+      pointer-events: none;
+    }
+    .sculpture-img {
+      position: relative;
+      z-index: 2;
+      width: auto;
+      max-width: 100%;
+      max-height: min(44vh, 360px);
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.62));
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      user-select: none;
+    }
+    .sculpture-img:hover {
+      transform: translateY(-3px);
+    }
+    .sculpture-plaque {
+      margin-top: 8px;
+      width: 100%;
+      max-width: 196px;
+      padding: 8px 11px;
+      background: rgba(9, 15, 23, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--gold-line);
+      border-radius: 9px;
+      text-align: center;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+    }
+    .plaque-name {
+      font-family: 'Cinzel', serif;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 2.2px;
+      color: var(--gold-bright);
+    }
+    .plaque-sub {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 2px;
+      letter-spacing: 0.6px;
+    }
+    .plaque-switcher {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 7px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(212, 180, 114, 0.18);
+    }
+    .plaque-chip {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid rgba(212, 180, 114, 0.24);
+      padding: 2px 9px;
+      border-radius: 99px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      box-shadow: none;
+    }
+    .plaque-chip:hover {
+      color: var(--ivory);
+      border-color: var(--gold);
+      transform: none;
+      filter: none;
+    }
+    .plaque-chip.active {
+      background: rgba(212, 180, 114, 0.22);
+      color: var(--gold-bright);
+      border-color: var(--gold-bright);
+    }
+
+    /* Mist Zen Mode (Pure Hallstatt + Marble Sculptures Showcase) */
     body.mist-zen header,
     body.mist-zen .context-panel,
     body.mist-zen main {
@@ -752,59 +820,57 @@
       left: 50%;
       transform: translateX(-50%);
       z-index: 80;
-      background: rgba(248, 252, 255, 0.85);
-      backdrop-filter: blur(14px);
-      color: var(--alpine-navy);
-      border: 1px solid var(--gold-border);
-      padding: 9px 20px;
+      background: rgba(9, 15, 23, 0.84);
+      backdrop-filter: blur(10px);
+      color: var(--gold-bright);
+      border: 1px solid var(--gold-line-strong);
+      padding: 9px 22px;
       border-radius: 999px;
-      box-shadow: 0 8px 26px rgba(24, 48, 73, 0.18);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
     }
 
-    /* Modals — Frosted Pearl Glass over Hallstatt Lake */
+    /* Modals — Luxury Obsidian Glass over Hallstatt Lake */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(20, 38, 56, 0.42);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: rgba(5, 9, 15, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 100;
       padding: 16px;
     }
-    /* On initial login modal, let the misty Hallstatt Lake shine clearly behind the glass card! */
+    /* On initial login, let the real Hallstatt Lake & Alps shine clearly behind the obsidian glass card */
     #auth-modal.modal-backdrop {
-      background: rgba(210, 228, 242, 0.22);
-      backdrop-filter: blur(3px);
-      -webkit-backdrop-filter: blur(3px);
+      background: rgba(6, 11, 18, 0.26);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
     }
     .modal-card {
-      background: rgba(249, 252, 255, 0.88);
-      backdrop-filter: blur(22px) saturate(145%);
-      -webkit-backdrop-filter: blur(22px) saturate(145%);
-      border: 1px solid rgba(255, 255, 255, 0.92);
-      outline: 1px solid var(--gold-border);
-      border-radius: 16px;
+      background: rgba(11, 18, 28, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--gold-line-strong);
+      border-radius: 15px;
       width: 100%;
-      max-width: 440px;
+      max-width: 448px;
       padding: 26px 24px;
       display: flex;
       flex-direction: column;
       gap: 13px;
-      box-shadow: 0 20px 54px rgba(20, 40, 62, 0.20);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 245, 220, 0.12);
     }
     .auth-crest {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 12px;
+      gap: 14px;
       margin-bottom: 2px;
     }
-    .auth-crest .athenian-column {
-      width: 18px;
-      height: 40px;
+    .auth-crest .athenian-column-img {
+      height: 44px;
     }
     .lightbox-img {
       width: auto;
@@ -813,10 +879,42 @@
       max-height: 88vh;
       object-fit: contain;
       border-radius: 10px;
-      border: 2px solid rgba(255, 255, 255, 0.85);
-      box-shadow: 0 22px 56px rgba(15, 30, 48, 0.45);
+      border: 1px solid var(--gold-line-strong);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
     }
     .roster-card { max-width: 560px; }
+    .assets-card { max-width: 600px; }
+    .asset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      max-height: 56vh;
+      overflow-y: auto;
+    }
+    .asset-slot {
+      background: rgba(8, 13, 21, 0.72);
+      border: 1px solid var(--gold-line);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .asset-thumb-box {
+      height: 112px;
+      border-radius: 7px;
+      background: repeating-conic-gradient(rgba(255,255,255,0.05) 0% 25%, rgba(0,0,0,0.22) 0% 50%) 50% / 14px 14px;
+      border: 1px solid var(--silver-line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .asset-thumb-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
     .roster-list {
       max-height: 360px;
       overflow-y: auto;
@@ -830,17 +928,17 @@
       justify-content: space-between;
       gap: 10px;
       padding: 10px 12px;
-      background: rgba(255, 255, 255, 0.88);
-      border: 1px solid var(--hairline);
-      border-radius: 10px;
+      background: rgba(16, 25, 38, 0.82);
+      border: 1px solid var(--gold-line);
+      border-radius: 9px;
     }
     .call-card { max-width: 680px; align-items: center; }
     .video-stage {
       width: 100%;
       aspect-ratio: 16 / 10;
-      background: #132232;
-      border: 1px solid var(--hairline-strong);
-      border-radius: 12px;
+      background: #070C12;
+      border: 1px solid var(--gold-line);
+      border-radius: 11px;
       position: relative;
       overflow: hidden;
       display: flex;
@@ -857,53 +955,58 @@
       object-fit: cover;
       border-radius: 8px;
       border: 1.5px solid var(--gold-bright);
-      background: #1C3146;
+      background: #101A26;
     }
     .call-controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
     .modal-title {
       font-family: 'Cinzel', 'Noto Serif TC', serif;
-      color: var(--alpine-navy);
-      font-size: 1.22rem;
+      color: var(--gold-bright);
+      font-size: 1.18rem;
       font-weight: 700;
       text-align: center;
-      letter-spacing: 1px;
+      letter-spacing: 1.2px;
     }
     .otp-input {
       text-align: center;
       font-size: 1.5rem;
       letter-spacing: 8px;
       font-weight: 700;
-      color: var(--alpine-navy);
+      color: var(--gold-bright);
     }
     .hidden { display: none !important; }
 
-    /* Custom subtle scrollbar */
-    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    /* Refined Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(96, 128, 158, 0.34); border-radius: 99px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(96, 128, 158, 0.54); }
+    ::-webkit-scrollbar-thumb { background: rgba(212, 180, 114, 0.30); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(212, 180, 114, 0.56); }
 
-    @media (max-width: 1180px) {
-      .statue-athena-wrap { display: none; }
-      .statue-david-wrap { opacity: 0.22; width: 185px; }
+    @media (min-width: 1460px) {
+      .app-shell { grid-template-columns: 68px 248px minmax(0, 1fr) 268px; }
+      .sculpture-img { max-height: min(48vh, 410px); }
     }
-    @media (max-width: 860px) {
+    @media (max-width: 1180px) {
+      .app-shell { grid-template-columns: 64px 218px minmax(0, 1fr) 184px; }
+      .sculpture-img { max-height: 300px; }
+    }
+    @media (max-width: 960px) {
       .app-shell {
         grid-template-columns: 1fr;
-        padding-bottom: 68px;
+        padding-bottom: 66px;
       }
+      aside.sculpture-gallery { display: none; }
       .icon-rail {
         position: fixed;
         left: 0;
         right: 0;
         bottom: 0;
         top: auto;
-        height: 64px;
+        height: 62px;
         flex-direction: row;
         justify-content: space-around;
         padding: 6px 10px;
         border-right: none;
-        border-top: 1px solid var(--hairline);
+        border-top: 1px solid var(--gold-line);
         z-index: 40;
       }
       .rail-group {
@@ -913,316 +1016,32 @@
         gap: 6px;
       }
       .rail-spacer, .rail-divider { display: none; }
-      .rail-btn.active::before { display: none; }
-      .rail-btn::after { display: none; }
+      .rail-btn.active::before, .rail-btn::after { display: none; }
       aside.context-panel {
         border-right: none;
-        border-bottom: 1px solid var(--hairline);
+        border-bottom: 1px solid var(--gold-line);
       }
-      .athenian-column { width: 20px; height: 44px; }
-      .statue-david-wrap { display: none; }
+      .athenian-column-img { height: 46px; }
       .chat-box, .feed-box, .mail-box { height: 52vh; min-height: 340px; }
+      .asset-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <!-- ============================================================
-       LAYER 0: HALLSTATT LAKE AT MORNING MIST (晨霧微光・偏藍白清冷)
+       LAYER 0: REAL HALLSTATT MORNING MIST PHOTOGRAPH
        ============================================================ -->
   <div class="hallstatt-backdrop" aria-hidden="true">
-    <svg class="hallstatt-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#EBF3F9" />
-          <stop offset="32%" stop-color="#D7E6F2" />
-          <stop offset="60%" stop-color="#B9D0E2" />
-          <stop offset="100%" stop-color="#96B4CC" />
-        </linearGradient>
-        <radialGradient id="morningGlow" cx="34%" cy="22%" r="48%">
-          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.92" />
-          <stop offset="42%" stop-color="#F1F7FC" stop-opacity="0.45" />
-          <stop offset="100%" stop-color="#C8DCEB" stop-opacity="0" />
-        </radialGradient>
-        <linearGradient id="peakFar" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#BED2E3" />
-          <stop offset="100%" stop-color="#96B2C9" />
-        </linearGradient>
-        <linearGradient id="peakMid" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#9BB6CC" />
-          <stop offset="100%" stop-color="#6F8FA9" />
-        </linearGradient>
-        <linearGradient id="peakNearLeft" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#6F8EA8" />
-          <stop offset="100%" stop-color="#486783" />
-        </linearGradient>
-        <linearGradient id="peakNearRight" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#5F7E99" />
-          <stop offset="100%" stop-color="#3C5974" />
-        </linearGradient>
-        <linearGradient id="lakeGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#7E9EB8" />
-          <stop offset="22%" stop-color="#9BB7CD" />
-          <stop offset="56%" stop-color="#BDD3E4" />
-          <stop offset="100%" stop-color="#90AFC8" />
-        </linearGradient>
-        <linearGradient id="mistBand" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#F5FAFE" stop-opacity="0" />
-          <stop offset="50%" stop-color="#F5FAFE" stop-opacity="0.72" />
-          <stop offset="100%" stop-color="#E7F1F8" stop-opacity="0" />
-        </linearGradient>
-        <filter id="softBlur" x="-10%" y="-10%" width="120%" height="120%">
-          <feGaussianBlur stdDeviation="8" />
-        </filter>
-        <filter id="waterBlur" x="-5%" y="-5%" width="110%" height="110%">
-          <feGaussianBlur stdDeviation="2.5 5" />
-        </filter>
-      </defs>
-
-      <!-- Sky & Pale Morning Sun Glow -->
-      <rect width="1600" height="585" fill="url(#skyGrad)" />
-      <rect width="1600" height="585" fill="url(#morningGlow)" />
-
-      <!-- Far Distant Dachstein Alpine Ridges -->
-      <path d="M0 430 L120 318 L240 356 L380 236 L520 310 L650 205 L790 296 L940 245 L1085 186 L1240 278 L1400 220 L1600 315 L1600 585 L0 585 Z" fill="url(#peakFar)" opacity="0.82" />
-      <!-- Snow-dusted high ridges -->
-      <path d="M380 236 L422 268 L398 272 L372 254 Z M650 205 L698 242 L670 248 L636 226 Z M1085 186 L1140 228 L1106 232 L1070 212 Z" fill="#F4F9FD" opacity="0.65" />
-
-      <!-- Mid-ground Misty Alpine Slopes -->
-      <path d="M0 475 L155 340 L315 395 L490 298 L690 412 L875 345 L1060 398 L1275 275 L1465 335 L1600 280 L1600 585 L0 585 Z" fill="url(#peakMid)" opacity="0.88" />
-
-      <!-- Valley Morning Mist Blanket between peaks -->
-      <rect x="0" y="340" width="1600" height="170" fill="url(#mistBand)" filter="url(#softBlur)" opacity="0.72" />
-
-      <!-- Near Left Wooded Slope Framing Hallstätter See -->
-      <path d="M0 245 L130 335 L265 445 L420 538 L520 585 L0 585 Z" fill="url(#peakNearLeft)" opacity="0.84" />
-      <!-- Near Right Steep Hallstatt Mountain & Terraced Slope -->
-      <path d="M980 585 L1120 492 L1240 375 L1420 265 L1600 210 L1600 585 Z" fill="url(#peakNearRight)" opacity="0.90" />
-
-      <!-- Iconic Hallstatt Lakeside Village & Evangelical Church Spire (Right Shoreline) -->
-      <g id="hallstatt-village" opacity="0.92">
-        <!-- Stone seawall & shoreline promenade -->
-        <path d="M1030 585 L1055 568 L1595 562 L1600 585 Z" fill="#526C84" />
-        <!-- Clustered Austrian lakeside houses (stepped up the cliff) -->
-        <!-- Lower row by water -->
-        <rect x="1102" y="540" width="34" height="28" fill="#DCE6EE" />
-        <polygon points="1099,540 1119,527 1139,540" fill="#465E75" />
-        <rect x="1138" y="534" width="42" height="34" fill="#E8EEF3" />
-        <polygon points="1135,534 1159,518 1183,534" fill="#3D556C" />
-        <rect x="1182" y="528" width="38" height="40" fill="#D2DEE8" />
-        <polygon points="1179,528 1201,514 1223,528" fill="#4C647B" />
-        <!-- Iconic Hallstatt Evangelical Church & Needle Spire -->
-        <rect x="1224" y="504" width="26" height="63" fill="#EBF2F7" />
-        <rect x="1231" y="470" width="12" height="36" fill="#E3ECF3" />
-        <polygon points="1237,406 1229,472 1245,472" fill="#364E66" />
-        <line x1="1237" y1="398" x2="1237" y2="408" stroke="#364E66" stroke-width="1.6" />
-        <rect x="1235" y="480" width="4" height="7" rx="2" fill="#5D7791" />
-        <!-- Neighbouring heritage chalets -->
-        <rect x="1252" y="526" width="46" height="41" fill="#DCE6EE" />
-        <polygon points="1249,526 1275,510 1301,526" fill="#475F76" />
-        <rect x="1300" y="518" width="52" height="48" fill="#E9EFF4" />
-        <polygon points="1296,518 1326,499 1356,518" fill="#3B536A" />
-        <rect x="1354" y="524" width="44" height="42" fill="#CDDCE7" />
-        <polygon points="1351,524 1376,508 1401,524" fill="#4B647B" />
-        <!-- Upper terraced houses nestled in mist -->
-        <rect x="1282" y="486" width="36" height="28" fill="#DFE9F0" opacity="0.86" />
-        <polygon points="1279,486 1300,473 1321,486" fill="#496178" opacity="0.86" />
-        <rect x="1332" y="472" width="42" height="32" fill="#E4EDF4" opacity="0.84" />
-        <polygon points="1329,472 1353,457 1377,472" fill="#435C73" opacity="0.84" />
-        <rect x="1398" y="492" width="48" height="38" fill="#DAE5EE" opacity="0.84" />
-        <polygon points="1394,492 1422,475 1450,492" fill="#405870" opacity="0.84" />
-        <!-- Faint warm morning lantern windows -->
-        <g fill="#F6DFB0" opacity="0.72">
-          <rect x="1148" y="544" width="4" height="5" />
-          <rect x="1162" y="544" width="4" height="5" />
-          <rect x="1196" y="539" width="4" height="5" />
-          <rect x="1264" y="538" width="4" height="5" />
-          <rect x="1276" y="538" width="4" height="5" />
-          <rect x="1315" y="531" width="5" height="6" />
-          <rect x="1331" y="531" width="5" height="6" />
-          <rect x="1368" y="536" width="4" height="5" />
-          <rect x="1346" y="484" width="4" height="4" />
-        </g>
-        <!-- Subtle shoreline pines -->
-        <path d="M1076 570 L1084 544 L1092 570 Z M1088 570 L1095 549 L1102 570 Z M1448 564 L1458 530 L1468 564 Z M1464 564 L1476 524 L1488 564 Z" fill="#3B566E" opacity="0.82" />
-      </g>
-
-      <!-- Calm Glassy Hallstätter See Lake Water -->
-      <rect x="0" y="584" width="1600" height="316" fill="url(#lakeGrad)" />
-
-      <!-- Mirrored Reflection of Mountains & Hallstatt Spire in Lake -->
-      <g opacity="0.34" filter="url(#waterBlur)" transform="translate(0, 1168) scale(1, -1)">
-        <path d="M0 475 L155 340 L315 395 L490 298 L690 412 L875 345 L1060 398 L1275 275 L1465 335 L1600 280 L1600 585 L0 585 Z" fill="#5D7D99" />
-        <path d="M980 585 L1120 492 L1240 375 L1420 265 L1600 210 L1600 585 Z" fill="#3B5770" />
-        <rect x="1138" y="534" width="42" height="34" fill="#EFF5FA" />
-        <rect x="1224" y="504" width="26" height="63" fill="#F2F7FB" />
-        <polygon points="1237,406 1229,472 1245,472" fill="#324A62" />
-        <rect x="1300" y="518" width="52" height="48" fill="#EFF5FA" />
-      </g>
-
-      <!-- Delicate Horizontal Lake Shimmer Ripples -->
-      <g stroke="#F4F9FD" stroke-linecap="round" opacity="0.40">
-        <line x1="180" y1="628" x2="340" y2="628" stroke-width="1.4" />
-        <line x1="560" y1="652" x2="780" y2="652" stroke-width="1.6" />
-        <line x1="1080" y1="636" x2="1320" y2="636" stroke-width="1.4" />
-        <line x1="390" y1="704" x2="620" y2="704" stroke-width="1.8" />
-        <line x1="880" y1="736" x2="1190" y2="736" stroke-width="1.5" />
-        <line x1="120" y1="788" x2="430" y2="788" stroke-width="1.7" />
-        <line x1="720" y1="822" x2="1040" y2="822" stroke-width="1.8" />
-      </g>
-
-      <!-- Solitary Traditional Hallstatt Wooden Boat (Plätte) -->
-      <g transform="translate(650, 676)" opacity="0.62">
-        <path d="M0 0 L48 0 L41 6 L6 6 Z" fill="#3B5268" />
-        <line x1="18" y1="0" x2="18" y2="-8" stroke="#3B5268" stroke-width="1.4" />
-        <path d="M-8 9 Q24 12 58 9" stroke="#F4F9FD" stroke-width="1.2" fill="none" opacity="0.7" />
-      </g>
-
-      <!-- Soft Low-Lying Morning Fog Floating Over the Lake Horizon -->
-      <rect x="0" y="520" width="1600" height="120" fill="url(#mistBand)" filter="url(#softBlur)" opacity="0.80" />
-    </svg>
-    <div class="mist-veil"></div>
-    <div class="mist-veil-2"></div>
+    <img id="bg-hallstatt-img" class="hallstatt-photo" src="/asset/hallstatt" alt="" decoding="async" fetchpriority="high" />
+    <div class="hallstatt-scrim"></div>
   </div>
 
   <!-- ============================================================
-       LAYER 1: RENAISSANCE MARBLE SCULPTURES IN WHITESPACE (#14)
-       ============================================================ -->
-  <div class="sculpture-layer" aria-hidden="true">
-    <!-- Michelangelo's David (大衛像) — Sculpted Chiaroscuro Marble Relief (Right Whitespace) -->
-    <div class="statue-david-wrap">
-      <svg viewBox="0 0 320 440" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="marbleLight" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#FFFFFF" />
-            <stop offset="52%" stop-color="#E4EDF5" />
-            <stop offset="100%" stop-color="#A6BDD2" />
-          </linearGradient>
-          <linearGradient id="marbleShade" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#B8CCE0" />
-            <stop offset="100%" stop-color="#6E8AA5" />
-          </linearGradient>
-          <linearGradient id="plinthGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#EBF2F8" />
-            <stop offset="100%" stop-color="#9DB6CC" />
-          </linearGradient>
-        </defs>
-
-        <!-- Classical Marble Shoulders & Draped Torso -->
-        <path d="M56 392 C66 332 94 294 128 282 L144 242 L202 246 L216 284 C252 298 278 334 288 392 Z" fill="url(#marbleLight)" stroke="#6D88A3" stroke-width="1.3" />
-        <!-- Clavicle & Classical Torso Shading -->
-        <path d="M126 286 Q168 308 214 288 Q196 322 168 326 Q138 320 126 286 Z" fill="url(#marbleShade)" opacity="0.45" />
-        <path d="M196 246 L216 284 C248 298 272 332 284 392 L222 392 C214 344 202 308 188 284 Z" fill="url(#marbleShade)" opacity="0.42" />
-        <!-- Diagonal Renaissance Sling Strap across Left Shoulder (David's signature sling) -->
-        <path d="M214 284 C194 318 158 358 118 392 L144 392 C180 360 212 326 232 292 Z" fill="#FFFFFF" stroke="#7A95B0" stroke-width="1.1" opacity="0.86" />
-
-        <!-- Sculpted Neck -->
-        <path d="M138 208 L138 256 C152 272 184 274 202 254 L204 204 Z" fill="url(#marbleLight)" stroke="#6D88A3" stroke-width="1.2" />
-        <path d="M178 214 L182 260 C192 256 200 250 202 242 L204 206 Z" fill="url(#marbleShade)" opacity="0.48" />
-        <path d="M148 228 Q162 252 178 266" stroke="#7894AF" stroke-width="1.4" fill="none" opacity="0.65" />
-
-        <!-- Head & Noble Classical Face (Three-Quarter Turn) -->
-        <path d="M124 128 C118 156 120 186 132 208 C144 228 164 236 184 230 C206 222 216 196 218 166 C220 134 206 106 172 104 C144 102 128 112 124 128 Z" fill="url(#marbleLight)" stroke="#6D88A3" stroke-width="1.3" />
-        <!-- Cheekbone & Jaw Chiaroscuro -->
-        <path d="M174 124 C196 130 212 154 210 186 C208 208 194 224 176 229 C192 214 196 190 192 164 C188 144 180 132 174 124 Z" fill="url(#marbleShade)" opacity="0.46" />
-        <!-- Furrowed Heroic Brow & Aquiline Nose -->
-        <path d="M130 148 Q144 142 158 148 Q170 144 184 149" stroke="#5E7B96" stroke-width="2.1" fill="none" stroke-linecap="round" />
-        <path d="M153 148 L145 178 Q151 182 158 179" stroke="#5E7B96" stroke-width="1.7" fill="none" stroke-linecap="round" />
-        <!-- Sculpted Classical Eyes (Deeply Carved) -->
-        <path d="M134 156 Q142 152 149 156 Q142 160 134 156 Z" fill="#6D89A4" opacity="0.72" />
-        <path d="M163 157 Q172 153 181 157 Q172 161 163 157 Z" fill="#6D89A4" opacity="0.72" />
-        <!-- Sculpted Lips & Chin -->
-        <path d="M142 196 Q152 192 164 196 Q153 202 142 196 Z" fill="#7D98B2" opacity="0.65" />
-        <path d="M146 210 Q154 214 162 210" stroke="#7A95B0" stroke-width="1.3" fill="none" />
-
-        <!-- Michelangelo's Signature Cascading Renaissance Curly Locks -->
-        <g fill="url(#marbleLight)" stroke="#627F9B" stroke-width="1.35">
-          <path d="M116 144 C104 126 108 98 128 84 C144 72 172 68 196 78 C222 88 238 114 236 146 C234 170 226 192 214 204 C216 184 218 158 210 136 C202 114 184 102 156 104 C138 106 124 122 116 144 Z" />
-          <!-- Layered Sculpted Curls -->
-          <path d="M118 118 C116 98 134 86 150 96 C140 106 130 112 118 118 Z" />
-          <path d="M142 86 C154 70 180 72 188 90 C172 96 156 96 142 86 Z" />
-          <path d="M178 80 C198 74 222 90 220 112 C204 106 190 96 178 80 Z" />
-          <path d="M204 108 C226 112 238 132 228 154 C214 144 208 128 204 108 Z" />
-          <path d="M208 148 C228 154 234 176 218 194 C210 180 208 166 208 148 Z" />
-          <path d="M112 134 C104 148 110 166 122 172 C120 158 118 146 112 134 Z" />
-          <path d="M132 104 C146 94 166 96 176 108 C160 112 144 112 132 104 Z" />
-          <path d="M168 102 C186 98 204 112 206 128 C192 122 180 114 168 102 Z" />
-        </g>
-
-        <!-- Classical Architectural Pedestal Plinth -->
-        <rect x="44" y="392" width="256" height="10" rx="2" fill="url(#plinthGrad)" stroke="#6D88A3" stroke-width="1.2" />
-        <rect x="54" y="402" width="236" height="32" fill="url(#plinthGrad)" stroke="#6D88A3" stroke-width="1.1" />
-        <text x="172" y="422" text-anchor="middle" font-family="Cinzel, serif" font-size="10.5" letter-spacing="4" fill="#4D6882" opacity="0.85">DAVID · MDIV</text>
-      </svg>
-    </div>
-
-    <!-- Secondary Classical Renaissance Bust & Laurel Medallion (Left-Center Lower Whitespace) -->
-    <div class="statue-athena-wrap">
-      <svg viewBox="0 0 220 300" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="bustWhite" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#FFFFFF" />
-            <stop offset="100%" stop-color="#B0C5D8" />
-          </linearGradient>
-        </defs>
-        <!-- Subtle Classical Niche Arch -->
-        <path d="M24 286 L24 112 A86 86 0 0 1 196 112 L196 286" fill="none" stroke="#6E8BA6" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.55" />
-        <!-- Classical Winged / Draped Bust Silhouette -->
-        <path d="M46 272 C56 226 78 202 98 194 L104 168 L136 168 L142 194 C162 204 180 228 188 272 Z" fill="url(#bustWhite)" stroke="#6D88A3" stroke-width="1.2" />
-        <!-- Classical Draped Fold Lines -->
-        <path d="M74 222 Q116 244 156 220 M66 248 Q116 266 168 244" stroke="#7A95B0" stroke-width="1.2" fill="none" opacity="0.7" />
-        <!-- Classical Profile Head (Venus / Athena) -->
-        <path d="M96 102 C92 126 96 154 108 168 C120 176 136 172 144 156 C152 140 152 114 140 96 C128 80 102 84 96 102 Z" fill="url(#bustWhite)" stroke="#6D88A3" stroke-width="1.2" />
-        <!-- Classical Greek Chignon Hair Bun & Laurel Crown -->
-        <path d="M84 106 C80 86 98 70 122 72 C142 74 156 88 152 108 C142 96 126 92 108 96 C96 98 90 104 84 106 Z" fill="#EDF4F9" stroke="#6D88A3" stroke-width="1.2" />
-        <circle cx="84" cy="112" r="14" fill="#E6EFF6" stroke="#6D88A3" stroke-width="1.2" />
-        <!-- Pedestal -->
-        <rect x="38" y="272" width="156" height="22" fill="#DCE8F2" stroke="#6D88A3" stroke-width="1.1" />
-        <text x="116" y="287" text-anchor="middle" font-family="Cinzel, serif" font-size="9" letter-spacing="3.5" fill="#4D6882" opacity="0.82">ARS LONGA</text>
-      </svg>
-    </div>
-  </div>
-
-  <!-- ============================================================
-       LAYER 2: HEADER WITH SYMMETRICAL ATHENIAN IONIC COLUMNS (#8)
+       LAYER 1: HEADER WITH REAL MARBLE ATHENIAN IONIC COLUMNS (#8)
        ============================================================ -->
   <header>
     <div class="title-temple-lockup">
-      <!-- Left Athenian Ionic Column -->
-      <svg class="athenian-column" viewBox="0 0 36 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <defs>
-          <linearGradient id="colShaft" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#D4E1EC" />
-            <stop offset="35%" stop-color="#FFFFFF" />
-            <stop offset="72%" stop-color="#DCE7F0" />
-            <stop offset="100%" stop-color="#9EB4C9" />
-          </linearGradient>
-          <linearGradient id="colGold" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#B89B62" />
-            <stop offset="50%" stop-color="#E2CA96" />
-            <stop offset="100%" stop-color="#9B7E47" />
-          </linearGradient>
-        </defs>
-        <!-- Abacus -->
-        <rect x="3" y="3" width="30" height="3.5" rx="1" fill="url(#colGold)" />
-        <!-- Ionic Volutes (Scrolls) -->
-        <circle cx="7.5" cy="10.5" r="4.5" fill="url(#colShaft)" stroke="#8A6F3D" stroke-width="1.1" />
-        <circle cx="7.5" cy="10.5" r="1.7" fill="none" stroke="#8A6F3D" stroke-width="0.9" />
-        <circle cx="28.5" cy="10.5" r="4.5" fill="url(#colShaft)" stroke="#8A6F3D" stroke-width="1.1" />
-        <circle cx="28.5" cy="10.5" r="1.7" fill="none" stroke="#8A6F3D" stroke-width="0.9" />
-        <rect x="9" y="7" width="18" height="5.5" fill="url(#colShaft)" stroke="#7F98B0" stroke-width="0.7" />
-        <rect x="8.5" y="13" width="19" height="2.4" rx="1" fill="url(#colGold)" />
-        <!-- Fluted Column Shaft -->
-        <rect x="10.5" y="15.4" width="15" height="54.6" fill="url(#colShaft)" stroke="#7E97B0" stroke-width="0.8" />
-        <line x1="13.5" y1="16" x2="13.5" y2="69.5" stroke="#8AA4BC" stroke-width="0.75" />
-        <line x1="16.5" y1="16" x2="16.5" y2="69.5" stroke="#8AA4BC" stroke-width="0.75" />
-        <line x1="19.5" y1="16" x2="19.5" y2="69.5" stroke="#8AA4BC" stroke-width="0.75" />
-        <line x1="22.5" y1="16" x2="22.5" y2="69.5" stroke="#8AA4BC" stroke-width="0.75" />
-        <!-- Attic Stepped Base -->
-        <rect x="8" y="70" width="20" height="2.6" rx="1" fill="url(#colGold)" />
-        <rect x="6" y="72.6" width="24" height="2.8" rx="1" fill="url(#colShaft)" stroke="#7E97B0" stroke-width="0.7" />
-        <rect x="3.5" y="75.4" width="29" height="3.2" rx="1" fill="url(#colGold)" />
-      </svg>
-
+      <img class="athenian-column-img js-column-img" src="/asset/column" alt="" aria-hidden="true" />
       <div class="title-center-text">
         <div class="art-title">Imperium Arcanum Liberum Utopicum Novi Saeculi</div>
         <div class="motto-row">
@@ -1231,36 +1050,18 @@
           <span class="motto-rule"></span>
         </div>
       </div>
-
-      <!-- Right Athenian Ionic Column -->
-      <svg class="athenian-column" viewBox="0 0 36 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <rect x="3" y="3" width="30" height="3.5" rx="1" fill="url(#colGold)" />
-        <circle cx="7.5" cy="10.5" r="4.5" fill="url(#colShaft)" stroke="#8A6F3D" stroke-width="1.1" />
-        <circle cx="7.5" cy="10.5" r="1.7" fill="none" stroke="#8A6F3D" stroke-width="0.9" />
-        <circle cx="28.5" cy="10.5" r="4.5" fill="url(#colShaft)" stroke="#8A6F3D" stroke-width="1.1" />
-        <circle cx="28.5" cy="10.5" r="1.7" fill="none" stroke="#8A6F3D" stroke-width="0.9" />
-        <rect x="9" y="7" width="18" height="5.5" fill="url(#colShaft)" stroke="#7F98B0" stroke-width="0.7" />
-        <rect x="8.5" y="13" width="19" height="2.4" rx="1" fill="url(#colGold)" />
-        <rect x="10.5" y="15.4" width="15" height="54.6" fill="url(#colShaft)" stroke="#7E97B0" stroke-width="0.8" />
-        <line x1="13.5" y1="16" x2="13.5" y2="69.5" stroke="#8AA4BC" stroke-width="0.75" />
-        <line x1="16.5" y1="16" x2="16.5" y2="69.5" stroke="#8AA4BC" stroke-width="0.75" />
-        <line x1="19.5" y1="16" x2="19.5" y2="69.5" stroke="#8AA4BC" stroke-width="0.75" />
-        <line x1="22.5" y1="16" x2="22.5" y2="69.5" stroke="#8AA4BC" stroke-width="0.75" />
-        <rect x="8" y="70" width="20" height="2.6" rx="1" fill="url(#colGold)" />
-        <rect x="6" y="72.6" width="24" height="2.8" rx="1" fill="url(#colShaft)" stroke="#7E97B0" stroke-width="0.7" />
-        <rect x="3.5" y="75.4" width="29" height="3.2" rx="1" fill="url(#colGold)" />
-      </svg>
+      <img class="athenian-column-img js-column-img" src="/asset/column" alt="" aria-hidden="true" />
     </div>
   </header>
 
   <!-- ============================================================
-       LAYER 3: APP SHELL
+       LAYER 2: 4-COLUMN LUXURY SHELL
        ============================================================ -->
   <div class="app-shell">
-    <!-- Far-Left Minimalist Line-Art Icon Navigation Rail (#13 & #10) -->
+    <!-- Col 1: Far-Left Minimalist Line-Art Icon Navigation Rail (#13 & #10) -->
     <nav class="icon-rail" aria-label="功能導覽">
       <div class="rail-group">
-        <!-- 1. Channels (Speech Bubbles) -->
+        <!-- 1. Channels (Speech Bubble) -->
         <button class="rail-btn active" id="tab-channels" data-tooltip="加密頻道" onclick="switchView('channels')">
           <svg viewBox="0 0 24 24">
             <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
@@ -1268,7 +1069,7 @@
           <span id="badge-channels" class="notify-badge hidden">0</span>
         </button>
 
-        <!-- 2. Plaza (Athenian Classical Temple) -->
+        <!-- 2. Plaza (Greek Classical Temple) -->
         <button class="rail-btn" id="tab-plaza" data-tooltip="帝國廣場" onclick="switchView('plaza')">
           <svg viewBox="0 0 24 24">
             <path d="M3 21h18" />
@@ -1282,7 +1083,7 @@
           <span id="badge-plaza" class="notify-badge hidden">0</span>
         </button>
 
-        <!-- 3. Friends DM & Calls (Minimalist Paper Plane — 紙飛機) -->
+        <!-- 3. Friends DM & Calls (Paper Plane — 紙飛機) -->
         <button class="rail-btn" id="tab-dm" data-tooltip="密友私訊與通話" onclick="switchView('dm')">
           <svg viewBox="0 0 24 24">
             <line x1="22" y1="2" x2="11" y2="13" />
@@ -1291,7 +1092,7 @@
           <span id="badge-dm" class="notify-badge hidden">0</span>
         </button>
 
-        <!-- 4. Encrypted Mail (Minimalist Envelope — 信封) -->
+        <!-- 4. Encrypted Mail (Envelope — 信封) -->
         <button class="rail-btn" id="tab-mail" data-tooltip="加密信箱" onclick="switchView('mail')">
           <svg viewBox="0 0 24 24">
             <rect x="2" y="4" width="20" height="16" rx="2.5" />
@@ -1304,7 +1105,7 @@
       <div class="rail-divider"></div>
 
       <div class="rail-group">
-        <!-- Admin Roster (Crown Line Icon) -->
+        <!-- Admin Member Roster -->
         <button class="rail-btn hidden" id="rail-roster" data-tooltip="成員名單（作者限定）" onclick="openRosterModal()">
           <svg viewBox="0 0 24 24">
             <path d="M3 18h18l-2-11-4.5 4.5L12 5l-2.5 6.5L5 7l-2 11z" />
@@ -1317,6 +1118,15 @@
             <circle cx="12" cy="12" r="9" />
             <line x1="12" y1="8" x2="12" y2="16" />
             <line x1="8" y1="12" x2="16" y2="12" />
+          </svg>
+        </button>
+
+        <!-- Admin Gallery & Scenic Asset Studio -->
+        <button class="rail-btn hidden" id="rail-assets" data-tooltip="實景美學設定（作者限定）" onclick="openAssetsModal()">
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="3" width="18" height="18" rx="2.5" />
+            <circle cx="8.5" cy="8.5" r="1.6" />
+            <polyline points="21 15 16 10 5 21" />
           </svg>
         </button>
 
@@ -1333,8 +1143,8 @@
       <div class="rail-spacer"></div>
 
       <div class="rail-group">
-        <!-- Hallstatt Mist Pure View Toggle -->
-        <button class="rail-btn" id="rail-zen" data-tooltip="欣賞哈修塔特湖景" onclick="toggleMistZen()">
+        <!-- Pure Hallstatt Scenic View Toggle -->
+        <button class="rail-btn" id="rail-zen" data-tooltip="純享哈修塔特湖景與雕像" onclick="toggleMistZen()">
           <svg viewBox="0 0 24 24">
             <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
             <circle cx="12" cy="12" r="3" />
@@ -1352,18 +1162,18 @@
       </div>
     </nav>
 
-    <!-- Contextual Sidebar -->
+    <!-- Col 2: Context Sidebar -->
     <aside class="context-panel">
       <div class="user-box">
         <div class="user-top">
-          <img id="my-avatar" class="avatar-img" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23E3EDF5'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23244363' font-size='18'>♛</text></svg>" alt="頭像" />
+          <img id="my-avatar" class="avatar-img" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23162231'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23E6CB90' font-size='18'>♛</text></svg>" alt="頭像" />
           <div class="user-meta">
             <div id="my-username" class="user-name">未登入</div>
             <div id="my-role" class="user-badge">獨立帳戶</div>
           </div>
         </div>
         <div class="user-actions">
-          <label style="cursor:pointer; font-size:0.78rem; color:var(--alpine-navy); background:rgba(255,255,255,0.78); border:1px solid var(--hairline-strong); padding:5px 8px; border-radius:7px; font-weight:600;">
+          <label style="cursor:pointer; font-size:0.78rem; color:var(--gold-bright); background:rgba(14,22,34,0.72); border:1px solid var(--gold-line); padding:5px 8px; border-radius:7px; font-weight:600;">
             換頭像
             <input type="file" id="avatar-upload" accept="image/*" class="hidden" onchange="uploadAvatar(this)" />
           </label>
@@ -1390,13 +1200,14 @@
       <!-- Admin & Database Controls -->
       <div class="sidebar-footer">
         <div id="db-status-pill" class="db-pill hidden">資料庫檢查中...</div>
+        <button id="btn-assets" class="secondary hidden" onclick="openAssetsModal()">🎨 實景美學設定</button>
         <button id="btn-roster" class="secondary hidden" onclick="openRosterModal()">♛ 成員名單（作者限定）</button>
         <button id="btn-add-channel" class="secondary hidden" onclick="openChannelModal()">＋ 新增頻道（作者限定）</button>
         <button id="btn-claim-admin" class="secondary hidden" style="font-size:0.78rem;" onclick="openClaimAdminModal()">🔐 作者 Gmail 2FA 認證</button>
       </div>
     </aside>
 
-    <!-- Main Workspace -->
+    <!-- Col 3: Main Workspace -->
     <main>
       <div class="workspace-column">
         <div class="announcement-card">
@@ -1419,7 +1230,7 @@
             </span>
           </div>
           <div id="chat-box" class="chat-box">
-            <div style="text-align:center; color:var(--ink-muted); font-size:0.86rem; margin:auto;">
+            <div style="text-align:center; color:var(--muted); font-size:0.86rem; margin:auto;">
               選擇左側頻道並設定密鑰，即可開始端對端加密對話（秒數設為 0 即永不自毀）。
             </div>
           </div>
@@ -1447,7 +1258,7 @@
                   ＋
                   <input type="file" id="post-img-input" accept="image/*" class="hidden" onchange="previewPostImg(this)" />
                 </label>
-                <span id="post-img-name" style="font-size:0.8rem; color:var(--gold); font-weight:600;"></span>
+                <span id="post-img-name" style="font-size:0.8rem; color:var(--gold-bright); font-weight:600;"></span>
               </div>
               <button onclick="publishPost()">發布</button>
             </div>
@@ -1458,7 +1269,7 @@
         <!-- VIEW 3: Friends DM + WebRTC Voice/Video Calls -->
         <div id="view-dm" class="view-section hidden">
           <div class="toolbar-bar">
-            <span id="dm-status" style="color:var(--alpine-navy); font-weight:600; font-size:0.85rem; flex:1;">🔐 請從左側選擇密友</span>
+            <span id="dm-status" style="color:var(--gold-bright); font-weight:600; font-size:0.85rem; flex:1;">🔐 請從左側選擇密友</span>
             <button id="btn-voice-call" class="secondary hidden" style="padding:6px 10px;" onclick="startCall('audio')">📞 語音</button>
             <button id="btn-video-call" class="hidden" style="padding:6px 10px;" onclick="startCall('video')">📹 視訊</button>
             <span class="ttl-chip" title="輸入 0 代表永不自毀">
@@ -1468,7 +1279,7 @@
             </span>
           </div>
           <div id="dm-chat-box" class="chat-box">
-            <div style="text-align:center; color:var(--ink-muted); font-size:0.86rem; margin:auto;">
+            <div style="text-align:center; color:var(--muted); font-size:0.86rem; margin:auto;">
               選擇左側密友後，將自動完成 ECDH 加密連線，並可隨時發起點對點語音或視訊通話（秒數 0 即永不自毀）。
             </div>
           </div>
@@ -1495,6 +1306,23 @@
         </div>
       </div>
     </main>
+
+    <!-- Col 4: Dedicated Renaissance Marble Sculpture Gallery (#14) -->
+    <aside class="sculpture-gallery" aria-label="文藝復興雕像典藏">
+      <div class="sculpture-stage">
+        <div class="sculpture-spotlight">
+          <img id="gallery-statue-img" class="sculpture-img" src="/asset/david" alt="米開朗基羅大衛像" decoding="async" />
+        </div>
+        <div class="sculpture-plaque">
+          <div id="plaque-name" class="plaque-name">DAVID · MDIV</div>
+          <div id="plaque-sub" class="plaque-sub">Michelangelo · Carrara Marble</div>
+          <div class="plaque-switcher">
+            <button id="btn-statue-david" class="plaque-chip active" onclick="selectGalleryStatue('david')">大衛像</button>
+            <button id="btn-statue-athena" class="plaque-chip" onclick="selectGalleryStatue('athena')">雅典娜</button>
+          </div>
+        </div>
+      </div>
+    </aside>
   </div>
 
   <!-- Mist Zen Mode Exit Pill -->
@@ -1505,11 +1333,67 @@
     <img id="lightbox-img" class="lightbox-img" alt="完整圖片預覽" onclick="event.stopPropagation()" />
   </div>
 
+  <!-- Admin Scenic & Sculpture Asset Studio Modal -->
+  <div id="assets-modal" class="modal-backdrop hidden">
+    <div class="modal-card assets-card">
+      <div class="modal-title">🎨 帝國實景美學設定（作者限定）</div>
+      <div style="font-size:0.8rem; color:var(--ivory-soft); text-align:center; line-height:1.5;">
+        四項實景與卡拉拉大理石素材已預設內建並永久快取。你也可以隨時替換成自己的照片（雕像與石柱支援自動白底去背並永久存入 Supabase）。
+      </div>
+      <div id="asset-grid" class="asset-grid">
+        <div class="asset-slot">
+          <div style="font-size:0.82rem; font-weight:700; color:var(--gold-bright);">🏔️ 哈修塔特背景</div>
+          <div class="asset-thumb-box"><img id="thumb-hallstatt" src="/asset/hallstatt" alt="哈修塔特" /></div>
+          <div style="display:flex; gap:6px;">
+            <label class="secondary" style="flex:1; text-align:center; cursor:pointer; font-size:0.75rem; padding:5px 8px; border-radius:6px; border:1px solid var(--gold-line); color:var(--gold-bright);">
+              更換圖片<input type="file" accept="image/*" class="hidden" onchange="uploadSiteAsset('hallstatt', this, false)" />
+            </label>
+            <button class="secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="resetSiteAsset('hallstatt')">還原</button>
+          </div>
+        </div>
+        <div class="asset-slot">
+          <div style="font-size:0.82rem; font-weight:700; color:var(--gold-bright);">🗿 大衛像（自動去背）</div>
+          <div class="asset-thumb-box"><img id="thumb-david" src="/asset/david" alt="大衛像" /></div>
+          <div style="display:flex; gap:6px;">
+            <label class="secondary" style="flex:1; text-align:center; cursor:pointer; font-size:0.75rem; padding:5px 8px; border-radius:6px; border:1px solid var(--gold-line); color:var(--gold-bright);">
+              更換圖片<input type="file" accept="image/*" class="hidden" onchange="uploadSiteAsset('david', this, true)" />
+            </label>
+            <button class="secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="resetSiteAsset('david')">還原</button>
+          </div>
+        </div>
+        <div class="asset-slot">
+          <div style="font-size:0.82rem; font-weight:700; color:var(--gold-bright);">🏛️ 雅典娜像（自動去背）</div>
+          <div class="asset-thumb-box"><img id="thumb-athena" src="/asset/athena" alt="雅典娜像" /></div>
+          <div style="display:flex; gap:6px;">
+            <label class="secondary" style="flex:1; text-align:center; cursor:pointer; font-size:0.75rem; padding:5px 8px; border-radius:6px; border:1px solid var(--gold-line); color:var(--gold-bright);">
+              更換圖片<input type="file" accept="image/*" class="hidden" onchange="uploadSiteAsset('athena', this, true)" />
+            </label>
+            <button class="secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="resetSiteAsset('athena')">還原</button>
+          </div>
+        </div>
+        <div class="asset-slot">
+          <div style="font-size:0.82rem; font-weight:700; color:var(--gold-bright);">🏛️ 雅典石柱（自動去背）</div>
+          <div class="asset-thumb-box"><img id="thumb-column" src="/asset/column" alt="雅典石柱" /></div>
+          <div style="display:flex; gap:6px;">
+            <label class="secondary" style="flex:1; text-align:center; cursor:pointer; font-size:0.75rem; padding:5px 8px; border-radius:6px; border:1px solid var(--gold-line); color:var(--gold-bright);">
+              更換圖片<input type="file" accept="image/*" class="hidden" onchange="uploadSiteAsset('column', this, true)" />
+            </label>
+            <button class="secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="resetSiteAsset('column')">還原</button>
+          </div>
+        </div>
+      </div>
+      <div id="asset-status-msg" style="font-size:0.8rem; color:var(--gold-bright); text-align:center; min-height:18px;"></div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button onclick="closeAssetsModal()">完成</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Incoming Call Modal -->
   <div id="incoming-call-modal" class="modal-backdrop hidden">
     <div class="modal-card" style="text-align:center;">
       <div class="modal-title" id="incoming-call-title">📞 來電中...</div>
-      <div id="incoming-call-desc" style="font-size:0.9rem; color:var(--ink-secondary);"></div>
+      <div id="incoming-call-desc" style="font-size:0.9rem; color:var(--ivory-soft);"></div>
       <div style="display:flex; gap:12px; justify-content:center; margin-top:8px;">
         <button class="success" onclick="acceptIncomingCall()">接聽</button>
         <button class="danger" onclick="rejectIncomingCall()">拒絕</button>
@@ -1524,8 +1408,8 @@
       <div class="video-stage">
         <video id="remote-video" autoplay playsinline></video>
         <video id="local-video" autoplay playsinline muted></video>
-        <div id="audio-only-badge" class="hidden" style="color:#EBF3FA; font-size:1.1rem; text-align:center;">
-          🎙️ 點對點語音加密連線中<br><span style="font-size:0.8rem; color:#B4CBE0;">DTLS-SRTP 保護</span>
+        <div id="audio-only-badge" class="hidden" style="color:var(--ivory); font-size:1.1rem; text-align:center;">
+          🎙️ 點對點語音加密連線中<br><span style="font-size:0.8rem; color:var(--muted);">DTLS-SRTP 保護</span>
         </div>
       </div>
       <div class="call-controls">
@@ -1536,50 +1420,34 @@
     </div>
   </div>
 
-  <!-- Auth Modal (Floating serenely over Hallstatt Morning Mist) -->
+  <!-- Auth Modal (Floating over Real Hallstatt Lake Morning Mist) -->
   <div id="auth-modal" class="modal-backdrop">
     <div class="modal-card">
       <div class="auth-crest">
-        <svg class="athenian-column" viewBox="0 0 36 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect x="3" y="3" width="30" height="3.5" rx="1" fill="#B89B62" />
-          <circle cx="7.5" cy="10.5" r="4.5" fill="#EBF3F9" stroke="#8A6F3D" stroke-width="1.1" />
-          <circle cx="28.5" cy="10.5" r="4.5" fill="#EBF3F9" stroke="#8A6F3D" stroke-width="1.1" />
-          <rect x="10.5" y="15.4" width="15" height="54.6" fill="#EBF3F9" stroke="#7E97B0" stroke-width="0.9" />
-          <line x1="15" y1="16" x2="15" y2="69.5" stroke="#8AA4BC" stroke-width="0.8" />
-          <line x1="21" y1="16" x2="21" y2="69.5" stroke="#8AA4BC" stroke-width="0.8" />
-          <rect x="4" y="74" width="28" height="4" rx="1" fill="#B89B62" />
-        </svg>
+        <img class="athenian-column-img js-column-img" src="/asset/column" alt="" aria-hidden="true" />
         <div class="modal-title" id="auth-title">帝國獨立通行證</div>
-        <svg class="athenian-column" viewBox="0 0 36 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect x="3" y="3" width="30" height="3.5" rx="1" fill="#B89B62" />
-          <circle cx="7.5" cy="10.5" r="4.5" fill="#EBF3F9" stroke="#8A6F3D" stroke-width="1.1" />
-          <circle cx="28.5" cy="10.5" r="4.5" fill="#EBF3F9" stroke="#8A6F3D" stroke-width="1.1" />
-          <rect x="10.5" y="15.4" width="15" height="54.6" fill="#EBF3F9" stroke="#7E97B0" stroke-width="0.9" />
-          <line x1="15" y1="16" x2="15" y2="69.5" stroke="#8AA4BC" stroke-width="0.8" />
-          <line x1="21" y1="16" x2="21" y2="69.5" stroke="#8AA4BC" stroke-width="0.8" />
-          <rect x="4" y="74" width="28" height="4" rx="1" fill="#B89B62" />
-        </svg>
+        <img class="athenian-column-img js-column-img" src="/asset/column" alt="" aria-hidden="true" />
       </div>
 
       <!-- Step 1: Username / Password -->
       <div id="auth-step-credentials" style="display:flex; flex-direction:column; gap:12px;">
-        <div style="font-size:0.8rem; color:var(--ink-secondary); text-align:center; line-height:1.5;">
+        <div style="font-size:0.8rem; color:var(--ivory-soft); text-align:center; line-height:1.5;">
           本平台不接受 Google / Meta / X 等第三方登入。登入時自動於本地產生 ECDH 專屬金鑰對。
         </div>
         <input id="auth-user" type="text" placeholder="使用者名稱 (2-24 字元)" />
         <input id="auth-pass" type="password" placeholder="密碼 (至少 6 字元)" onkeydown="if(event.key==='Enter') submitAuth()" />
-        <div id="auth-error" style="color:var(--crimson); font-size:0.82rem; text-align:center; font-weight:600;"></div>
+        <div id="auth-error" style="color:#FB7185; font-size:0.82rem; text-align:center; font-weight:600;"></div>
         <button onclick="submitAuth()">進入帝國</button>
         <button class="secondary" onclick="toggleAuthMode()" id="auth-toggle-btn">還沒有帳戶？點此註冊</button>
       </div>
 
       <!-- Step 2: Admin Gmail 2FA -->
       <div id="auth-step-2fa" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
-        <div id="auth-2fa-msg" style="font-size:0.84rem; color:var(--alpine-navy); text-align:center; font-weight:600;">
+        <div id="auth-2fa-msg" style="font-size:0.84rem; color:var(--gold-bright); text-align:center; font-weight:600;">
           已將 6 位數驗證碼寄送至管理員 Gmail 信箱，請於 5 分鐘內輸入。
         </div>
         <input id="auth-2fa-code" class="otp-input" type="text" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter') submitLogin2FA()" />
-        <div id="auth-2fa-error" style="color:var(--crimson); font-size:0.82rem; text-align:center; font-weight:600;"></div>
+        <div id="auth-2fa-error" style="color:#FB7185; font-size:0.82rem; text-align:center; font-weight:600;"></div>
         <button onclick="submitLogin2FA()">驗證並登入</button>
         <div style="display:flex; gap:8px;">
           <button class="secondary" style="flex:1;" onclick="resendLogin2FA()">重新寄送</button>
@@ -1593,7 +1461,7 @@
   <div id="claim-admin-modal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-title">♛ 作者 Gmail 雙重認證</div>
-      <div style="font-size:0.82rem; color:var(--ink-secondary); text-align:center; line-height:1.5;">
+      <div style="font-size:0.82rem; color:var(--ivory-soft); text-align:center; line-height:1.5;">
         免搶第一個註冊！輸入系統綁定的作者 Gmail 信箱並通過 6 位數驗證碼，即可鎖定本帳號為帝國作者（日後登入亦自動啟用 Gmail 2FA 保護）。
       </div>
       <input id="claim-email" type="email" placeholder="輸入作者 Gmail 信箱" />
@@ -1602,7 +1470,7 @@
         <input id="claim-code" class="otp-input" type="text" maxlength="6" placeholder="000000" onkeydown="if(event.key==='Enter') verifyClaimOTP()" />
         <button onclick="verifyClaimOTP()">完成認證並升級為作者</button>
       </div>
-      <div id="claim-msg" style="font-size:0.82rem; text-align:center; color:var(--alpine-navy); font-weight:600;"></div>
+      <div id="claim-msg" style="font-size:0.82rem; text-align:center; color:var(--gold-bright); font-weight:600;"></div>
       <button class="secondary" onclick="closeClaimAdminModal()">關閉</button>
     </div>
   </div>
@@ -1611,7 +1479,7 @@
   <div id="roster-modal" class="modal-backdrop hidden">
     <div class="modal-card roster-card">
       <div class="modal-title">♛ 帝國註冊成員名單</div>
-      <div id="roster-summary" style="font-size:0.82rem; color:var(--ink-secondary); text-align:center;">載入中...</div>
+      <div id="roster-summary" style="font-size:0.82rem; color:var(--ivory-soft); text-align:center;">載入中...</div>
       <div id="roster-list" class="roster-list"></div>
       <div style="display:flex; justify-content:space-between; gap:10px;">
         <button class="secondary" onclick="loadRoster()">🔄 重新整理</button>
@@ -1653,7 +1521,7 @@
       <input id="mail-to" type="text" placeholder="收件人使用者名稱" />
       <input id="mail-subject" type="text" placeholder="信件主旨（將自動加密）" />
       <textarea id="mail-body" rows="6" placeholder="信件內文（伺服器僅存密文）"></textarea>
-      <div id="mail-error" style="color:var(--crimson); font-size:0.82rem; font-weight:600;"></div>
+      <div id="mail-error" style="color:#FB7185; font-size:0.82rem; font-weight:600;"></div>
       <div style="display:flex; gap:10px; justify-content:flex-end;">
         <button class="secondary" onclick="closeMailModal()">取消</button>
         <button onclick="sendEncryptedMail()">加密寄出</button>
@@ -1674,6 +1542,14 @@
     let currentMailTab = 'inbox';
     let postImageBase64 = '';
     let dbMode = 'sqlite';
+    let cachedChannels = [];
+    let siteAssetUrls = {
+      hallstatt: '/asset/hallstatt',
+      david: '/asset/david',
+      athena: '/asset/athena',
+      column: '/asset/column'
+    };
+    let activeStatue = localStorage.getItem('imperium_gallery_statue') || 'david';
 
     // Notification badge counters
     let unreadChannelCount = 0;
@@ -1695,10 +1571,181 @@
       ]
     };
 
-    const DEFAULT_AVATAR = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23E3EDF5'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23244363' font-size='18'>♛</text></svg>";
+    const DEFAULT_AVATAR = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23162231'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23E6CB90' font-size='18'>♛</text></svg>";
     const HEART_SVG = `<svg class="heart-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
 
-    // --- Hallstatt Mist Pure View Toggle ---
+    const STATUE_META = {
+      david: { name: 'DAVID · MDIV', sub: 'Michelangelo · Carrara Marble', alt: '米開朗基羅大衛像' },
+      athena: { name: 'ATHENA · PARTHENOS', sub: 'Classical Greek · Carrara Marble', alt: '雅典娜半身雕像' }
+    };
+
+    // --- Gallery Statue Switcher & Site Asset Sync ---
+    function selectGalleryStatue(key) {
+      if (!STATUE_META[key]) key = 'david';
+      activeStatue = key;
+      localStorage.setItem('imperium_gallery_statue', key);
+      const img = document.getElementById('gallery-statue-img');
+      if (img) {
+        img.src = siteAssetUrls[key] || `/asset/${key}`;
+        img.alt = STATUE_META[key].alt;
+      }
+      document.getElementById('plaque-name').textContent = STATUE_META[key].name;
+      document.getElementById('plaque-sub').textContent = STATUE_META[key].sub;
+      document.getElementById('btn-statue-david').classList.toggle('active', key === 'david');
+      document.getElementById('btn-statue-athena').classList.toggle('active', key === 'athena');
+    }
+
+    function applySiteAssetsToDOM() {
+      const bg = document.getElementById('bg-hallstatt-img');
+      if (bg && siteAssetUrls.hallstatt) bg.src = siteAssetUrls.hallstatt;
+      document.querySelectorAll('.js-column-img').forEach(el => {
+        if (siteAssetUrls.column) el.src = siteAssetUrls.column;
+      });
+      selectGalleryStatue(activeStatue);
+      ['hallstatt', 'david', 'athena', 'column'].forEach(k => {
+        const th = document.getElementById('thumb-' + k);
+        if (th && siteAssetUrls[k]) th.src = siteAssetUrls[k];
+      });
+    }
+
+    async function loadSiteAssets() {
+      try {
+        const res = await fetch('/api/site-assets');
+        if (!res.ok) return;
+        const data = await res.json();
+        ['hallstatt', 'david', 'athena', 'column'].forEach(k => {
+          if (data[k] && data[k].url) siteAssetUrls[k] = data[k].url;
+        });
+        applySiteAssetsToDOM();
+      } catch {}
+    }
+
+    function openAssetsModal() {
+      document.getElementById('asset-status-msg').textContent = '';
+      applySiteAssetsToDOM();
+      document.getElementById('assets-modal').classList.remove('hidden');
+    }
+    function closeAssetsModal() {
+      document.getElementById('assets-modal').classList.add('hidden');
+    }
+
+    async function processAssetImage(file, removeWhiteBg) {
+      const img = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = reject;
+          el.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const maxDim = removeWhiteBg ? 900 : 1600;
+      const ratio = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.max(1, Math.round(img.naturalWidth * ratio));
+      const h = Math.max(1, Math.round(img.naturalHeight * ratio));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+
+      if (!removeWhiteBg) {
+        return canvas.toDataURL('image/jpeg', 0.86);
+      }
+
+      // Automatic border flood-fill white/light-studio background removal for statues & columns
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+      const visited = new Uint8Array(w * h);
+      const bg = new Uint8Array(w * h);
+      const stack = [];
+      const isBgSeed = (idx) => {
+        const r = d[idx], g = d[idx + 1], b = d[idx + 2], a = d[idx + 3];
+        if (a < 20) return true;
+        const luma = (r + g + b) / 3;
+        const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+        return luma >= 224 && chroma <= 12 && (r - b) <= 6;
+      };
+      for (let x = 0; x < w; x++) {
+        for (const y of [0, h - 1]) {
+          const p = y * w + x;
+          if (!visited[p] && isBgSeed(p * 4)) { visited[p] = 1; bg[p] = 1; stack.push(p); }
+        }
+      }
+      for (let y = 0; y < h; y++) {
+        for (const x of [0, w - 1]) {
+          const p = y * w + x;
+          if (!visited[p] && isBgSeed(p * 4)) { visited[p] = 1; bg[p] = 1; stack.push(p); }
+        }
+      }
+      while (stack.length) {
+        const p = stack.pop();
+        const cx = p % w, cy = (p - cx) / w;
+        const ci = p * 4;
+        const cr = d[ci], cg = d[ci + 1], cb = d[ci + 2];
+        const neighbors = [[cx-1, cy], [cx+1, cy], [cx, cy-1], [cx, cy+1]];
+        for (const [nx, ny] of neighbors) {
+          if (nx >= 0 && nx < w && ny >= 0 && ny < h) {
+            const np = ny * w + nx;
+            if (!visited[np]) {
+              const ni = np * 4;
+              const nr = d[ni], ng = d[ni + 1], nb = d[ni + 2];
+              const step = Math.max(Math.abs(nr - cr), Math.abs(ng - cg), Math.abs(nb - cb));
+              if (isBgSeed(ni) && step <= 18) {
+                visited[np] = 1; bg[np] = 1; stack.push(np);
+              }
+            }
+          }
+        }
+      }
+      for (let p = 0; p < w * h; p++) {
+        if (bg[p]) d[p * 4 + 3] = 0;
+      }
+      ctx.putImageData(imgData, 0, 0);
+      return canvas.toDataURL('image/png');
+    }
+
+    async function uploadSiteAsset(key, input, removeWhiteBg) {
+      if (!input.files[0]) return;
+      const msgEl = document.getElementById('asset-status-msg');
+      msgEl.textContent = '處理並永久儲存至 Supabase 中...';
+      try {
+        const dataUrl = await processAssetImage(input.files[0], removeWhiteBg);
+        const res = await fetch('/api/admin/site-assets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key, data_url: dataUrl })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          msgEl.textContent = data.error || '上傳失敗';
+          return;
+        }
+        siteAssetUrls[key] = data.url;
+        applySiteAssetsToDOM();
+        msgEl.textContent = '✦ 已更新並永久保存至 Supabase！';
+      } catch (e) {
+        msgEl.textContent = '圖片處理失敗，請換一張圖片重試';
+      } finally {
+        input.value = '';
+      }
+    }
+
+    async function resetSiteAsset(key) {
+      const msgEl = document.getElementById('asset-status-msg');
+      msgEl.textContent = '還原預設實景素材中...';
+      const res = await fetch(`/api/admin/site-assets/${key}`, { method: 'DELETE' });
+      if (res.ok) {
+        await loadSiteAssets();
+        msgEl.textContent = '✦ 已還原為內建博物館級預設素材！';
+      } else {
+        msgEl.textContent = '還原失敗';
+      }
+    }
+
+    // --- Pure Hallstatt Scenic View Toggle ---
     function toggleMistZen() {
       const active = document.body.classList.toggle('mist-zen');
       document.getElementById('zen-exit-btn').classList.toggle('hidden', !active);
@@ -1874,23 +1921,11 @@
       document.getElementById('btn-logout').classList.remove('hidden');
       document.getElementById('rail-logout').classList.remove('hidden');
       updateDbStatusUI(dbMode, user.is_admin);
-      if (user.is_admin) {
-        document.getElementById('btn-edit-ann').classList.remove('hidden');
-        document.getElementById('btn-add-channel').classList.remove('hidden');
-        document.getElementById('btn-roster').classList.remove('hidden');
-        document.getElementById('btn-claim-admin').classList.add('hidden');
-        document.getElementById('rail-roster').classList.remove('hidden');
-        document.getElementById('rail-add-channel').classList.remove('hidden');
-        document.getElementById('rail-claim-admin').classList.add('hidden');
-      } else {
-        document.getElementById('btn-edit-ann').classList.add('hidden');
-        document.getElementById('btn-add-channel').classList.add('hidden');
-        document.getElementById('btn-roster').classList.add('hidden');
-        document.getElementById('btn-claim-admin').classList.remove('hidden');
-        document.getElementById('rail-roster').classList.add('hidden');
-        document.getElementById('rail-add-channel').classList.add('hidden');
-        document.getElementById('rail-claim-admin').classList.remove('hidden');
-      }
+      const adminEls = ['btn-edit-ann', 'btn-add-channel', 'btn-roster', 'btn-assets', 'rail-roster', 'rail-add-channel', 'rail-assets'];
+      adminEls.forEach(id => document.getElementById(id).classList.toggle('hidden', !user.is_admin));
+      document.getElementById('btn-claim-admin').classList.toggle('hidden', user.is_admin);
+      document.getElementById('rail-claim-admin').classList.toggle('hidden', user.is_admin);
+
       socket.emit('register_user_socket', { username: user.username });
       const pubKeyStr = await ensureECDHKeys(user.username);
       if (user.public_key !== pubKeyStr) {
@@ -1987,7 +2022,7 @@
     // --- Admin Claim via Gmail 2FA ---
     function openClaimAdminModal() {
       document.getElementById('claim-msg').textContent = '';
-      document.getElementById('claim-msg').style.color = 'var(--alpine-navy)';
+      document.getElementById('claim-msg').style.color = 'var(--gold-bright)';
       document.getElementById('claim-otp-section').classList.add('hidden');
       document.getElementById('claim-code').value = '';
       document.getElementById('claim-admin-modal').classList.remove('hidden');
@@ -1998,7 +2033,7 @@
     async function sendClaimOTP() {
       const email = document.getElementById('claim-email').value.trim();
       const msgEl = document.getElementById('claim-msg');
-      msgEl.style.color = 'var(--alpine-navy)';
+      msgEl.style.color = 'var(--gold-bright)';
       msgEl.textContent = '寄送驗證碼中...';
       const res = await fetch('/api/admin/claim/request', {
         method: 'POST',
@@ -2007,11 +2042,11 @@
       });
       const data = await res.json();
       if (!res.ok) {
-        msgEl.style.color = 'var(--crimson)';
+        msgEl.style.color = '#FB7185';
         msgEl.textContent = data.error || '寄送失敗';
         return;
       }
-      msgEl.style.color = 'var(--emerald)';
+      msgEl.style.color = '#8BE4BC';
       msgEl.textContent = data.message;
       document.getElementById('claim-otp-section').classList.remove('hidden');
       document.getElementById('claim-code').focus();
@@ -2026,7 +2061,7 @@
       });
       const data = await res.json();
       if (!res.ok) {
-        msgEl.style.color = 'var(--crimson)';
+        msgEl.style.color = '#FB7185';
         msgEl.textContent = data.error || '驗證失敗';
         return;
       }
@@ -2053,7 +2088,7 @@
       }
       const payload = await res.json();
       const users = Array.isArray(payload) ? payload : (payload.users || []);
-      const modeLabel = payload.db_mode === 'postgresql' ? 'Supabase 永久資料庫' : '本機暫存 SQLite';
+      const modeLabel = payload.db_mode === 'postgresql' ? 'Supabase 永久資料庫（連線池加速）' : '本機暫存 SQLite';
       sumEl.textContent = `目前共有 ${users.length} 位註冊成員 · 儲存引擎：${modeLabel}`;
       listEl.innerHTML = '';
       users.forEach(u => {
@@ -2065,14 +2100,14 @@
         infoDiv.style.minWidth = '0';
         const titleDiv = document.createElement('div');
         titleDiv.style.fontWeight = '700';
-        titleDiv.style.color = u.is_admin ? 'var(--alpine-navy)' : 'var(--ink-primary)';
+        titleDiv.style.color = u.is_admin ? 'var(--gold-bright)' : 'var(--ivory)';
         titleDiv.textContent = `#${u.id} ${u.username} `;
         const roleSpan = document.createElement('span');
         roleSpan.style.cssText = 'font-size:0.76rem; color:var(--gold); font-weight:600;';
         roleSpan.textContent = `(${roleLabel})`;
         titleDiv.appendChild(roleSpan);
         const subDiv = document.createElement('div');
-        subDiv.style.cssText = 'font-size:0.75rem; color:var(--ink-muted);';
+        subDiv.style.cssText = 'font-size:0.75rem; color:var(--muted);';
         subDiv.textContent = `註冊時間：${u.created_at} · ${keyBadge}`;
         infoDiv.appendChild(titleDiv);
         infoDiv.appendChild(subDiv);
@@ -2171,12 +2206,10 @@
       }
     }
 
-    // --- Channels & Announcement ---
-    async function loadChannels() {
-      const res = await fetch('/api/channels');
-      const channels = await res.json();
+    // --- Channels (Cached Rendering for Instant Switching) & Announcement ---
+    function renderChannelList() {
       const grouped = {};
-      channels.forEach(ch => {
+      cachedChannels.forEach(ch => {
         if (!grouped[ch.category]) grouped[ch.category] = [];
         grouped[ch.category].push(ch);
       });
@@ -2195,15 +2228,24 @@
           container.appendChild(item);
         });
       });
-      if (!currentRoom && channels.length > 0) selectChannel(channels[0].name);
+    }
+
+    async function loadChannels() {
+      const res = await fetch('/api/channels');
+      cachedChannels = await res.json();
+      if (!currentRoom && cachedChannels.length > 0) {
+        selectChannel(cachedChannels[0].name);
+      } else {
+        renderChannelList();
+      }
     }
 
     function selectChannel(name) {
       if (currentRoom) socket.emit('leave_channel', { room: currentRoom });
       currentRoom = name;
       socket.emit('join_channel', { room: currentRoom });
-      document.getElementById('chat-box').innerHTML = `<div style="text-align:center; color:var(--alpine-navy); font-weight:600; font-size:0.84rem;">已進入 #${name}（端對端加密中 · 秒數 0 為永不自毀）</div>`;
-      loadChannels();
+      document.getElementById('chat-box').innerHTML = `<div style="text-align:center; color:var(--gold-bright); font-weight:600; font-size:0.84rem;">已進入 #${name}（端對端加密中 · 秒數 0 為永不自毀）</div>`;
+      renderChannelList();
     }
 
     async function loadAnnouncement() {
@@ -2288,7 +2330,7 @@
       if (!res.ok) return;
       const posts = await res.json();
       const box = document.getElementById('feed-box');
-      box.innerHTML = posts.length ? '' : '<div style="text-align:center; color:var(--ink-muted); margin:auto;">廣場目前空無一人，來發表第一篇動態吧！</div>';
+      box.innerHTML = posts.length ? '' : '<div style="text-align:center; color:var(--muted); margin:auto;">廣場目前空無一人，來發表第一篇動態吧！</div>';
       posts.forEach(p => {
         const card = document.createElement('div');
         card.className = 'post-card';
@@ -2296,15 +2338,15 @@
         const likedClass = p.liked_by_me ? ' liked' : '';
         card.innerHTML = `
           <div style="display:flex; align-items:center; gap:10px;">
-            <img class="avatar-img" src="${p.avatar || DEFAULT_AVATAR}" alt="頭像" />
+            <img class="avatar-img" src="${p.avatar || DEFAULT_AVATAR}" alt="頭像" loading="lazy" />
             <div style="flex:1;">
-              <div style="font-weight:700; color:var(--alpine-navy);">${p.username} ${p.is_admin ? '<span style="color:var(--gold);">♛</span>' : ''}</div>
-              <div style="font-size:0.74rem; color:var(--ink-muted);">${p.created_at}</div>
+              <div style="font-weight:700; color:var(--gold-bright);">${p.username} ${p.is_admin ? '<span style="color:var(--gold);">♛</span>' : ''}</div>
+              <div style="font-size:0.74rem; color:var(--muted);">${p.created_at}</div>
             </div>
             ${canDel ? `<button class="secondary" style="padding:4px 9px; font-size:0.75rem;" onclick="deletePost(${p.id})">刪除</button>` : ''}
           </div>
           <div class="msg-text"></div>
-          ${p.image ? `<div class="media-frame"><img class="msg-img" alt="動態圖片" /></div>` : ''}
+          ${p.image ? `<div class="media-frame"><img class="msg-img" alt="動態圖片" loading="lazy" decoding="async" /></div>` : ''}
           <div style="display:flex; gap:10px; margin-top:4px;">
             <button class="like-btn${likedClass}" onclick="likePost(${p.id}, this)" title="${p.liked_by_me ? '取消按讚' : '按讚'}">
               ${HEART_SVG}<span class="like-count">${p.likes}</span>
@@ -2360,14 +2402,14 @@
         pendingBox.innerHTML = '<div class="cat-title">待確認邀請</div>';
         data.pending.forEach(req => {
           const div = document.createElement('div');
-          div.style.cssText = 'display:flex; align-items:center; justify-content:space-between; padding:7px 9px; background:rgba(255,255,255,0.88); border:1px solid var(--hairline); border-radius:9px; margin-bottom:6px; font-size:0.84rem;';
+          div.style.cssText = 'display:flex; align-items:center; justify-content:space-between; padding:7px 9px; background:rgba(16,25,38,0.86); border:1px solid var(--gold-line); border-radius:9px; margin-bottom:6px; font-size:0.84rem;';
           div.innerHTML = `<span style="font-weight:600;">${req.username}</span><div style="display:flex; gap:4px;"><button style="padding:3px 8px; font-size:0.75rem;" onclick="respondFriend(${req.req_id}, 'accept')">同意</button><button class="secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="respondFriend(${req.req_id}, 'reject')">拒絕</button></div>`;
           pendingBox.appendChild(div);
         });
       }
 
       const list = document.getElementById('friend-list');
-      list.innerHTML = data.friends.length ? '' : '<div style="color:var(--ink-muted); font-size:0.82rem; padding:8px;">尚無密友，請在上方輸入名稱加好友。</div>';
+      list.innerHTML = data.friends.length ? '' : '<div style="color:var(--muted); font-size:0.82rem; padding:8px;">尚無密友，請在上方輸入名稱加好友。</div>';
       data.friends.forEach(f => {
         const item = document.createElement('div');
         item.className = 'channel-item' + (currentFriend && currentFriend.id === f.id ? ' active' : '');
@@ -2414,7 +2456,7 @@
       document.getElementById('dm-status').textContent = `🔐 ${friend.username}（ECDH 已連線）`;
       document.getElementById('btn-voice-call').classList.remove('hidden');
       document.getElementById('btn-video-call').classList.remove('hidden');
-      document.getElementById('dm-chat-box').innerHTML = `<div style="text-align:center; color:var(--alpine-navy); font-weight:600; font-size:0.84rem;">與 ${friend.username} 的端對端加密私訊已建立</div>`;
+      document.getElementById('dm-chat-box').innerHTML = `<div style="text-align:center; color:var(--gold-bright); font-weight:600; font-size:0.84rem;">與 ${friend.username} 的端對端加密私訊已建立</div>`;
       loadFriends();
     }
 
@@ -2636,7 +2678,7 @@
       }
       const list = currentMailTab === 'inbox' ? data.inbox : data.sent;
       const box = document.getElementById('mail-box');
-      box.innerHTML = list.length ? '' : '<div style="text-align:center; color:var(--ink-muted); margin:auto;">信箱目前為空</div>';
+      box.innerHTML = list.length ? '' : '<div style="text-align:center; color:var(--muted); margin:auto;">信箱目前為空</div>';
       for (const m of list) {
         let sub = '🔒 [無法解密]', body = '🔒 [金鑰不符或本地私鑰已重置]';
         try {
@@ -2654,7 +2696,7 @@
             <span>${label}</span>
             <span>${m.created_at}</span>
           </div>
-          <div style="font-weight:700; color:var(--alpine-navy); font-size:1rem;" class="mail-sub"></div>
+          <div style="font-weight:700; color:var(--gold-bright); font-size:1rem;" class="mail-sub"></div>
           <div class="msg-text mail-body"></div>
         `;
         item.querySelector('.mail-sub').textContent = sub;
@@ -2784,7 +2826,7 @@
       const ttl = (data.ttl !== undefined && data.ttl !== null) ? parseInt(data.ttl) : 0;
       const badgeText = ttl > 0 ? `🔥 ${ttl}s` : '∞ 永久保留';
       const bodyHtml = failed
-        ? `<div class="msg-text" style="color:var(--ink-muted); font-style:italic;">🔒 [密鑰不符，無法解密此訊息]</div>`
+        ? `<div class="msg-text" style="color:var(--muted); font-style:italic;">🔒 [密鑰不符，無法解密此訊息]</div>`
         : (data.msg_type === 'image'
             ? `<div class="media-frame"><img class="msg-img" alt="加密圖片" /></div>`
             : `<div class="msg-text"></div>`);
@@ -2823,9 +2865,10 @@
       }
     });
 
-    // Periodic notification check every 30s
     setInterval(refreshNotificationSummary, 30000);
 
+    selectGalleryStatue(activeStatue);
+    loadSiteAssets();
     checkMe();
     loadChannels();
     loadAnnouncement();

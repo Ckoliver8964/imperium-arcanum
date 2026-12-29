@@ -1,6 +1,8 @@
 import os
 import json
 import time
+import base64
+import threading
 import hashlib
 import sqlite3
 import secrets
@@ -12,13 +14,14 @@ from datetime import datetime
 from email.mime.text import MIMEText
 from email.header import Header
 from functools import wraps
-from flask import Flask, render_template, request, jsonify, session
+from flask import Flask, render_template, request, jsonify, session, Response
 from flask_socketio import SocketIO, join_room, leave_room, emit
 from werkzeug.security import generate_password_hash, check_password_hash
 
 try:
     import psycopg2
     import psycopg2.extras
+    import psycopg2.pool
     HAS_PSYCOPG2 = True
 except ImportError:
     psycopg2 = None
@@ -58,7 +61,7 @@ _default_secret = (
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', _default_secret)
-app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
+app.config['MAX_CONTENT_LENGTH'] = 24 * 1024 * 1024
 
 socketio = SocketIO(app, cors_allowed_origins="*", async_mode='threading', max_http_buffer_size=16 * 1024 * 1024)
 
@@ -80,12 +83,51 @@ def row_to_dict(row):
     return {k: _serialize_val(row[k]) for k in row.keys()}
 
 
+_pg_pool = None
+_pg_pool_lock = threading.Lock()
+
+
+def _get_pg_pool():
+    global _pg_pool
+    if _pg_pool is None:
+        with _pg_pool_lock:
+            if _pg_pool is None:
+                _pg_pool = psycopg2.pool.ThreadedConnectionPool(
+                    minconn=1,
+                    maxconn=8,
+                    dsn=PG_DSN,
+                    connect_timeout=10,
+                    keepalives=1,
+                    keepalives_idle=30,
+                    keepalives_interval=10,
+                    keepalives_count=5
+                )
+    return _pg_pool
+
+
 class DBWrapper:
-    """Unified lightweight wrapper supporting Supabase PostgreSQL & local SQLite."""
+    """Unified high-performance wrapper supporting pooled Supabase PostgreSQL & local SQLite."""
     def __init__(self):
         self.is_pg = USE_PG
+        self._from_pool = False
+        self._broken = False
         if self.is_pg:
-            self.conn = psycopg2.connect(PG_DSN, connect_timeout=10)
+            pool = _get_pg_pool()
+            conn = pool.getconn()
+            # Ensure pooled connection is still alive
+            try:
+                if conn.closed:
+                    raise psycopg2.OperationalError("connection closed")
+                with conn.cursor() as c:
+                    c.execute("SELECT 1")
+            except Exception:
+                try:
+                    pool.putconn(conn, close=True)
+                except Exception:
+                    pass
+                conn = pool.getconn()
+            self.conn = conn
+            self._from_pool = True
         else:
             self.conn = sqlite3.connect(DB_PATH)
             self.conn.row_factory = sqlite3.Row
@@ -99,9 +141,13 @@ class DBWrapper:
     def execute(self, sql: str, params=()):
         q = self._sql(sql)
         if self.is_pg:
-            cur = self.conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-            cur.execute(q, params)
-            return cur
+            try:
+                cur = self.conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+                cur.execute(q, params)
+                return cur
+            except (psycopg2.OperationalError, psycopg2.InterfaceError):
+                self._broken = True
+                raise
         return self.conn.execute(q, params)
 
     def fetchone(self, sql: str, params=()):
@@ -131,10 +177,27 @@ class DBWrapper:
         self.conn.commit()
 
     def rollback(self):
-        self.conn.rollback()
+        try:
+            self.conn.rollback()
+        except Exception:
+            self._broken = True
 
     def close(self):
-        self.conn.close()
+        if self.is_pg and self._from_pool:
+            try:
+                if not self._broken and not self.conn.closed:
+                    try:
+                        self.conn.rollback()
+                    except Exception:
+                        self._broken = True
+                _get_pg_pool().putconn(self.conn, close=self._broken)
+            except Exception:
+                try:
+                    self.conn.close()
+                except Exception:
+                    pass
+        else:
+            self.conn.close()
 
 
 def get_db():
@@ -218,6 +281,16 @@ def init_db():
         )
     """)
 
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS site_assets (
+            asset_key TEXT PRIMARY KEY,
+            mime_type TEXT NOT NULL,
+            data_b64 TEXT NOT NULL,
+            version TEXT NOT NULL,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
     default_channels = [
         ('總部大廳', '帝國議會', '公開加密討論區，請先與夥伴同步密鑰。'),
         ('密鑰議會', '帝國議會', '高機密情報交換頻道。'),
@@ -236,10 +309,10 @@ def init_db():
                 (name, cat, desc)
             )
 
-    ann_title = '帝國創世公告 (Phase 6)'
+    ann_title = '帝國創世公告 (Phase 6.5)'
     ann_content = (
-        'Phase 6 古典美學改版上線：全新哈修塔特晨霧湖景、標題雅典雙柱、'
-        '左側極簡線條導覽列與未讀紅點通知，以及文藝復興大理石雕像留白美學！'
+        'Phase 6.5 實景奢華版上線：真實奧地利哈修塔特晨霧湖景、卡拉拉大理石《大衛像》與《雅典娜像》展台、'
+        '標題兩側實拍級雅典愛奧尼亞石柱，並啟用 Supabase 資料庫連線池全面加速！'
     )
     if db.is_pg:
         db.execute(
@@ -430,7 +503,7 @@ def index():
 def health():
     return jsonify({
         'status': 'ok',
-        'phase': 6,
+        'phase': '6.5',
         'database': 'postgresql' if USE_PG else 'sqlite'
     })
 
@@ -1015,6 +1088,177 @@ def notifications_summary():
 
 
 # --- Socket.IO Blind Relay & WebRTC Signaling ---
+
+# ==============================================================================
+# REAL VISUAL ASSETS (HALLSTATT / DAVID / ATHENA / ATHENIAN IONIC COLUMN)
+# Stored permanently in Supabase PostgreSQL + in-memory cache + HTTP immutable cache
+# ==============================================================================
+ALLOWED_SITE_ASSETS = ('hallstatt', 'david', 'athena', 'column')
+_asset_cache = {}
+_asset_cache_lock = threading.Lock()
+STATIC_IMG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'img')
+
+
+def _find_static_fallback(key: str):
+    if not os.path.isdir(STATIC_IMG_DIR):
+        return None
+    for ext, mime in (('.png', 'image/png'), ('.webp', 'image/webp'), ('.jpg', 'image/jpeg'), ('.jpeg', 'image/jpeg')):
+        path = os.path.join(STATIC_IMG_DIR, f"{key}{ext}")
+        if os.path.isfile(path):
+            mtime = str(int(os.path.getmtime(path)))
+            return (path, mime, f"static-{mtime}")
+    return None
+
+
+def _get_asset_cached(key: str):
+    if key not in ALLOWED_SITE_ASSETS:
+        return None
+    with _asset_cache_lock:
+        if key in _asset_cache:
+            return _asset_cache[key]
+    db = get_db()
+    try:
+        row = db.fetchone('SELECT mime_type, data_b64, version FROM site_assets WHERE asset_key = ?', (key,))
+    finally:
+        db.close()
+    if row and row.get('data_b64'):
+        try:
+            raw = base64.b64decode(row['data_b64'])
+            entry = {'mime': row['mime_type'], 'bytes': raw, 'version': row['version']}
+            with _asset_cache_lock:
+                _asset_cache[key] = entry
+            return entry
+        except Exception:
+            return None
+    static_fb = _find_static_fallback(key)
+    if static_fb:
+        path, mime, ver = static_fb
+        with open(path, 'rb') as f:
+            raw = f.read()
+        entry = {'mime': mime, 'bytes': raw, 'version': ver}
+        with _asset_cache_lock:
+            _asset_cache[key] = entry
+        return entry
+    with _asset_cache_lock:
+        _asset_cache[key] = None
+    return None
+
+
+@app.route('/api/site-assets', methods=['GET'])
+def list_site_assets():
+    db = get_db()
+    try:
+        rows = db.fetchall('SELECT asset_key, version FROM site_assets')
+    finally:
+        db.close()
+    ver_map = {r['asset_key']: r['version'] for r in rows}
+    result = {}
+    for key in ALLOWED_SITE_ASSETS:
+        if key in ver_map:
+            v = ver_map[key]
+            result[key] = {'exists': True, 'version': v, 'url': f'/asset/{key}?v={v}'}
+        else:
+            fb = _find_static_fallback(key)
+            if fb:
+                v = fb[2]
+                result[key] = {'exists': True, 'version': v, 'url': f'/asset/{key}?v={v}'}
+            else:
+                result[key] = {'exists': False, 'version': '', 'url': ''}
+    return jsonify(result)
+
+
+@app.route('/asset/<key>', methods=['GET'])
+def serve_site_asset(key):
+    entry = _get_asset_cached(key)
+    if not entry:
+        return ('', 404)
+    resp = Response(entry['bytes'], mimetype=entry['mime'])
+    if request.args.get('v'):
+        resp.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+    else:
+        resp.headers['Cache-Control'] = 'public, max-age=300'
+    resp.headers['ETag'] = f'"{entry["version"]}"'
+    return resp
+
+
+@app.route('/api/admin/site-assets', methods=['POST'])
+@admin_required
+def upload_site_asset():
+    data = request.json or {}
+    key = (data.get('key') or '').strip().lower()
+    data_url = (data.get('data_url') or '').strip()
+    if key not in ALLOWED_SITE_ASSETS:
+        return jsonify({'error': '不支援的素材類型'}), 400
+    if not data_url.startswith('data:image/') or ';base64,' not in data_url:
+        return jsonify({'error': '圖片格式不正確'}), 400
+
+    header, b64_payload = data_url.split(';base64,', 1)
+    mime_type = header.replace('data:', '').strip()
+    if mime_type not in ('image/png', 'image/jpeg', 'image/webp'):
+        return jsonify({'error': '僅支援 PNG / JPEG / WebP 圖片'}), 400
+    try:
+        raw_bytes = base64.b64decode(b64_payload)
+    except Exception:
+        return jsonify({'error': '圖片編碼解析失敗'}), 400
+    if len(raw_bytes) > 6 * 1024 * 1024:
+        return jsonify({'error': '單張圖片壓縮後不可超過 6MB'}), 400
+
+    version = hashlib.sha1(raw_bytes[:2048] + str(time.time()).encode()).hexdigest()[:12]
+    db = get_db()
+    try:
+        if db.is_pg:
+            db.execute(
+                """
+                INSERT INTO site_assets (asset_key, mime_type, data_b64, version, updated_at)
+                VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+                ON CONFLICT (asset_key) DO UPDATE SET
+                    mime_type = EXCLUDED.mime_type,
+                    data_b64 = EXCLUDED.data_b64,
+                    version = EXCLUDED.version,
+                    updated_at = CURRENT_TIMESTAMP
+                """,
+                (key, mime_type, b64_payload, version)
+            )
+        else:
+            db.execute(
+                """
+                INSERT INTO site_assets (asset_key, mime_type, data_b64, version, updated_at)
+                VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+                ON CONFLICT(asset_key) DO UPDATE SET
+                    mime_type = excluded.mime_type,
+                    data_b64 = excluded.data_b64,
+                    version = excluded.version,
+                    updated_at = CURRENT_TIMESTAMP
+                """,
+                (key, mime_type, b64_payload, version)
+            )
+        db.commit()
+    finally:
+        db.close()
+
+    with _asset_cache_lock:
+        _asset_cache[key] = {'mime': mime_type, 'bytes': raw_bytes, 'version': version}
+
+    return jsonify({'status': 'ok', 'key': key, 'version': version, 'url': f'/asset/{key}?v={version}'})
+
+
+@app.route('/api/admin/site-assets/<key>', methods=['DELETE'])
+@admin_required
+def delete_site_asset(key):
+    key = key.strip().lower()
+    if key not in ALLOWED_SITE_ASSETS:
+        return jsonify({'error': '不支援的素材類型'}), 400
+    db = get_db()
+    try:
+        db.execute('DELETE FROM site_assets WHERE asset_key = ?', (key,))
+        db.commit()
+    finally:
+        db.close()
+    with _asset_cache_lock:
+        _asset_cache.pop(key, None)
+    return jsonify({'status': 'deleted', 'key': key})
+
+
 @socketio.on('register_user_socket')
 def on_register_user(data):
     username = (data.get('username') or '').strip()

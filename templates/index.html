@@ -1449,9 +1449,261 @@
       }
       .asset-grid { grid-template-columns: 1fr; }
     }
+
+    /* ============================================================
+       PHASE 9: ZERO-LAG TOUCH, MOBILE PWA POLISH & ROUNDTABLE COUNCIL
+       ============================================================ */
+    button, a, label, .rail-btn, .channel-item, .story-bubble,
+    .vis-pill, .like-btn, .comment-toggle-btn, .plus-btn, .rt-poll-opt {
+      touch-action: manipulation;
+    }
+    button:active, .rail-btn:active, .plus-btn:active, .channel-item:active {
+      transform: scale(0.96);
+    }
+    .hallstatt-backdrop {
+      transform: translateZ(0);
+      will-change: transform;
+    }
+    /* Ultra-thin gold progress bar for SWR background fetches */
+    #top-loading-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: linear-gradient(90deg, #C9A96A, #FAF0D7, #E6CB90);
+      z-index: 250;
+      opacity: 0;
+      pointer-events: none;
+      transition: width 0.25s ease, opacity 0.22s ease;
+      box-shadow: 0 0 10px rgba(230, 203, 144, 0.75);
+    }
+    #top-loading-bar.active { opacity: 1; }
+    /* Network / Socket reconnect banner */
+    #net-status-pill {
+      position: fixed;
+      top: calc(10px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 240;
+      background: rgba(16, 25, 38, 0.96);
+      border: 1px solid var(--gold);
+      color: var(--gold-bright);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .rail-label { display: none; }
+    .mobile-sidebar-toggle {
+      display: none;
+      width: 100%;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 9px;
+      background: rgba(16, 25, 38, 0.92);
+      border: 1px solid var(--gold-line);
+      color: var(--gold-bright);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    /* Anonymous Roundtable Council UI */
+    .rt-banner {
+      background: linear-gradient(135deg, rgba(22, 32, 48, 0.96) 0%, rgba(15, 22, 34, 0.96) 100%);
+      border: 1px solid var(--gold-line-strong);
+      border-left: 3.5px solid var(--gold-bright);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      box-shadow: 0 10px 28px rgba(4, 9, 15, 0.48);
+    }
+    .rt-header-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .rt-title-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      letter-spacing: 1px;
+      color: #10151C;
+      background: linear-gradient(135deg, #F3DFAF, #C9A96A);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .rt-topic-text {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--ivory);
+      line-height: 1.38;
+    }
+    .rt-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    .rt-persona-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(10, 16, 25, 0.85);
+      border: 1px solid var(--gold-line);
+      color: var(--gold-bright);
+      font-weight: 700;
+      font-size: 0.78rem;
+    }
+    .rt-poll-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .rt-poll-opt {
+      position: relative;
+      width: 100%;
+      text-align: left;
+      background: rgba(10, 16, 26, 0.85);
+      border: 1px solid var(--gold-line);
+      border-radius: 8px;
+      padding: 8px 11px;
+      color: var(--ivory);
+      font-size: 0.84rem;
+      font-weight: 600;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .rt-poll-opt:hover { border-color: var(--gold-bright); filter: none; }
+    .rt-poll-opt.voted {
+      border-color: var(--gold-bright);
+      box-shadow: inset 0 0 0 1px rgba(230, 203, 144, 0.45);
+    }
+    .rt-poll-fill {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      background: linear-gradient(90deg, rgba(201, 169, 106, 0.30), rgba(230, 203, 144, 0.16));
+      transition: width 0.35s ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .rt-poll-opt > span { position: relative; z-index: 1; }
+    .rt-avatar-emblem {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      background: radial-gradient(circle at 30% 30%, #233349, #101926);
+      border: 1.8px solid var(--gold);
+      flex-shrink: 0;
+      user-select: none;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+    }
+    .rt-msg-tag {
+      display: inline-block;
+      font-size: 0.68rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(201, 169, 106, 0.16);
+      border: 1px solid rgba(201, 169, 106, 0.38);
+      color: var(--gold-bright);
+      margin-left: 5px;
+      font-weight: 600;
+    }
+    .rt-scroll-card {
+      background: linear-gradient(180deg, rgba(24, 34, 49, 0.96), rgba(14, 21, 32, 0.96));
+      border: 1px solid var(--gold-line-strong);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .rt-reveal-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(10, 16, 25, 0.85);
+      border: 1px solid var(--gold-line);
+      font-size: 0.8rem;
+      color: var(--ivory);
+    }
+    /* Mobile PWA Native Polish */
+    @media (max-width: 960px) {
+      .app-shell { padding-bottom: calc(72px + env(safe-area-inset-bottom)) !important; }
+      .icon-rail {
+        height: calc(64px + env(safe-area-inset-bottom)) !important;
+        padding: 4px 8px calc(5px + env(safe-area-inset-bottom)) !important;
+        background: rgba(8, 13, 21, 0.96) !important;
+        gap: 4px !important;
+      }
+      .rail-btn {
+        width: auto !important;
+        min-width: 52px;
+        height: 50px !important;
+        padding: 4px 7px !important;
+        flex-direction: column !important;
+        gap: 2px;
+        border-radius: 10px;
+      }
+      .rail-btn svg { width: 19px; height: 19px; }
+      .rail-label {
+        display: block;
+        font-size: 0.62rem;
+        line-height: 1;
+        letter-spacing: 0.3px;
+        color: inherit;
+        white-space: nowrap;
+      }
+      .rail-btn.active {
+        box-shadow: inset 0 2px 0 var(--gold-bright) !important;
+      }
+      .mobile-sidebar-toggle { display: flex; }
+      aside.context-panel.mobile-collapsed > *:not(.mobile-sidebar-toggle) {
+        display: none !important;
+      }
+      aside.context-panel.mobile-collapsed {
+        padding: 8px 12px !important;
+        gap: 0 !important;
+      }
+      /* Hide bottom nav & tighten header when virtual keyboard opens on mobile */
+      body.kbd-open .icon-rail { display: none !important; }
+      body.kbd-open .app-shell { padding-bottom: 8px !important; }
+      body.kbd-open .announcement-card { display: none !important; }
+      body.kbd-open .chat-box { height: 48dvh !important; min-height: 200px !important; }
+    }
   </style>
 </head>
 <body>
+  <div id="top-loading-bar" aria-hidden="true"></div>
+  <div id="net-status-pill" class="hidden" role="status"></div>
   <!-- LAYER 0: REAL HALLSTATT MORNING MIST PHOTOGRAPH -->
   <div class="hallstatt-backdrop" aria-hidden="true">
     <img id="bg-hallstatt-img" class="hallstatt-photo" src="/asset/hallstatt" alt="" decoding="async" fetchpriority="high" />
@@ -1484,6 +1736,7 @@
           <svg viewBox="0 0 24 24">
             <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
           </svg>
+          <span class="rail-label">頻道</span>
           <span id="badge-channels" class="notify-badge hidden">0</span>
         </button>
 
@@ -1494,6 +1747,7 @@
             <path d="M6 18V10" /><path d="M10 18V10" /><path d="M14 18V10" /><path d="M18 18V10" />
             <polygon points="12 3 3 9 21 9 12 3" />
           </svg>
+          <span class="rail-label">廣場</span>
           <span id="badge-plaza" class="notify-badge hidden">0</span>
         </button>
 
@@ -1506,6 +1760,7 @@
             <line x1="14.5" y1="3" x2="17" y2="8.5" />
             <polygon points="10 12 16 15 10 18 10 12" />
           </svg>
+          <span class="rail-label">Reels</span>
         </button>
 
         <!-- 4. Friends DM & Calls (Paper Plane — 紙飛機) -->
@@ -1514,6 +1769,7 @@
             <line x1="22" y1="2" x2="11" y2="13" />
             <polygon points="22 2 15 22 11 13 2 9 22 2" />
           </svg>
+          <span class="rail-label">密友</span>
           <span id="badge-dm" class="notify-badge hidden">0</span>
         </button>
 
@@ -1525,6 +1781,7 @@
             <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
             <path d="M16 3.13a4 4 0 0 1 0 7.75" />
           </svg>
+          <span class="rail-label">群組</span>
           <span id="badge-groups" class="notify-badge hidden">0</span>
         </button>
 
@@ -1534,6 +1791,7 @@
             <rect x="2" y="4" width="20" height="16" rx="2.5" />
             <polyline points="22 6 12 13 2 6" />
           </svg>
+          <span class="rail-label">信箱</span>
           <span id="badge-mail" class="notify-badge hidden">0</span>
         </button>
 
@@ -1543,6 +1801,7 @@
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
             <circle cx="12" cy="7" r="4" />
           </svg>
+          <span class="rail-label">檔案</span>
         </button>
 
         <!-- 7. Smart User Search (Magnifying Glass — 智慧搜尋 #7) -->
@@ -1551,6 +1810,7 @@
             <circle cx="11" cy="11" r="7.5" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
+          <span class="rail-label">搜尋</span>
         </button>
       </div>
 
@@ -1581,15 +1841,18 @@
             <polyline points="9 11 12 14 15 11" />
             <line x1="11" y1="18" x2="13" y2="18" />
           </svg>
+          <span class="rail-label">安裝</span>
         </button>
         <button class="rail-btn hidden" id="rail-settings" data-tooltip="個人設定與封鎖名單" onclick="openSettingsModal()">
           <svg viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="3" />
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
           </svg>
+          <span class="rail-label">設定</span>
         </button>
-                <button class="rail-btn" id="rail-zen" data-tooltip="純享哈修塔特湖景與雕像" onclick="toggleMistZen()">
+        <button class="rail-btn" id="rail-zen" data-tooltip="純享哈修塔特湖景與雕像" onclick="toggleMistZen()">
           <svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" /><circle cx="12" cy="12" r="3" /></svg>
+          <span class="rail-label">純景</span>
         </button>
         <button class="rail-btn hidden" id="rail-logout" data-tooltip="登出帳戶" onclick="logout()">
           <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
@@ -1598,10 +1861,14 @@
     </nav>
 
     <!-- Col 2: Context Sidebar -->
-    <aside class="context-panel">
+    <aside class="context-panel" id="context-sidebar">
+      <button class="mobile-sidebar-toggle" id="mobile-sidebar-toggle" onclick="toggleMobileSidebar()">
+        <span id="mobile-sidebar-summary">☰ 頻道與成員清單</span>
+        <span id="mobile-sidebar-chevron">收起 ▴</span>
+      </button>
       <div class="user-box">
         <div class="user-top" onclick="switchView('profile')" title="檢視與編輯個人檔案">
-          <img id="my-avatar" class="avatar-img" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23162231'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23E6CB90' font-size='18'>♛</text></svg>" alt="頭像" />
+          <img id="my-avatar" class="avatar-img" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI0Y1REZBQiIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI0I4OEU0NiIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjMyIiBmaWxsPSIjMTYyMjMxIi8+PGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0M5QTk2QSIgc3Ryb2tlLW9wYWNpdHk9IjAuNDUiIHN0cm9rZS13aWR0aD0iMiIvPjxwYXRoIGQ9Ik0xNiA0MkwxOSAyM0wyNyAzMUwzMiAyMEwzNyAzMUw0NSAyM0w0OCA0MloiIGZpbGw9InVybCgjZykiLz48cmVjdCB4PSIxNiIgeT0iNDQiIHdpZHRoPSIzMiIgaGVpZ2h0PSIzLjUiIHJ4PSIxLjc1IiBmaWxsPSIjRTZDQjkwIi8+PGNpcmNsZSBjeD0iMTkiIGN5PSIyMSIgcj0iMi4yIiBmaWxsPSIjRkFGMEQ3Ii8+PGNpcmNsZSBjeD0iMzIiIGN5PSIxOCIgcj0iMi41IiBmaWxsPSIjRkFGMEQ3Ii8+PGNpcmNsZSBjeD0iNDUiIGN5PSIyMSIgcj0iMi4yIiBmaWxsPSIjRkFGMEQ3Ii8+PC9zdmc+" alt="頭像" />
           <div class="user-meta">
             <div id="my-username" class="user-name">未登入</div>
             <div id="my-role" class="user-badge">獨立帳戶</div>
@@ -1672,15 +1939,32 @@
           <button id="btn-edit-ann" class="secondary hidden" style="padding:5px 10px; font-size:0.78rem;" onclick="openAnnModal()">編輯公告</button>
         </div>
 
-        <!-- VIEW 1: Channels (Auto-Encrypted, No Manual Key Paste) -->
+        <!-- VIEW 1: Channels (Auto-Encrypted + Anonymous Roundtable Council) -->
         <div id="view-channels" class="view-section">
           <div class="toolbar-bar">
             <span id="channel-status" style="color:var(--gold-bright); font-weight:600; font-size:0.85rem; flex:1;">🔐 自動載入頻道加密連線中...</span>
+            <button id="btn-roundtable-action" class="secondary" style="padding:5px 10px; font-size:0.78rem;" onclick="handleRoundtableToolbarClick()" title="發起或管理匿名圓桌議會">🎭 圓桌議會</button>
             <span class="ttl-chip" title="輸入 0 代表永不自毀">
               <span id="ttl-icon">∞</span>
               <input id="ttl-input" type="number" min="0" max="86400" value="0" style="width:66px; padding:6px 8px;" oninput="syncTtlLabel('ttl-input','ttl-icon')" />
               <button class="secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="toggleNoBurn('ttl-input','ttl-icon')">不自毀</button>
             </span>
+          </div>
+          <!-- Active Anonymous Roundtable Council Banner -->
+          <div id="roundtable-banner" class="rt-banner hidden">
+            <div class="rt-header-row">
+              <div style="flex:1; min-width:180px;">
+                <div class="rt-title-badge">🎭 匿名圓桌議會進行中</div>
+                <div id="rt-banner-topic" class="rt-topic-text"></div>
+              </div>
+              <button id="btn-rt-end" class="danger hidden" style="padding:5px 11px; font-size:0.76rem;" onclick="openEndRoundtableModal()">結束議會</button>
+            </div>
+            <div class="rt-meta-row">
+              <span id="rt-my-persona" class="rt-persona-pill">🎭 配發代號中...</span>
+              <span id="rt-privacy-mode">🔒 永久保密</span>
+              <span id="rt-participant-count">👥 1 席在座</span>
+            </div>
+            <div id="rt-poll-box" class="rt-poll-box hidden"></div>
           </div>
           <div id="chat-box" class="chat-box">
             <div style="text-align:center; color:var(--muted); font-size:0.86rem; margin:auto;">
@@ -1824,7 +2108,7 @@
         <div id="view-profile" class="view-section hidden">
           <div id="my-profile-box" class="profile-box">
             <div class="profile-header-card">
-              <img id="profile-avatar-lg" class="profile-avatar-lg" src="" alt="個人頭像" />
+              <img id="profile-avatar-lg" class="profile-avatar-lg" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI0Y1REZBQiIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI0I4OEU0NiIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjMyIiBmaWxsPSIjMTYyMjMxIi8+PGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0M5QTk2QSIgc3Ryb2tlLW9wYWNpdHk9IjAuNDUiIHN0cm9rZS13aWR0aD0iMiIvPjxwYXRoIGQ9Ik0xNiA0MkwxOSAyM0wyNyAzMUwzMiAyMEwzNyAzMUw0NSAyM0w0OCA0MloiIGZpbGw9InVybCgjZykiLz48cmVjdCB4PSIxNiIgeT0iNDQiIHdpZHRoPSIzMiIgaGVpZ2h0PSIzLjUiIHJ4PSIxLjc1IiBmaWxsPSIjRTZDQjkwIi8+PGNpcmNsZSBjeD0iMTkiIGN5PSIyMSIgcj0iMi4yIiBmaWxsPSIjRkFGMEQ3Ii8+PGNpcmNsZSBjeD0iMzIiIGN5PSIxOCIgcj0iMi41IiBmaWxsPSIjRkFGMEQ3Ii8+PGNpcmNsZSBjeD0iNDUiIGN5PSIyMSIgcj0iMi4yIiBmaWxsPSIjRkFGMEQ3Ii8+PC9zdmc+" alt="個人頭像" />
               <div style="flex:1; min-width:200px;">
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                   <span id="profile-username-lg" style="font-size:1.18rem; font-weight:700; color:var(--gold-bright);"></span>
@@ -1968,7 +2252,7 @@
       <div id="story-progress-row" class="story-progress-row"></div>
       <div class="story-viewer-header">
         <div style="display:flex; align-items:center; gap:8px; cursor:pointer;" onclick="openCurrentStoryAuthor()">
-          <img id="sv-avatar" class="avatar-img" style="width:32px; height:32px;" src="" alt="" />
+          <img id="sv-avatar" class="avatar-img" style="width:32px; height:32px;" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI0Y1REZBQiIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI0I4OEU0NiIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjMyIiBmaWxsPSIjMTYyMjMxIi8+PGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0M5QTk2QSIgc3Ryb2tlLW9wYWNpdHk9IjAuNDUiIHN0cm9rZS13aWR0aD0iMiIvPjxwYXRoIGQ9Ik0xNiA0MkwxOSAyM0wyNyAzMUwzMiAyMEwzNyAzMUw0NSAyM0w0OCA0MloiIGZpbGw9InVybCgjZykiLz48cmVjdCB4PSIxNiIgeT0iNDQiIHdpZHRoPSIzMiIgaGVpZ2h0PSIzLjUiIHJ4PSIxLjc1IiBmaWxsPSIjRTZDQjkwIi8+PGNpcmNsZSBjeD0iMTkiIGN5PSIyMSIgcj0iMi4yIiBmaWxsPSIjRkFGMEQ3Ii8+PGNpcmNsZSBjeD0iMzIiIGN5PSIxOCIgcj0iMi41IiBmaWxsPSIjRkFGMEQ3Ii8+PGNpcmNsZSBjeD0iNDUiIGN5PSIyMSIgcj0iMi4yIiBmaWxsPSIjRkFGMEQ3Ii8+PC9zdmc+" alt="" />
           <div>
             <div id="sv-username" style="font-size:0.86rem; font-weight:700; color:var(--ivory);"></div>
             <div id="sv-time" style="font-size:0.7rem; color:var(--muted);"></div>
@@ -2333,6 +2617,55 @@
     </div>
   </div>
 
+
+  <!-- Phase 9: Start Anonymous Roundtable Council Modal -->
+  <div id="roundtable-start-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeStartRoundtableModal()">
+    <div class="modal-card" style="max-width:480px;">
+      <div class="modal-title">🎭 召開匿名圓桌議會</div>
+      <div style="font-size:0.8rem; color:var(--muted); text-align:center; line-height:1.5;">
+        開啟後，本頻道將自動隱藏所有人的真實名稱與頭像，改配古羅馬／文藝復興專屬代號進行加密討論與匿名投票。
+      </div>
+      <input id="rt-topic-input" type="text" maxlength="120" placeholder="議會主題（例如：下週秘密聚會地點表決）" />
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:0.8rem; color:var(--gold-bright); font-weight:600;">匿名投票選項（選填，留空則為純匿名辯論）</span>
+          <button class="secondary" style="padding:3px 8px; font-size:0.74rem;" onclick="addRtOptionInput()">＋ 加選項</button>
+        </div>
+        <div id="rt-options-container" style="display:flex; flex-direction:column; gap:6px;">
+          <input class="rt-opt-input" type="text" maxlength="60" placeholder="選項 1（可留空）" />
+          <input class="rt-opt-input" type="text" maxlength="60" placeholder="選項 2（可留空）" />
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:5px;">
+        <span style="font-size:0.8rem; color:var(--gold-bright); font-weight:600;">散會身分規則</span>
+        <select id="rt-reveal-select">
+          <option value="0">🔒 永久保密（散會後永不揭曉真實身分）</option>
+          <option value="1">🎭 散會時可選擇揭曉真實身分</option>
+        </select>
+      </div>
+      <div id="rt-start-error" style="color:#FB7185; font-size:0.8rem; text-align:center;"></div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button class="secondary" onclick="closeStartRoundtableModal()">取消</button>
+        <button id="btn-submit-rt" onclick="submitStartRoundtable()">召開議會</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 9: End Roundtable Council Confirmation Modal -->
+  <div id="roundtable-end-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeEndRoundtableModal()">
+    <div class="modal-card" style="max-width:420px; text-align:center;">
+      <div class="modal-title">📜 結束圓桌議會</div>
+      <div id="rt-end-desc" style="font-size:0.85rem; color:var(--ivory-soft); line-height:1.55;">
+        結束後將公佈最終投票統計並恢復頻道實名對話。
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px; margin-top:4px;">
+        <button id="btn-rt-end-reveal" class="hidden" onclick="submitEndRoundtable(true)">🎭 揭曉真實身分並散會</button>
+        <button class="secondary" onclick="submitEndRoundtable(false)">🔒 保密散會（銷毀所有面具）</button>
+        <button class="secondary" style="opacity:0.75;" onclick="closeEndRoundtableModal()">繼續議會</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // Prefer native WebSocket first to eliminate HTTP long-polling lag
     const socket = io({ transports: ['websocket', 'polling'] });
@@ -2411,7 +2744,72 @@
       ]
     };
 
-    const DEFAULT_AVATAR = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23162231'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23E6CB90' font-size='18'>♛</text></svg>";
+    const DEFAULT_AVATAR = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iI0Y1REZBQiIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iI0I4OEU0NiIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjMyIiBmaWxsPSIjMTYyMjMxIi8+PGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0M5QTk2QSIgc3Ryb2tlLW9wYWNpdHk9IjAuNDUiIHN0cm9rZS13aWR0aD0iMiIvPjxwYXRoIGQ9Ik0xNiA0MkwxOSAyM0wyNyAzMUwzMiAyMEwzNyAzMUw0NSAyM0w0OCA0MloiIGZpbGw9InVybCgjZykiLz48cmVjdCB4PSIxNiIgeT0iNDQiIHdpZHRoPSIzMiIgaGVpZ2h0PSIzLjUiIHJ4PSIxLjc1IiBmaWxsPSIjRTZDQjkwIi8+PGNpcmNsZSBjeD0iMTkiIGN5PSIyMSIgcj0iMi4yIiBmaWxsPSIjRkFGMEQ3Ii8+PGNpcmNsZSBjeD0iMzIiIGN5PSIxOCIgcj0iMi41IiBmaWxsPSIjRkFGMEQ3Ii8+PGNpcmNsZSBjeD0iNDUiIGN5PSIyMSIgcj0iMi4yIiBmaWxsPSIjRkFGMEQ3Ii8+PC9zdmc+";
+    const dmSharedKeyCache = {};
+    const viewFetchAt = {};
+    const inflightViews = {};
+    let currentRoundtable = null;
+    let loadingCounter = 0;
+
+    function hapticTap(ms = 10) {
+      try { if (navigator.vibrate) navigator.vibrate(ms); } catch {}
+    }
+
+    function beginTopLoad() {
+      loadingCounter++;
+      const bar = document.getElementById('top-loading-bar');
+      if (!bar) return;
+      bar.classList.add('active');
+      bar.style.width = loadingCounter === 1 ? '45%' : '72%';
+    }
+    function endTopLoad() {
+      loadingCounter = Math.max(0, loadingCounter - 1);
+      const bar = document.getElementById('top-loading-bar');
+      if (!bar) return;
+      if (loadingCounter === 0) {
+        bar.style.width = '100%';
+        setTimeout(() => {
+          if (loadingCounter === 0) {
+            bar.classList.remove('active');
+            bar.style.width = '0%';
+          }
+        }, 200);
+      }
+    }
+
+    // Global avatar auto-retry & fallback guard (eliminates broken avatars permanently)
+    document.addEventListener('error', (ev) => {
+      const img = ev.target;
+      if (!img || img.tagName !== 'IMG') return;
+      const isAv = img.classList.contains('avatar-img') || img.classList.contains('profile-avatar-lg') || (img.parentElement && img.parentElement.classList.contains('story-ring'));
+      if (!isAv || img.dataset.avFallback === '1') return;
+      const cur = img.getAttribute('src') || '';
+      if (cur.startsWith('/avatar/') && img.dataset.avRetried !== '1') {
+        img.dataset.avRetried = '1';
+        const sep = cur.includes('?') ? '&' : '?';
+        setTimeout(() => { img.src = cur + sep + 'r=' + Date.now(); }, 450);
+        return;
+      }
+      img.dataset.avFallback = '1';
+      img.src = DEFAULT_AVATAR;
+    }, true);
+
+    function toggleMobileSidebar(forceCollapse = null) {
+      const panel = document.getElementById('context-sidebar');
+      const chev = document.getElementById('mobile-sidebar-chevron');
+      if (!panel) return;
+      const willCollapse = (forceCollapse !== null) ? forceCollapse : !panel.classList.contains('mobile-collapsed');
+      panel.classList.toggle('mobile-collapsed', willCollapse);
+      if (chev) chev.textContent = willCollapse ? '展開 ▾' : '收起 ▴';
+    }
+    function updateMobileSidebarSummary(label) {
+      const el = document.getElementById('mobile-sidebar-summary');
+      if (el && label) el.textContent = '☰ ' + label;
+    }
+    function autoCollapseMobileSidebar(label) {
+      updateMobileSidebarSummary(label);
+      if (window.innerWidth <= 960) toggleMobileSidebar(true);
+    }
     const HEART_SVG = `<svg class="heart-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
     const STATUE_META = {
       david: { name: 'DAVID · MDIV', sub: 'Michelangelo · Carrara Marble', alt: '米開朗基羅大衛像' },
@@ -2956,8 +3354,22 @@
       syncTtlLabel(inputId, iconId);
     }
 
-    // --- Navigation ---
+    // --- Navigation (Zero-Lag Stale-While-Revalidate) ---
+    function swrLoad(key, loaderFn, ttlMs = 10000) {
+      const now = Date.now();
+      if (inflightViews[key]) return inflightViews[key];
+      if (viewFetchAt[key] && (now - viewFetchAt[key]) < ttlMs) return Promise.resolve();
+      beginTopLoad();
+      const p = Promise.resolve(loaderFn())
+        .then(() => { viewFetchAt[key] = Date.now(); })
+        .catch(() => {})
+        .finally(() => { delete inflightViews[key]; endTopLoad(); });
+      inflightViews[key] = p;
+      return p;
+    }
+
     function switchView(view) {
+      if (currentView !== view) hapticTap(8);
       currentView = view;
       ['channels', 'plaza', 'reels', 'dm', 'groups', 'mail', 'profile'].forEach(v => {
         document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
@@ -2967,30 +3379,46 @@
       document.getElementById('sidebar-friends').classList.toggle('hidden', view !== 'dm');
       document.getElementById('sidebar-groups').classList.toggle('hidden', view !== 'groups');
 
-      if (view === 'channels') unreadChannelCount = 0;
+      const viewLabels = {
+        channels: currentRoom ? `#${currentRoom}` : '頻道清單',
+        plaza: '帝國廣場', reels: 'Reels 劇院',
+        dm: currentFriend ? `密友：${currentFriend.username}` : '密友清單',
+        groups: currentGroup ? `群組：${currentGroup.name}` : '私人群組清單',
+        mail: '加密信箱', profile: '個人檔案'
+      };
+      updateMobileSidebarSummary(viewLabels[view] || '選單');
+      if (window.innerWidth <= 960) {
+        if (['plaza', 'reels', 'mail', 'profile'].includes(view)) toggleMobileSidebar(true);
+        else if ((view === 'dm' && !currentFriend) || (view === 'groups' && !currentGroup)) toggleMobileSidebar(false);
+      }
+
+      if (view === 'channels') {
+        unreadChannelCount = 0;
+        if (currentRoom) syncRoundtableStatus(currentRoom);
+      }
       if (view === 'plaza') {
         if (unreadMentionCount > 0) {
           unreadMentionCount = 0;
           fetch('/api/mentions/read', { method: 'POST' }).catch(() => {});
         }
-        loadStories();
-        loadPosts();
+        swrLoad('stories', loadStories, 12000);
+        swrLoad('posts', loadPosts, 10000);
       }
-      if (view === 'reels') loadReels();
+      if (view === 'reels') swrLoad('reels', loadReels, 12000);
       if (view === 'dm') {
         if (currentDmRoom) unreadDmByRoom[currentDmRoom] = 0;
-        loadFriends();
+        swrLoad('friends', loadFriends, 8000);
       }
       if (view === 'groups') {
         if (currentGroupRoom) unreadGroupByRoom[currentGroupRoom] = 0;
-        loadGroups();
+        swrLoad('groups', loadGroups, 8000);
       }
       if (view === 'mail') {
         unreadMailCount = 0;
         if (latestServerMailId > 0) localStorage.setItem(getSeenMailKey(), String(latestServerMailId));
-        loadMails();
+        swrLoad('mail_' + currentMailTab, loadMails, 8000);
       }
-      if (view === 'profile') loadMyProfile();
+      if (view === 'profile') swrLoad('profile', loadMyProfile, 10000);
       renderAllBadges();
     }
 
@@ -3011,8 +3439,11 @@
       return JSON.stringify(publicJwk);
     }
     async function deriveSharedAesKey(peerPublicKeyStr) {
+      if (dmSharedKeyCache[peerPublicKeyStr]) return dmSharedKeyCache[peerPublicKeyStr];
       const peerPubKey = await crypto.subtle.importKey('jwk', JSON.parse(peerPublicKeyStr), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
-      return crypto.subtle.deriveKey({ name: 'ECDH', public: peerPubKey }, myPrivateKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      const derived = await crypto.subtle.deriveKey({ name: 'ECDH', public: peerPubKey }, myPrivateKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      dmSharedKeyCache[peerPublicKeyStr] = derived;
+      return derived;
     }
 
     function updateDbStatusUI(mode, isAdmin) {
@@ -3092,7 +3523,7 @@
       currentUser = user;
       document.getElementById('my-username').textContent = user.username;
       document.getElementById('my-role').textContent = user.is_admin ? '♛ 帝國作者（管理員 · 2FA）' : '獨立公民';
-      document.getElementById('my-avatar').src = user.avatar || DEFAULT_AVATAR;
+      const _myAv = document.getElementById('my-avatar'); _myAv.dataset.avFallback = '0'; _myAv.dataset.avRetried = '0'; _myAv.src = user.avatar || DEFAULT_AVATAR;
       document.getElementById('btn-logout').classList.remove('hidden');
       document.getElementById('rail-logout').classList.remove('hidden');
       document.getElementById('btn-settings').classList.remove('hidden');
@@ -3329,8 +3760,14 @@
       const data = await res.json();
       if (res.ok) {
         currentUser.avatar = data.avatar || cleanDataUrl;
-        document.getElementById('my-avatar').src = currentUser.avatar;
-        if (currentView === 'profile') document.getElementById('profile-avatar-lg').src = currentUser.avatar;
+        const myAv = document.getElementById('my-avatar');
+        myAv.dataset.avFallback = '0'; myAv.dataset.avRetried = '0';
+        myAv.src = currentUser.avatar;
+        const lgAv = document.getElementById('profile-avatar-lg');
+        if (lgAv) { lgAv.dataset.avFallback = '0'; lgAv.dataset.avRetried = '0'; lgAv.src = currentUser.avatar; }
+        delete viewFetchAt['profile'];
+        delete viewFetchAt['posts'];
+        showToast('✦ 頭像已更新完成');
       }
       input.value = '';
     }
@@ -3393,6 +3830,8 @@
       await syncCurrentChannelKey(name);
       document.getElementById('chat-box').innerHTML = `<div style="text-align:center; color:var(--gold-bright); font-weight:600; font-size:0.84rem;">已進入 #${name}（AES-256 自動加密 · 免貼密鑰 · 秒數 0 為永不自毀）</div>`;
       renderChannelList();
+      autoCollapseMobileSidebar('#' + name);
+      syncRoundtableStatus(name);
     }
 
     async function loadAnnouncement() {
@@ -3829,14 +4268,26 @@
     async function likePost(id, btn) {
       if (btn.dataset.busy === '1') return;
       btn.dataset.busy = '1';
+      const cntEl = btn.querySelector('.like-count');
+      const wasLiked = btn.classList.contains('liked');
+      const prevCount = parseInt(cntEl.textContent || '0', 10) || 0;
+      const nextLiked = !wasLiked;
+      hapticTap(10);
+      btn.classList.toggle('liked', nextLiked);
+      cntEl.textContent = Math.max(0, prevCount + (nextLiked ? 1 : -1));
+      btn.title = nextLiked ? '取消按讚' : '按讚';
+      if (nextLiked) { btn.classList.add('pop'); setTimeout(() => btn.classList.remove('pop'), 200); }
       try {
         const res = await fetch(`/api/posts/${id}/like`, { method: 'POST' });
-        if (!res.ok) return;
+        if (!res.ok) throw new Error('like failed');
         const data = await res.json();
-        btn.querySelector('.like-count').textContent = data.likes;
+        cntEl.textContent = data.likes;
         btn.classList.toggle('liked', !!data.liked);
         btn.title = data.liked ? '取消按讚' : '按讚';
-        if (data.liked) { btn.classList.add('pop'); setTimeout(() => btn.classList.remove('pop'), 200); }
+      } catch {
+        btn.classList.toggle('liked', wasLiked);
+        cntEl.textContent = prevCount;
+        btn.title = wasLiked ? '取消按讚' : '按讚';
       } finally { btn.dataset.busy = '0'; }
     }
 
@@ -4210,6 +4661,7 @@
       for (const msg of queued) {
         await renderEncryptedMessageToBox(msg, box, currentDmKey);
       }
+      autoCollapseMobileSidebar('密友：' + friend.username);
     }
 
     // =========================================================================
@@ -4275,6 +4727,7 @@
       for (const msg of queued) {
         await renderEncryptedMessageToBox(msg, box, currentGroupKey);
       }
+      autoCollapseMobileSidebar('群組：' + grp.name);
     }
 
     function openCreateGroupModal() {
@@ -4806,17 +5259,26 @@
         if (!key) throw new Error('no key');
         decrypted = await decryptWithKey(key, data.ciphertext, data.iv);
       } catch { failed = true; }
+      const isRt = !!data.is_roundtable;
       const avatarSrc = data.avatar || DEFAULT_AVATAR;
       const ttl = (data.ttl !== undefined && data.ttl !== null) ? parseInt(data.ttl) : 0;
       const badgeText = ttl > 0 ? `🔥 ${ttl}s` : '∞ 永久保留';
       const bodyHtml = failed
         ? `<div class="msg-text" style="color:var(--muted); font-style:italic;">🔒 [無法解密此訊息]</div>`
         : (data.msg_type === 'image' ? `<div class="media-frame"><img class="msg-img" alt="加密圖片" /></div>` : `<div class="msg-text"></div>`);
+      const rtColor = data.rt_color || '#E6CB90';
+      const rtEmblem = data.rt_emblem || '🎭';
+      const avatarHtml = isRt
+        ? `<div class="rt-avatar-emblem" style="border-color:${rtColor};" title="匿名圓桌席位">${rtEmblem}</div>`
+        : `<img class="avatar-img" style="cursor:pointer;" src="${avatarSrc}" alt="頭像" onclick="openUserProfile('${data.sender}')" />`;
+      const senderHtml = isRt
+        ? `<span style="color:${rtColor}; font-weight:700;">${data.sender}<span class="rt-msg-tag">🎭 圓桌匿名</span></span>`
+        : `<span style="cursor:pointer;" onclick="openUserProfile('${data.sender}')">${data.sender}</span>`;
       item.innerHTML = `
-        <img class="avatar-img" style="cursor:pointer;" src="${avatarSrc}" alt="頭像" onclick="openUserProfile('${data.sender}')" />
+        ${avatarHtml}
         <div class="msg-content">
           <div class="msg-header">
-            <span style="cursor:pointer;" onclick="openUserProfile('${data.sender}')">${data.sender}</span>
+            ${senderHtml}
             <span class="countdown">${badgeText}</span>
           </div>
           ${bodyHtml}
@@ -4971,6 +5433,330 @@
     }
 
     updateInstallButtons();
+
+
+    // =========================================================================
+    // PHASE 9: ANONYMOUS ROUNDTABLE COUNCIL (匿名圓桌議會)
+    // =========================================================================
+    async function syncRoundtableStatus(roomName) {
+      if (!roomName) return;
+      try {
+        const res = await fetch('/api/roundtable/' + encodeURIComponent(roomName));
+        if (!res.ok) return;
+        const data = await res.json();
+        if (roomName !== currentRoom) return;
+        currentRoundtable = data.active ? data : null;
+        renderRoundtableBanner();
+      } catch {}
+    }
+
+    function renderRoundtableBanner() {
+      const banner = document.getElementById('roundtable-banner');
+      const actionBtn = document.getElementById('btn-roundtable-action');
+      const msgInput = document.getElementById('msg-input');
+      if (!banner) return;
+      if (!currentRoundtable || !currentRoundtable.active) {
+        banner.classList.add('hidden');
+        if (actionBtn) {
+          actionBtn.textContent = '🎭 圓桌議會';
+          actionBtn.classList.add('secondary');
+        }
+        if (msgInput) msgInput.placeholder = '輸入機密訊息（可輸入 @ 標記成員）...';
+        return;
+      }
+
+      banner.classList.remove('hidden');
+      document.getElementById('rt-banner-topic').textContent = currentRoundtable.topic;
+      const pEl = document.getElementById('rt-my-persona');
+      if (currentRoundtable.my_persona) {
+        const mp = currentRoundtable.my_persona;
+        pEl.textContent = `你的代號：${mp.emblem} ${mp.alias}`;
+        pEl.style.borderColor = mp.color || 'var(--gold)';
+        pEl.style.color = mp.color || 'var(--gold-bright)';
+      } else {
+        pEl.textContent = '🎭 匿名保護中（發話自動配發代號）';
+      }
+      document.getElementById('rt-privacy-mode').textContent = currentRoundtable.allow_reveal
+        ? '🎭 散會可選揭曉' : '🔒 永久保密';
+      document.getElementById('rt-participant-count').textContent = `👥 ${currentRoundtable.participant_count || 1} 席在座`;
+
+      const canEnd = currentUser && (currentUser.is_admin || currentUser.id === currentRoundtable.host_id);
+      const endBtn = document.getElementById('btn-rt-end');
+      if (endBtn) endBtn.classList.toggle('hidden', !canEnd);
+      if (actionBtn) {
+        actionBtn.textContent = canEnd ? '🎭 管理圓桌' : '🎭 議會進行中';
+        actionBtn.classList.remove('secondary');
+      }
+      if (msgInput) msgInput.placeholder = '🎭 圓桌匿名發言中（已自動隱藏真實身分與頭像）...';
+
+      const pollBox = document.getElementById('rt-poll-box');
+      const poll = currentRoundtable.poll;
+      if (!poll || !poll.options || !poll.options.length) {
+        pollBox.classList.add('hidden');
+        pollBox.innerHTML = '';
+        return;
+      }
+      pollBox.classList.remove('hidden');
+      pollBox.innerHTML = '';
+      poll.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'rt-poll-opt' + (poll.my_vote === opt.idx ? ' voted' : '');
+        btn.onclick = () => voteRoundtableOption(opt.idx);
+        const fill = document.createElement('div');
+        fill.className = 'rt-poll-fill';
+        fill.style.width = `${opt.pct || 0}%`;
+        const leftSpan = document.createElement('span');
+        leftSpan.textContent = (poll.my_vote === opt.idx ? '✓ ' : '') + opt.text;
+        const rightSpan = document.createElement('span');
+        rightSpan.style.cssText = 'color:var(--gold-bright); font-size:0.78rem; flex-shrink:0;';
+        rightSpan.textContent = `${opt.votes} 票 (${opt.pct}%)`;
+        btn.appendChild(fill);
+        btn.appendChild(leftSpan);
+        btn.appendChild(rightSpan);
+        pollBox.appendChild(btn);
+      });
+      const totalNote = document.createElement('div');
+      totalNote.style.cssText = 'font-size:0.72rem; color:var(--muted); text-align:right;';
+      totalNote.textContent = `目前共 ${poll.total_votes} 人匿名投票（每人限投一票，可改投）`;
+      pollBox.appendChild(totalNote);
+    }
+
+    function handleRoundtableToolbarClick() {
+      if (!currentUser) { alert('請先登入後再參與圓桌議會'); return; }
+      if (!currentRoom) return;
+      if (currentRoundtable && currentRoundtable.active) {
+        const canEnd = currentUser.is_admin || currentUser.id === currentRoundtable.host_id;
+        if (canEnd) openEndRoundtableModal();
+        else showToast(`🎭 目前圓桌主題：${currentRoundtable.topic}`);
+        return;
+      }
+      openStartRoundtableModal();
+    }
+
+    function openStartRoundtableModal() {
+      document.getElementById('rt-topic-input').value = '';
+      document.getElementById('rt-reveal-select').value = '0';
+      document.getElementById('rt-start-error').textContent = '';
+      const cont = document.getElementById('rt-options-container');
+      cont.innerHTML = `
+        <input class="rt-opt-input" type="text" maxlength="60" placeholder="選項 1（可留空）" />
+        <input class="rt-opt-input" type="text" maxlength="60" placeholder="選項 2（可留空）" />
+      `;
+      document.getElementById('roundtable-start-modal').classList.remove('hidden');
+      document.getElementById('rt-topic-input').focus();
+    }
+    function closeStartRoundtableModal() {
+      document.getElementById('roundtable-start-modal').classList.add('hidden');
+    }
+    function addRtOptionInput() {
+      const cont = document.getElementById('rt-options-container');
+      const count = cont.querySelectorAll('.rt-opt-input').length;
+      if (count >= 5) { showToast('最多可設定 5 個投票選項'); return; }
+      const inp = document.createElement('input');
+      inp.className = 'rt-opt-input';
+      inp.type = 'text';
+      inp.maxLength = 60;
+      inp.placeholder = `選項 ${count + 1}`;
+      cont.appendChild(inp);
+    }
+
+    async function submitStartRoundtable() {
+      const topic = document.getElementById('rt-topic-input').value.trim();
+      const errEl = document.getElementById('rt-start-error');
+      const btn = document.getElementById('btn-submit-rt');
+      const options = Array.from(document.querySelectorAll('.rt-opt-input'))
+        .map(el => el.value.trim()).filter(Boolean);
+      const allowReveal = document.getElementById('rt-reveal-select').value === '1';
+      if (!topic) { errEl.textContent = '請輸入圓桌議會主題'; return; }
+      if (options.length === 1) { errEl.textContent = '匿名投票請至少填寫 2 個選項（或全部留空為純辯論）'; return; }
+      btn.disabled = true; errEl.textContent = '';
+      try {
+        const res = await fetch('/api/roundtable/' + encodeURIComponent(currentRoom) + '/start', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ topic, options, allow_reveal: allowReveal })
+        });
+        const data = await res.json();
+        if (!res.ok) { errEl.textContent = data.error || '無法召開議會'; return; }
+        currentRoundtable = data;
+        closeStartRoundtableModal();
+        renderRoundtableBanner();
+        hapticTap(15);
+      } finally { btn.disabled = false; }
+    }
+
+    async function voteRoundtableOption(optionIdx) {
+      if (!currentRoom || !currentRoundtable) return;
+      hapticTap(10);
+      try {
+        const res = await fetch('/api/roundtable/' + encodeURIComponent(currentRoom) + '/vote', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ option_idx: optionIdx })
+        });
+        const data = await res.json();
+        if (!res.ok) { showToast(data.error || '投票失敗'); return; }
+        if (currentRoundtable) {
+          currentRoundtable.poll = data.poll;
+          currentRoundtable.participant_count = data.participant_count;
+          renderRoundtableBanner();
+        }
+      } catch {}
+    }
+
+    function openEndRoundtableModal() {
+      if (!currentRoundtable) return;
+      const revealBtn = document.getElementById('btn-rt-end-reveal');
+      revealBtn.classList.toggle('hidden', !currentRoundtable.allow_reveal);
+      document.getElementById('rt-end-desc').textContent = currentRoundtable.allow_reveal
+        ? `主題「${currentRoundtable.topic}」允許散會揭曉。請選擇要揭曉各代號真實身分，或銷毀面具保密散會。`
+        : `主題「${currentRoundtable.topic}」設定為永久保密，散會後所有代號與真實身分關聯將永久銷毀。`;
+      document.getElementById('roundtable-end-modal').classList.remove('hidden');
+    }
+    function closeEndRoundtableModal() {
+      document.getElementById('roundtable-end-modal').classList.add('hidden');
+    }
+
+    async function submitEndRoundtable(reveal) {
+      if (!currentRoom) return;
+      try {
+        const res = await fetch('/api/roundtable/' + encodeURIComponent(currentRoom) + '/end', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reveal: !!reveal })
+        });
+        const data = await res.json();
+        if (!res.ok) { alert(data.error || '結束失敗'); return; }
+        closeEndRoundtableModal();
+        hapticTap(15);
+      } catch {}
+    }
+
+    function appendRoundtableScrollCard(summary) {
+      const box = document.getElementById('chat-box');
+      if (!box) return;
+      const card = document.createElement('div');
+      card.className = 'rt-scroll-card';
+      let pollHtml = '';
+      if (summary.poll && summary.poll.options && summary.poll.options.length) {
+        const maxV = Math.max(...summary.poll.options.map(o => o.votes));
+        pollHtml = '<div style="display:flex; flex-direction:column; gap:5px; margin-top:4px;">' +
+          summary.poll.options.map(o => {
+            const win = maxV > 0 && o.votes === maxV ? '♛ ' : '';
+            return `<div style="display:flex; justify-content:space-between; font-size:0.82rem; padding:5px 9px; border-radius:7px; background:rgba(10,16,25,0.75); border:1px solid rgba(212,180,114,0.22);">
+              <span style="color:var(--ivory); font-weight:600;">${win}${o.text}</span>
+              <span style="color:var(--gold-bright);">${o.votes} 票 (${o.pct}%)</span>
+            </div>`;
+          }).join('') +
+          `<div style="font-size:0.72rem; color:var(--muted); text-align:right;">最終總票數：${summary.poll.total_votes} 票</div></div>`;
+      }
+      let revealHtml = '';
+      if (summary.revealed && Array.isArray(summary.reveals) && summary.reveals.length) {
+        revealHtml = `<div style="margin-top:4px;">
+          <div style="font-size:0.78rem; color:var(--gold-bright); font-weight:700; margin-bottom:6px;">🎭 面具揭曉名單</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">` +
+          summary.reveals.map(r => `<span class="rt-reveal-chip"><span style="color:${r.color};">${r.emblem} ${r.alias}</span> → <strong>${r.username}</strong></span>`).join('') +
+          `</div></div>`;
+      } else {
+        revealHtml = `<div style="font-size:0.78rem; color:var(--muted); font-style:italic;">🔒 本場議會以永久保密散會，所有面具與代號已徹底銷毀。</div>`;
+      }
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span style="font-weight:700; color:var(--gold-bright); font-size:0.9rem;">📜 圓桌議會散會卷軸</span>
+          <span style="font-size:0.74rem; color:var(--muted);">共 ${summary.participant_count || 1} 席參與</span>
+        </div>
+        <div class="rt-scroll-topic" style="font-weight:700; font-size:0.94rem; color:var(--ivory);"></div>
+        ${pollHtml}
+        ${revealHtml}
+      `;
+      card.querySelector('.rt-scroll-topic').textContent = '主題：' + summary.topic;
+      box.appendChild(card);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    socket.on('roundtable_started', (data) => {
+      if (data.room !== currentRoom) return;
+      syncRoundtableStatus(currentRoom);
+      const box = document.getElementById('chat-box');
+      if (box) {
+        const note = document.createElement('div');
+        note.style.cssText = 'text-align:center; color:var(--gold-bright); font-size:0.82rem; font-weight:600; padding:6px 10px; border:1px dashed var(--gold-line); border-radius:8px; flex-shrink:0;';
+        note.textContent = `🎭 匿名圓桌議會「${data.topic}」已召開！接下來發言將自動匿名化。`;
+        box.appendChild(note);
+        box.scrollTop = box.scrollHeight;
+      }
+      if (currentView !== 'channels') showToast(`🎭 #${data.room} 已召開匿名圓桌議會`, () => switchView('channels'));
+    });
+
+    socket.on('roundtable_poll_update', (data) => {
+      if (!currentRoundtable || data.room !== currentRoom) return;
+      const myPrevVote = currentRoundtable.poll ? currentRoundtable.poll.my_vote : null;
+      currentRoundtable.poll = data.poll;
+      if (currentRoundtable.poll) currentRoundtable.poll.my_vote = myPrevVote;
+      if (data.participant_count) currentRoundtable.participant_count = data.participant_count;
+      renderRoundtableBanner();
+    });
+
+    socket.on('roundtable_ended', (summary) => {
+      if (summary.room !== currentRoom) return;
+      currentRoundtable = null;
+      renderRoundtableBanner();
+      appendRoundtableScrollCard(summary);
+      showToast(`📜 #${summary.room} 圓桌議會已散會`);
+    });
+
+    // =========================================================================
+    // PHASE 9: MOBILE VIRTUAL KEYBOARD AVOIDANCE & NETWORK RECONNECT PILL
+    // =========================================================================
+    (function setupMobileViewportAndNetwork() {
+      if (window.visualViewport) {
+        let baseH = window.innerHeight;
+        const onViewportResize = () => {
+          if (window.innerWidth > 960) {
+            document.body.classList.remove('kbd-open');
+            return;
+          }
+          baseH = Math.max(baseH, window.innerHeight);
+          const diff = baseH - window.visualViewport.height;
+          const activeTag = document.activeElement ? document.activeElement.tagName : '';
+          const isEditing = activeTag === 'INPUT' || activeTag === 'TEXTAREA';
+          document.body.classList.toggle('kbd-open', isEditing && diff > 130);
+        };
+        window.visualViewport.addEventListener('resize', onViewportResize);
+        window.addEventListener('focusout', () => setTimeout(() => document.body.classList.remove('kbd-open'), 120));
+      }
+
+      const pill = document.getElementById('net-status-pill');
+      let hasDisconnected = false;
+      function setNetPill(text, show, autoHideMs = 0) {
+        if (!pill) return;
+        pill.textContent = text;
+        pill.classList.toggle('hidden', !show);
+        if (autoHideMs > 0) setTimeout(() => pill.classList.add('hidden'), autoHideMs);
+      }
+      window.addEventListener('offline', () => {
+        hasDisconnected = true;
+        setNetPill('⚡ 網路已中斷，等待重新連線...', true);
+      });
+      window.addEventListener('online', () => {
+        if (hasDisconnected) {
+          hasDisconnected = false;
+          setNetPill('✦ 網路已恢復連線', true, 2400);
+        }
+      });
+      socket.on('disconnect', () => {
+        hasDisconnected = true;
+        setNetPill('⚡ 與帝國伺服器連線中斷，正在重連...', true);
+      });
+      socket.on('connect', () => {
+        if (hasDisconnected) {
+          hasDisconnected = false;
+          setNetPill('✦ 已重新連線至帝國伺服器', true, 2400);
+          if (currentUser) socket.emit('register_user_socket', { username: currentUser.username });
+          if (currentRoom) {
+            socket.emit('join_channel', { room: currentRoom });
+            syncRoundtableStatus(currentRoom);
+          }
+        }
+      });
+    })();
 
   </script>
 </body>

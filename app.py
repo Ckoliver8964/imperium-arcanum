@@ -646,12 +646,17 @@ init_db()
 MENTION_RE = re.compile(r'@([A-Za-z0-9_\-\u4e00-\u9fff]{2,24})')
 
 
+DEFAULT_AVATAR_SVG_BYTES = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F5DFAB"/><stop offset="100%" stop-color="#B88E46"/></linearGradient></defs><rect width="64" height="64" rx="32" fill="#162231"/><circle cx="32" cy="32" r="30" fill="none" stroke="#C9A96A" stroke-opacity="0.45" stroke-width="2"/><path d="M16 42L19 23L27 31L32 20L37 31L45 23L48 42Z" fill="url(#g)"/><rect x="16" y="44" width="32" height="3.5" rx="1.75" fill="#E6CB90"/><circle cx="19" cy="21" r="2.2" fill="#FAF0D7"/><circle cx="32" cy="18" r="2.5" fill="#FAF0D7"/><circle cx="45" cy="21" r="2.2" fill="#FAF0D7"/></svg>'
+).encode('utf-8')
+
+
 def avatar_url_for(user_id, avatar_version, has_avatar=True):
+    if not has_avatar:
+        return ''
     if avatar_version:
         return f'/avatar/{user_id}?v={avatar_version}'
-    if has_avatar:
-        return f'/avatar/{user_id}'
-    return ''
+    return f'/avatar/{user_id}'
 
 
 def _get_friend_ids(db, uid):
@@ -1251,7 +1256,8 @@ def pwa_offline():
 
 @app.route('/sw.js', methods=['GET'])
 def pwa_service_worker():
-    sw_js = """const CACHE_NAME = 'imperium-shell-v2';
+    sw_js = """const CACHE_NAME = 'imperium-shell-v3';
+const AVATAR_CACHE = 'imperium-avatars-v1';
 const PRECACHE_URLS = [
   '/offline',
   '/manifest.webmanifest',
@@ -1272,7 +1278,9 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(
+        keys.filter((k) => k !== CACHE_NAME && k !== AVATAR_CACHE).map((k) => caches.delete(k))
+      ))
       .then(() => self.clients.claim())
   );
 });
@@ -1284,17 +1292,40 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache live API, sockets, uploaded videos/media, or dynamic avatars
+  // Never cache live API, sockets, or uploaded large media
   if (
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/socket.io') ||
-    url.pathname.startsWith('/media/') ||
-    url.pathname.startsWith('/avatar/')
+    url.pathname.startsWith('/media/')
   ) {
     return;
   }
 
-  // Page navigations: Network-first, fallback to branded /offline screen
+  // Versioned immutable avatars (/avatar/<id>?v=xxxx): cache-first for zero-flicker mobile PWA
+  if (url.pathname.startsWith('/avatar/')) {
+    if (!url.searchParams.has('v')) return;
+    event.respondWith(
+      caches.open(AVATAR_CACHE).then(async (cache) => {
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        try {
+          const networkResp = await fetch(req);
+          if (networkResp && networkResp.ok) {
+            const ct = networkResp.headers.get('content-type') || '';
+            if (ct.startsWith('image/') && !ct.includes('svg')) {
+              cache.put(req, networkResp.clone());
+            }
+          }
+          return networkResp;
+        } catch {
+          return cached || Response.error();
+        }
+      })
+    );
+    return;
+  }
+
+  // Page navigations: Network-first with graceful /offline fallback
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req).catch(() => caches.match('/offline'))
@@ -1302,7 +1333,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static images & site assets: Cache-first / stale-while-revalidate for instant App launch
+  // Static images & site assets: Stale-while-revalidate for instant App launch
   if (url.pathname.startsWith('/static/img/') || url.pathname.startsWith('/asset/')) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
@@ -1329,7 +1360,7 @@ self.addEventListener('fetch', (event) => {
 def health():
     return jsonify({
         'status': 'ok',
-        'phase': '8-pwa-scrollfix',
+        'phase': '9-roundtable-pwa',
         'database': 'postgresql' if USE_PG else 'sqlite',
         'media_storage': 'supabase_storage' if USE_SUPABASE_STORAGE else 'database_stream'
     })
@@ -1687,9 +1718,18 @@ def update_public_key():
 # ==============================================================================
 # CACHED AVATAR STREAMING & PROFILE MANAGEMENT (#6, #7)
 # ==============================================================================
+def _default_avatar_response():
+    resp = Response(DEFAULT_AVATAR_SVG_BYTES, mimetype='image/svg+xml; charset=utf-8')
+    resp.headers['Cache-Control'] = 'public, max-age=60'
+    return resp
+
+
 @app.route('/avatar/<int:user_id>', methods=['GET'])
 def serve_user_avatar(user_id):
+    req_v = (request.args.get('v') or '').strip()
     cached = avatar_ram_cache.get(user_id)
+    if cached is not None and req_v and cached.get('ver') != req_v:
+        cached = None
     if cached is None:
         db = get_db()
         try:
@@ -1697,21 +1737,23 @@ def serve_user_avatar(user_id):
         finally:
             db.close()
         if not row or not row.get('avatar'):
-            return ('', 404)
-        av_str = row['avatar']
+            return _default_avatar_response()
+        av_str = (row['avatar'] or '').strip()
         if av_str.startswith('data:image/') and ';base64,' in av_str:
             hdr, b64 = av_str.split(';base64,', 1)
-            mime = hdr.replace('data:', '').strip()
+            mime = hdr.replace('data:', '').split(';')[0].strip() or 'image/jpeg'
             try:
-                raw = base64.b64decode(b64)
+                raw = base64.b64decode(b64.strip())
             except Exception:
-                return ('', 404)
+                return _default_avatar_response()
+            if not raw:
+                return _default_avatar_response()
             cached = {'mime': mime, 'bytes': raw, 'ver': row.get('avatar_version') or '1'}
             avatar_ram_cache.set(user_id, cached, len(raw))
         else:
-            return ('', 404)
+            return _default_avatar_response()
     resp = Response(cached['bytes'], mimetype=cached['mime'])
-    if request.args.get('v'):
+    if req_v and cached.get('ver') == req_v:
         resp.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
     else:
         resp.headers['Cache-Control'] = 'public, max-age=300'
@@ -1722,9 +1764,19 @@ def serve_user_avatar(user_id):
 @login_required
 def update_avatar():
     data = request.get_json() or {}
-    avatar = data.get('avatar') or ''
+    avatar = (data.get('avatar') or '').strip()
     if len(avatar) > 600000:
         return jsonify({'error': '頭像檔案過大'}), 400
+    if not avatar.startswith('data:image/') or ';base64,' not in avatar:
+        return jsonify({'error': '頭像格式無效，請重新選擇圖片'}), 400
+    hdr, b64 = avatar.split(';base64,', 1)
+    mime = hdr.replace('data:', '').split(';')[0].strip() or 'image/jpeg'
+    try:
+        raw = base64.b64decode(b64.strip())
+        if not raw:
+            return jsonify({'error': '頭像內容為空'}), 400
+    except Exception:
+        return jsonify({'error': '頭像資料解碼失敗'}), 400
     uid = session['user_id']
     ver = secrets.token_hex(4)
     db = get_db()
@@ -1733,7 +1785,7 @@ def update_avatar():
         db.commit()
     finally:
         db.close()
-    avatar_ram_cache.delete(uid)
+    avatar_ram_cache.set(uid, {'mime': mime, 'bytes': raw, 'ver': ver}, len(raw))
     return jsonify({'ok': True, 'avatar': avatar_url_for(uid, ver, True)})
 
 
@@ -3081,6 +3133,266 @@ def delete_private_group(group_id):
     return jsonify({'ok': True})
 
 
+
+
+# ==============================================================================
+# PHASE 9: ANONYMOUS ROUNDTABLE COUNCIL (匿名圓桌議會 — E2EE + 匿名投票)
+# ==============================================================================
+_roundtable_lock = threading.Lock()
+_roundtables = {}  # room_name -> dict
+
+ROUNDTABLE_PERSONAS = [
+    ('黑曜石守望者', '🦅', '#E6CB90'),
+    ('佛羅倫斯學者', '🦉', '#93C5FD'),
+    ('銀月騎士', '⚔️', '#CBD5E1'),
+    ('威尼斯煉金師', '🕯️', '#FDBA74'),
+    ('雅典執政官', '🏛️', '#FDE68A'),
+    ('亞歷山大書記官', '📜', '#D8B4FE'),
+    ('羅馬法學家', '⚖️', '#A7F3D0'),
+    ('黃金獅心衛', '🦁', '#FCD34D'),
+    ('星象占星師', '🌙', '#C4B5FD'),
+    ('秘庫守門人', '🗝️', '#F9A8D4'),
+    ('假面劇作家', '🎭', '#FDA4AF'),
+    ('航海製圖師', '🧭', '#67E8F9'),
+    ('海洋領航者', '🔱', '#7DD3FC'),
+    ('橄欖枝使者', '🕊️', '#BBF7D0'),
+    ('德爾菲先知', '🏺', '#FED7AA'),
+    ('斯巴達盾衛', '🛡️', '#FCA5A5'),
+    ('凱撒策士', '👑', '#FDE047'),
+    ('巴洛克樂師', '🎻', '#E9D5FF'),
+    ('沙漏編年史官', '⏳', '#FDE68A'),
+    ('鵝毛筆評論家', '🪶', '#BAE6FD'),
+    ('普羅米修斯火種', '🔥', '#FB923C'),
+    ('翡冷翠工匠', '💎', '#5EEAD4'),
+    ('羅馬狼群斥候', '🐺', '#CBD5E1'),
+    ('新紀元哲學家', '🌟', '#FEF08A'),
+]
+
+
+def _assign_rt_persona_locked(rt, uid, username=''):
+    if uid in rt['participants']:
+        if username and not rt['participants'][uid].get('username'):
+            rt['participants'][uid]['username'] = username
+        return rt['participants'][uid]
+    used_aliases = {p['alias'] for p in rt['participants'].values()}
+    available = [p for p in ROUNDTABLE_PERSONAS if p[0] not in used_aliases]
+    if available:
+        alias, emblem, color = secrets.choice(available)
+    else:
+        num = len(rt['participants']) + 1
+        alias, emblem, color = (f'圓桌席位 #{num}', '🎭', '#E6CB90')
+    persona = {
+        'alias': alias,
+        'emblem': emblem,
+        'color': color,
+        'username': username,
+        'spoke': False
+    }
+    rt['participants'][uid] = persona
+    return persona
+
+
+def _serialize_rt_poll_locked(rt, requester_uid=None):
+    if not rt.get('options'):
+        return None
+    counts = [0] * len(rt['options'])
+    for opt_idx in rt['votes'].values():
+        if 0 <= opt_idx < len(counts):
+            counts[opt_idx] += 1
+    total = sum(counts)
+    opts = []
+    for idx, text in enumerate(rt['options']):
+        v = counts[idx]
+        pct = round((v / total) * 100) if total > 0 else 0
+        opts.append({'idx': idx, 'text': text, 'votes': v, 'pct': pct})
+    return {
+        'options': opts,
+        'total_votes': total,
+        'my_vote': rt['votes'].get(requester_uid) if requester_uid is not None else None
+    }
+
+
+def _serialize_rt_locked(rt, requester_uid=None, requester_username=''):
+    my_persona = None
+    if requester_uid is not None:
+        p = _assign_rt_persona_locked(rt, requester_uid, requester_username)
+        my_persona = {'alias': p['alias'], 'emblem': p['emblem'], 'color': p['color']}
+    return {
+        'active': True,
+        'id': rt['id'],
+        'room': rt['room'],
+        'topic': rt['topic'],
+        'host_id': rt['host_id'],
+        'host_alias': rt['host_alias'],
+        'allow_reveal': rt['allow_reveal'],
+        'started_at': rt['started_at'],
+        'participant_count': len(rt['participants']),
+        'my_persona': my_persona,
+        'poll': _serialize_rt_poll_locked(rt, requester_uid)
+    }
+
+
+@app.route('/api/roundtable/<path:room>', methods=['GET'])
+def get_roundtable_status(room):
+    room = (room or '').strip()
+    uid = session.get('user_id')
+    uname = ''
+    if uid:
+        db = get_db()
+        try:
+            u = db.fetchone('SELECT username FROM users WHERE id = ?', (uid,))
+            uname = u['username'] if u else ''
+        finally:
+            db.close()
+    with _roundtable_lock:
+        rt = _roundtables.get(room)
+        if not rt:
+            return jsonify({'active': False, 'room': room})
+        return jsonify(_serialize_rt_locked(rt, uid, uname))
+
+
+@app.route('/api/roundtable/<path:room>/start', methods=['POST'])
+@login_required
+def start_roundtable(room):
+    room = (room or '').strip()
+    if not room:
+        return jsonify({'error': '頻道名稱無效'}), 400
+    data = request.get_json() or {}
+    topic = (data.get('topic') or '').strip()[:120]
+    if not topic:
+        return jsonify({'error': '請輸入圓桌議會主題'}), 400
+    raw_options = data.get('options') or []
+    options = []
+    if isinstance(raw_options, list):
+        for o in raw_options:
+            s = str(o or '').strip()[:60]
+            if s:
+                options.append(s)
+    if len(options) == 1:
+        return jsonify({'error': '若要啟用匿名投票，請至少填寫 2 個選項（或留空為純辯論）'}), 400
+    options = options[:5]
+    allow_reveal = bool(data.get('allow_reveal', False))
+
+    uid = session['user_id']
+    db = get_db()
+    try:
+        u = db.fetchone('SELECT username FROM users WHERE id = ?', (uid,))
+        uname = u['username'] if u else ''
+    finally:
+        db.close()
+
+    with _roundtable_lock:
+        if room in _roundtables:
+            return jsonify({'error': '此頻道已經有一場進行中的圓桌議會'}), 409
+        rt = {
+            'id': secrets.token_hex(6),
+            'room': room,
+            'topic': topic,
+            'host_id': uid,
+            'host_alias': '',
+            'allow_reveal': allow_reveal,
+            'started_at': time.strftime('%H:%M'),
+            'options': options,
+            'votes': {},
+            'participants': {}
+        }
+        host_p = _assign_rt_persona_locked(rt, uid, uname)
+        host_p['spoke'] = True
+        rt['host_alias'] = host_p['alias']
+        _roundtables[room] = rt
+        public_payload = _serialize_rt_locked(rt, None)
+        my_payload = _serialize_rt_locked(rt, uid, uname)
+
+    socketio.emit('roundtable_started', public_payload, room=room)
+    return jsonify(my_payload)
+
+
+@app.route('/api/roundtable/<path:room>/vote', methods=['POST'])
+@login_required
+def vote_roundtable(room):
+    room = (room or '').strip()
+    data = request.get_json() or {}
+    try:
+        opt_idx = int(data.get('option_idx'))
+    except (TypeError, ValueError):
+        return jsonify({'error': '無效的投票選項'}), 400
+    uid = session['user_id']
+    db = get_db()
+    try:
+        u = db.fetchone('SELECT username FROM users WHERE id = ?', (uid,))
+        uname = u['username'] if u else ''
+    finally:
+        db.close()
+
+    with _roundtable_lock:
+        rt = _roundtables.get(room)
+        if not rt:
+            return jsonify({'error': '目前沒有進行中的圓桌議會'}), 404
+        if not rt['options'] or opt_idx < 0 or opt_idx >= len(rt['options']):
+            return jsonify({'error': '投票選項超出範圍'}), 400
+        _assign_rt_persona_locked(rt, uid, uname)
+        rt['votes'][uid] = opt_idx
+        public_poll = _serialize_rt_poll_locked(rt, None)
+        my_poll = _serialize_rt_poll_locked(rt, uid)
+        p_count = len(rt['participants'])
+
+    socketio.emit('roundtable_poll_update', {
+        'room': room,
+        'poll': public_poll,
+        'participant_count': p_count
+    }, room=room)
+    return jsonify({'ok': True, 'poll': my_poll, 'participant_count': p_count})
+
+
+@app.route('/api/roundtable/<path:room>/end', methods=['POST'])
+@login_required
+def end_roundtable(room):
+    room = (room or '').strip()
+    data = request.get_json() or {}
+    want_reveal = bool(data.get('reveal', False))
+    uid = session['user_id']
+
+    db = get_db()
+    try:
+        me = db.fetchone('SELECT is_admin FROM users WHERE id = ?', (uid,))
+        is_admin = bool(me and me['is_admin'])
+    finally:
+        db.close()
+
+    with _roundtable_lock:
+        rt = _roundtables.get(room)
+        if not rt:
+            return jsonify({'error': '目前沒有進行中的圓桌議會'}), 404
+        if rt['host_id'] != uid and not is_admin:
+            return jsonify({'error': '僅議會發起人或帝國作者可結束圓桌議會'}), 403
+
+        do_reveal = bool(want_reveal and rt['allow_reveal'])
+        final_poll = _serialize_rt_poll_locked(rt, None)
+        reveals = []
+        if do_reveal:
+            for p_uid, p in rt['participants'].items():
+                if p.get('spoke') or p_uid == rt['host_id']:
+                    reveals.append({
+                        'alias': p['alias'],
+                        'emblem': p['emblem'],
+                        'color': p['color'],
+                        'username': p.get('username') or f'成員#{p_uid}'
+                    })
+        summary = {
+            'room': room,
+            'topic': rt['topic'],
+            'host_alias': rt['host_alias'],
+            'revealed': do_reveal,
+            'reveals': reveals,
+            'poll': final_poll,
+            'participant_count': len(rt['participants'])
+        }
+        _roundtables.pop(room, None)
+
+    socketio.emit('roundtable_ended', summary, room=room)
+    return jsonify({'ok': True, 'summary': summary})
+
+
 # ==============================================================================
 # SOCKET.IO BLIND RELAY & WEBRTC SIGNALING
 # ==============================================================================
@@ -3185,18 +3497,47 @@ def on_encrypted_message(data):
         ttl = 0
     is_dm = bool(data.get('is_dm', False))
     is_group = bool(data.get('is_group', False))
-    emit('encrypted_message', {
+    sender_name = data.get('sender', '匿名')
+    avatar_val = data.get('avatar', '')
+
+    payload = {
         'room': room,
-        'sender': data.get('sender', '匿名'),
-        'avatar': data.get('avatar', ''),
+        'sender': sender_name,
+        'avatar': avatar_val,
         'ciphertext': data.get('ciphertext'),
         'iv': data.get('iv'),
         'msg_type': data.get('msg_type', 'text'),
         'ttl': ttl,
         'is_dm': is_dm,
         'is_group': is_group,
-        'group_id': data.get('group_id')
-    }, room=room)
+        'group_id': data.get('group_id'),
+        'is_roundtable': False
+    }
+
+    # If this public channel is currently in Anonymous Roundtable mode, mask identity server-side!
+    if not is_dm and not is_group:
+        uid = session.get('user_id')
+        if not uid:
+            with _presence_lock:
+                sinfo = _sid_to_user.get(request.sid)
+                if sinfo:
+                    uid = sinfo.get('id')
+                    if not sender_name or sender_name == '匿名':
+                        sender_name = sinfo.get('username', '匿名')
+        with _roundtable_lock:
+            rt = _roundtables.get(room)
+            if rt:
+                key_uid = uid if uid is not None else f"sid_{request.sid}"
+                persona = _assign_rt_persona_locked(rt, key_uid, sender_name)
+                persona['spoke'] = True
+                payload['sender'] = persona['alias']
+                payload['avatar'] = ''
+                payload['is_roundtable'] = True
+                payload['rt_emblem'] = persona['emblem']
+                payload['rt_color'] = persona['color']
+                payload['rt_session_id'] = rt['id']
+
+    emit('encrypted_message', payload, room=room)
 
 
 @socketio.on('webrtc_offer')

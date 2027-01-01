@@ -1699,6 +1699,386 @@
       body.kbd-open .announcement-card { display: none !important; }
       body.kbd-open .chat-box { height: 48dvh !important; min-height: 200px !important; }
     }
+
+    /* ============================================================
+       PHASE 10: ANTI-LAG MOBILE + VAULT + CAPSULE + SPOTLIGHT +
+                 DECOY + LIMITED READ + STICKER STUDIO + GROUP BG
+       ============================================================ */
+    .msg-item {
+      contain: layout style;
+    }
+    .msg-actions-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .recall-btn {
+      background: transparent;
+      border: 1px solid rgba(224, 194, 130, 0.25);
+      color: var(--muted);
+      font-size: 0.68rem;
+      padding: 1px 6px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+    .recall-btn:hover {
+      color: #FDA4AF;
+      border-color: rgba(244, 63, 94, 0.6);
+      filter: none;
+    }
+    /* Secret Power Tray Button next to + */
+    .magic-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      border: 1px solid var(--gold-line-strong);
+      background: linear-gradient(145deg, rgba(24, 35, 52, 0.94), rgba(14, 21, 33, 0.94));
+      color: var(--gold-bright);
+      font-size: 1.05rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+    }
+    .magic-popover {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 180;
+      background: rgba(13, 21, 33, 0.98);
+      border: 1px solid var(--gold);
+      border-radius: 14px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(126px, 1fr));
+      gap: 8px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.78);
+      max-width: calc(100vw - 24px);
+    }
+    .magic-opt {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(20, 31, 47, 0.92);
+      border: 1px solid var(--gold-line);
+      color: var(--ivory);
+      text-align: left;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .magic-opt small {
+      font-size: 0.68rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .magic-opt:hover { border-color: var(--gold-bright); filter: none; }
+
+    /* Spotlight Peek Message (🔦 提燈防窺密函) */
+    .spotlight-chamber {
+      position: relative;
+      border-radius: 10px;
+      padding: 14px 14px 12px;
+      background: radial-gradient(circle at 50% 50%, #111824 0%, #070B11 100%);
+      border: 1px dashed var(--gold-line-strong);
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      cursor: crosshair;
+      min-height: 70px;
+      margin-top: 4px;
+    }
+    .spotlight-hint {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      color: var(--gold-bright);
+      letter-spacing: 0.5px;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+      text-align: center;
+      padding: 8px;
+    }
+    .spotlight-chamber.peeking .spotlight-hint { opacity: 0; }
+    .spotlight-secret {
+      position: relative;
+      z-index: 2;
+      font-size: 0.94rem;
+      line-height: 1.55;
+      color: #FFF7DF;
+      word-break: break-word;
+      white-space: pre-wrap;
+      pointer-events: none;
+      -webkit-mask-image: radial-gradient(circle 66px at var(--sx, -200px) var(--sy, -200px), #000 0%, #000 58%, transparent 100%);
+      mask-image: radial-gradient(circle 66px at var(--sx, -200px) var(--sy, -200px), #000 0%, #000 58%, transparent 100%);
+    }
+    .spotlight-glow {
+      position: absolute;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(243, 217, 153, 0.24) 0%, rgba(201, 169, 106, 0.08) 55%, transparent 72%);
+      transform: translate(-50%, -50%);
+      left: var(--sx, -200px);
+      top: var(--sy, -200px);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+    .spotlight-chamber.peeking .spotlight-glow { opacity: 1; }
+
+    /* Decoy Dual-Face Card (🪞 雙面暗語卡片) */
+    .decoy-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 2px;
+    }
+    .decoy-face {
+      border-radius: 9px;
+      padding: 9px 11px;
+      transition: transform 0.28s ease, border-color 0.25s ease;
+    }
+    .decoy-face.surface {
+      background: rgba(12, 19, 30, 0.65);
+      border: 1px solid rgba(196, 218, 238, 0.14);
+    }
+    .decoy-face.secret {
+      background: linear-gradient(135deg, rgba(60, 18, 28, 0.92), rgba(24, 15, 22, 0.96));
+      border: 1px solid var(--gold-bright);
+    }
+    .decoy-seal-btn {
+      align-self: flex-start;
+      position: relative;
+      overflow: hidden;
+      background: rgba(14, 22, 34, 0.9);
+      color: var(--gold-bright);
+      border: 1px solid var(--gold-line-strong);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .decoy-seal-bar {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 0%;
+      background: rgba(230, 203, 144, 0.34);
+      pointer-events: none;
+    }
+
+    /* Limited-Read N-Times Envelope (⚡ 限量閱覽自毀) */
+    .limited-envelope {
+      background: linear-gradient(135deg, rgba(28, 24, 18, 0.95), rgba(16, 22, 34, 0.96));
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 3px;
+    }
+    .limited-envelope.dissolving {
+      opacity: 0;
+      transform: scale(0.92);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    /* Transparent Cutout Sticker Display (✂️ 去背貼圖) */
+    .sticker-msg-img {
+      max-width: 175px;
+      max-height: 175px;
+      object-fit: contain;
+      display: block;
+      margin-top: 4px;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+      cursor: pointer;
+    }
+    .sticker-canvas-stage {
+      width: 100%;
+      max-width: 340px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      border-radius: 12px;
+      border: 1px solid var(--gold-line-strong);
+      background-image:
+        linear-gradient(45deg, #253042 25%, transparent 25%),
+        linear-gradient(-45deg, #253042 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #253042 75%),
+        linear-gradient(-45deg, transparent 75%, #253042 75%);
+      background-size: 18px 18px;
+      background-position: 0 0, 0 9px, 9px -9px, -9px 0px;
+      background-color: #161F2C;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: none;
+    }
+    #sticker-canvas {
+      max-width: 100%;
+      max-height: 100%;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .sticker-tray-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+      gap: 8px;
+      max-height: 165px;
+      overflow-y: auto;
+      padding: 6px;
+      background: rgba(9, 15, 24, 0.72);
+      border: 1px solid var(--gold-line);
+      border-radius: 10px;
+    }
+    .sticker-thumb {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      background: rgba(20, 30, 44, 0.88);
+      border: 1px solid rgba(212, 180, 114, 0.22);
+      padding: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .sticker-thumb:hover { border-color: var(--gold-bright); }
+    .sticker-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .sticker-thumb .st-del {
+      position: absolute;
+      top: 2px; right: 2px;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: rgba(185, 53, 69, 0.9);
+      color: #fff;
+      font-size: 0.62rem;
+      padding: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Group Custom Background (🎨 自訂群組背景) */
+    #group-chat-box.has-custom-bg {
+      position: relative;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+    .grp-bg-swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .bg-swatch-btn {
+      padding: 5px 9px;
+      font-size: 0.74rem;
+      border-radius: 7px;
+      border: 1px solid var(--gold-line);
+      background: rgba(14, 22, 34, 0.9);
+      color: var(--ivory-soft);
+      font-weight: 600;
+    }
+    .bg-swatch-btn.active { border-color: var(--gold-bright); color: var(--gold-bright); }
+
+    /* Group Co-Unlock Vault Drawer (🔑 多人聯署金鑰保險庫) */
+    .vault-drawer {
+      background: linear-gradient(135deg, rgba(18, 28, 42, 0.96), rgba(11, 18, 28, 0.96));
+      border: 1px solid var(--gold-line-strong);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 290px;
+      overflow-y: auto;
+    }
+    .vault-card {
+      background: rgba(10, 16, 26, 0.9);
+      border: 1px solid var(--gold-line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .vault-card.unlocked {
+      border-color: var(--gold-bright);
+      background: linear-gradient(135deg, rgba(28, 36, 48, 0.94), rgba(20, 26, 36, 0.95));
+    }
+    .vault-progress-track {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .vault-progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #C9A96A, #FAF0D7);
+      transition: width 0.35s ease;
+    }
+    @keyframes gearSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .vault-gear-spin { display: inline-block; animation: gearSpin 1.2s ease-out; }
+
+    /* Time-Locked Capsule Cards (⏳ 跨時空加密時間膠囊) */
+    .capsule-card {
+      background: linear-gradient(135deg, rgba(18, 27, 40, 0.95), rgba(11, 17, 27, 0.96));
+      border: 1px solid var(--gold-line-strong);
+      border-radius: 12px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .capsule-card.ready {
+      border-color: #F5DFAB;
+      box-shadow: 0 0 18px rgba(230, 203, 144, 0.2);
+    }
+    .capsule-countdown {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--gold-bright);
+      letter-spacing: 0.8px;
+      background: rgba(9, 14, 22, 0.85);
+      border: 1px solid var(--gold-line);
+      border-radius: 8px;
+      padding: 8px 12px;
+      text-align: center;
+    }
+
+    /* Mobile Anti-Lag Performance Overhaul */
+    @media (max-width: 960px) {
+      .hallstatt-photo { opacity: 0.42; }
+      .msg-item, .post-card, .mail-item, .announcement-card, .toolbar-bar {
+        box-shadow: none !important;
+        background: rgba(15, 23, 35, 0.95) !important;
+      }
+      .chat-box, .feed-box, .mail-box, .reels-box, .profile-box {
+        box-shadow: none !important;
+        background: rgba(10, 16, 25, 0.93) !important;
+      }
+      .magic-popover {
+        bottom: calc(74px + env(safe-area-inset-bottom));
+        width: calc(100vw - 24px);
+      }
+    }
   </style>
 </head>
 <body>
@@ -1979,6 +2359,7 @@
             <input id="msg-input" type="text" placeholder="輸入機密訊息（可輸入 @ 標記成員）..."
                    oninput="handleMentionInput(this)"
                    onkeydown="if(handleMentionKeydown(event, this)) return; if(event.key==='Enter') sendEncryptedText(false)" />
+            <button class="magic-btn" onclick="toggleMagicPopover(event, 'channel')" title="獨家密技（提燈防窺、雙面暗語、限讀自毀、去背貼圖）">✨</button>
             <button onclick="sendEncryptedText(false)">發送</button>
           </div>
         </div>
@@ -2060,6 +2441,7 @@
             <input id="dm-msg-input" type="text" placeholder="輸入加密私訊..."
                    oninput="handleMentionInput(this)"
                    onkeydown="if(handleMentionKeydown(event, this)) return; if(event.key==='Enter') sendEncryptedText(true)" />
+            <button class="magic-btn" onclick="toggleMagicPopover(event, 'dm')" title="獨家密技（提燈防窺、雙面暗語、限讀自毀、去背貼圖）">✨</button>
             <button onclick="sendEncryptedText(true)">發送</button>
           </div>
         </div>
@@ -2068,12 +2450,24 @@
         <div id="view-groups" class="view-section hidden">
           <div class="toolbar-bar">
             <span id="group-status" style="color:var(--gold-bright); font-weight:600; font-size:0.85rem; flex:1;">👥 請從左側選擇或建立私人群組</span>
+            <button id="btn-group-vault" class="secondary hidden" style="padding:5px 10px; font-size:0.78rem;" onclick="toggleGroupVaultDrawer()">🔑 金鑰保險庫</button>
             <button id="btn-group-manage" class="secondary hidden" style="padding:5px 10px; font-size:0.78rem;" onclick="openGroupManageModal()">👥 成員與管理</button>
             <span class="ttl-chip" title="輸入 0 代表永不自毀">
               <span id="group-ttl-icon">∞</span>
               <input id="group-ttl-input" type="number" min="0" max="86400" value="0" style="width:62px; padding:6px 8px;" oninput="syncTtlLabel('group-ttl-input','group-ttl-icon')" />
               <button class="secondary" style="padding:5px 8px; font-size:0.75rem;" onclick="toggleNoBurn('group-ttl-input','group-ttl-icon')">不自毀</button>
             </span>
+          </div>
+          <!-- Phase 10: Co-Unlock Key Vault Drawer -->
+          <div id="group-vault-drawer" class="vault-drawer hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span style="font-weight:700; color:var(--gold-bright); font-size:0.86rem;">🔑 多人聯署金鑰保險庫</span>
+              <div style="display:flex; gap:6px;">
+                <button style="padding:4px 10px; font-size:0.74rem;" onclick="openCreateVaultModal()">＋ 封存新密盒</button>
+                <button class="secondary" style="padding:4px 8px; font-size:0.74rem;" onclick="toggleGroupVaultDrawer(false)">收起</button>
+              </div>
+            </div>
+            <div id="group-vault-list" style="display:flex; flex-direction:column; gap:8px;"></div>
           </div>
           <div id="group-chat-box" class="chat-box">
             <div style="text-align:center; color:var(--muted); font-size:0.86rem; margin:auto;">
@@ -2088,6 +2482,7 @@
             <input id="group-msg-input" type="text" placeholder="輸入私人群組加密訊息（可輸入 @ 標記成員）..."
                    oninput="handleMentionInput(this)"
                    onkeydown="if(handleMentionKeydown(event, this)) return; if(event.key==='Enter') sendEncryptedText('group')" />
+            <button class="magic-btn" onclick="toggleMagicPopover(event, 'group')" title="獨家密技（提燈防窺、雙面暗語、限讀自毀、去背貼圖）">✨</button>
             <button onclick="sendEncryptedText('group')">發送</button>
           </div>
         </div>
@@ -2095,11 +2490,15 @@
         <!-- VIEW 5: Internal E2EE Mail -->
         <div id="view-mail" class="view-section hidden">
           <div class="toolbar-bar" style="justify-content:space-between;">
-            <div style="display:flex; gap:8px;">
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <button id="btn-mail-inbox" onclick="switchMailTab('inbox')">📥 收件匣</button>
               <button id="btn-mail-sent" class="secondary" onclick="switchMailTab('sent')">📤 寄件備份</button>
+              <button id="btn-mail-capsules" class="secondary" onclick="switchMailTab('capsules')">⏳ 時間膠囊</button>
             </div>
-            <button onclick="openMailModal()">✍️ 撰寫信件</button>
+            <div style="display:flex; gap:6px;">
+              <button class="secondary" style="padding:7px 11px;" onclick="openCapsuleModal()">⏳ 封存膠囊</button>
+              <button onclick="openMailModal()">✍️ 撰寫信件</button>
+            </div>
           </div>
           <div id="mail-box" class="mail-box"></div>
         </div>
@@ -2493,7 +2892,29 @@
         <button onclick="inviteMemberToCurrentGroup()">邀請加入</button>
       </div>
       <div id="gm-msg" style="font-size:0.78rem; color:var(--gold-bright); text-align:center; min-height:16px;"></div>
-      <div id="gm-members-list" class="roster-list" style="max-height:260px;"></div>
+      <div id="gm-members-list" class="roster-list" style="max-height:210px;"></div>
+      <div style="border-top:1px solid var(--gold-line); padding-top:10px; display:flex; flex-direction:column; gap:8px;">
+        <div style="font-size:0.82rem; font-weight:700; color:var(--gold-bright);">🎨 自訂群組聊天室背景</div>
+        <div class="grp-bg-swatches" id="gm-bg-swatches">
+          <button class="bg-swatch-btn" onclick="applyGroupBgPreset('default')">預設黑曜石</button>
+          <button class="bg-swatch-btn" onclick="applyGroupBgPreset('obsidian-gold')">⚜️ 金箔夜殿</button>
+          <button class="bg-swatch-btn" onclick="applyGroupBgPreset('hallstatt-night')">🏔️ 哈修塔特星夜</button>
+          <button class="bg-swatch-btn" onclick="applyGroupBgPreset('marble-rose')">🏛️ 羅馬玫瑰大理石</button>
+          <button class="bg-swatch-btn" onclick="applyGroupBgPreset('emerald-vault')">🌲 翡翠密庫</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <label class="plus-btn" style="width:auto; padding:0 11px; height:32px; font-size:0.78rem;">
+            🖼️ 上傳自訂背景圖
+            <input type="file" id="gm-bg-upload" accept="image/*" class="hidden" onchange="uploadGroupCustomBg(this)" />
+          </label>
+          <label style="font-size:0.74rem; color:var(--muted); display:flex; align-items:center; gap:6px; flex:1; min-width:130px;">
+            暗度
+            <input type="range" id="gm-bg-dim" min="25" max="85" value="55" style="flex:1; padding:0;" onchange="updateGroupBgDim(this.value)" />
+          </label>
+          <button class="secondary" style="padding:4px 9px; font-size:0.74rem;" onclick="resetGroupBg()">還原</button>
+        </div>
+        <div id="gm-bg-status" style="font-size:0.74rem; color:#8BE4BC; min-height:14px;"></div>
+      </div>
       <div style="display:flex; justify-content:space-between; gap:10px; margin-top:4px;">
         <button id="gm-leave-btn" class="danger hidden" onclick="leaveCurrentGroup()">退出群組</button>
         <button id="gm-delete-btn" class="danger hidden" onclick="dissolveCurrentGroup()">解散群組</button>
@@ -2662,6 +3083,173 @@
         <button id="btn-rt-end-reveal" class="hidden" onclick="submitEndRoundtable(true)">🎭 揭曉真實身分並散會</button>
         <button class="secondary" onclick="submitEndRoundtable(false)">🔒 保密散會（銷毀所有面具）</button>
         <button class="secondary" style="opacity:0.75;" onclick="closeEndRoundtableModal()">繼續議會</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Phase 10: Floating Secret Powers Popover -->
+  <div id="magic-popover" class="magic-popover hidden">
+    <button class="magic-opt" onclick="openSpotlightModal()">🔦 提燈防窺密函<small>手指滑過才照亮文字</small></button>
+    <button class="magic-opt" onclick="openDecoyModal()">🪞 雙面暗語卡片<small>表層偽裝 · 長按翻面</small></button>
+    <button class="magic-opt" onclick="openLimitedReadModal()">⚡ 限讀 N 次密件<small>讀完額度立刻銷毀</small></button>
+    <button class="magic-opt" onclick="openStickerStudioModal()">✂️ 照片去背貼圖<small>自製透明去背貼圖</small></button>
+  </div>
+
+  <!-- Phase 10: Spotlight Peek Composer Modal -->
+  <div id="spotlight-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeSpotlightModal()">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-title">🔦 傳送提燈防窺密函</div>
+      <div style="font-size:0.78rem; color:var(--muted); text-align:center;">
+        對方收到後整段文字會隱藏於黑暗中，必須用手指按住螢幕滑動才能照亮局部，放手即消失，完美防旁人偷看與截圖。
+      </div>
+      <textarea id="spotlight-text" rows="4" placeholder="輸入只有提燈才看得到的機密文字..."></textarea>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button class="secondary" onclick="closeSpotlightModal()">取消</button>
+        <button onclick="submitSpotlightMessage()">🔦 加密送出</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 10: Decoy Dual-Face Card Composer Modal -->
+  <div id="decoy-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeDecoyModal()">
+    <div class="modal-card" style="max-width:450px;">
+      <div class="modal-title">🪞 製作雙面暗語卡片</div>
+      <div style="font-size:0.78rem; color:var(--muted); text-align:center;">
+        平常只會顯示無害的「表層偽裝文字」，只有長按金色封印 1 秒才會翻面露出「裡層真心話」。
+      </div>
+      <input id="decoy-surface" type="text" maxlength="200" placeholder="表層偽裝字（例如：明天上課要帶哪本講義？）" />
+      <textarea id="decoy-secret" rows="3" placeholder="裡層真話（長按 1 秒才會翻面出現...）"></textarea>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button class="secondary" onclick="closeDecoyModal()">取消</button>
+        <button onclick="submitDecoyMessage()">🪞 加密送出</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 10: Limited-Read N-Times Composer Modal -->
+  <div id="limited-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeLimitedReadModal()">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-title">⚡ 限量閱覽自毀密件</div>
+      <div style="font-size:0.78rem; color:var(--muted); text-align:center;">
+        不存入資料庫！僅暫存於伺服器揮發記憶體，累計拆閱滿 N 次後立刻化為金粉銷毀、不留任何痕跡。
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span style="font-size:0.82rem; color:var(--gold-bright); font-weight:700;">最多允許拆閱人數：</span>
+        <input id="limited-max-reads" type="number" min="1" max="20" value="1" style="width:78px; text-align:center; font-weight:700;" />
+        <span style="font-size:0.78rem; color:var(--muted);">次（1 = 閱後即焚）</span>
+      </div>
+      <textarea id="limited-text" rows="4" placeholder="輸入限量密件內容..."></textarea>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button class="secondary" onclick="closeLimitedReadModal()">取消</button>
+        <button onclick="submitLimitedMessage()">⚡ 封存並送出</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 10: Sticker Cutout Studio Modal (✂️ 照片去背景貼圖工坊) -->
+  <div id="sticker-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeStickerStudioModal()">
+    <div class="modal-card" style="max-width:520px;">
+      <div class="modal-title">✂️ 照片去背貼圖工坊</div>
+      <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center; justify-content:center;">
+        <label class="plus-btn" style="width:auto; padding:0 12px; height:34px; font-size:0.8rem;">
+          📷 選擇照片
+          <input type="file" id="sticker-file-input" accept="image/*" class="hidden" onchange="loadPhotoIntoStickerStudio(this)" />
+        </label>
+        <button class="secondary" style="padding:6px 10px; font-size:0.78rem;" onclick="autoRemoveStickerBg()">🪄 智慧去背</button>
+        <button id="btn-st-mode-wand" class="secondary" style="padding:6px 10px; font-size:0.78rem;" onclick="setStickerTool('wand')">💧 點擊去背</button>
+        <button id="btn-st-mode-erase" class="secondary" style="padding:6px 10px; font-size:0.78rem;" onclick="setStickerTool('erase')">🧽 橡皮擦</button>
+        <button class="secondary" style="padding:6px 9px; font-size:0.78rem;" onclick="undoStickerEdit()">↩️ 復原</button>
+      </div>
+      <div class="sticker-canvas-stage">
+        <canvas id="sticker-canvas" width="360" height="360"></canvas>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:0.76rem; color:var(--ivory-soft);">
+        <label style="display:flex; align-items:center; gap:6px; flex:1; min-width:140px;">
+          去背容差 <input id="sticker-tol" type="range" min="10" max="95" value="38" style="flex:1; padding:0;" />
+        </label>
+        <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+          <input id="sticker-outline" type="checkbox" checked /> ✨ 貼圖白金外框
+        </label>
+      </div>
+      <div id="sticker-studio-status" style="font-size:0.76rem; color:var(--gold-bright); text-align:center; min-height:16px;">
+        上傳照片後按「🪄 智慧去背」，或點擊畫布上要去掉的背景區塊！
+      </div>
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button class="secondary" onclick="saveCurrentStickerToPack()">💾 存入我的貼圖庫</button>
+        <button onclick="sendCurrentStickerNow()">🚀 加密傳送貼圖</button>
+      </div>
+      <div style="border-top:1px solid var(--gold-line); padding-top:8px;">
+        <div style="font-size:0.78rem; color:var(--gold-bright); font-weight:700; margin-bottom:6px;">我的貼圖庫（點擊直接傳送）</div>
+        <div id="my-sticker-pack" class="sticker-tray-grid"></div>
+      </div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="secondary" onclick="closeStickerStudioModal()">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 10: Time-Locked Capsule Modal (⏳ 跨時空加密時間膠囊) -->
+  <div id="capsule-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeCapsuleModal()">
+    <div class="modal-card" style="max-width:470px;">
+      <div class="modal-title">⏳ 封存跨時空加密時間膠囊</div>
+      <div style="font-size:0.78rem; color:var(--muted); text-align:center;">
+        內容以端對端金鑰加密，在抵達指定解鎖時間前，伺服器與雙方皆無法提前開啟。
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <div class="search-wrap" style="flex:1;">
+          <input id="capsule-to" type="text" placeholder="收件人名稱（或點右鍵寄給自己）" autocomplete="off"
+                 oninput="handleUserAutocomplete(this, 'capsule-to-ac', (u) => { document.getElementById('capsule-to').value = u.username; })" />
+          <div id="capsule-to-ac" class="ac-dropdown hidden"></div>
+        </div>
+        <button class="secondary" style="padding:7px 9px; font-size:0.76rem;" onclick="fillCapsuleSelf()">寄給自己</button>
+      </div>
+      <input id="capsule-title" type="text" maxlength="60" placeholder="膠囊名稱（例如：給期末考後的我們）" />
+      <label style="display:flex; flex-direction:column; gap:4px; font-size:0.78rem; color:var(--gold-bright); font-weight:600;">
+        解鎖日期與時間（本地時間）
+        <input id="capsule-unlock-at" type="datetime-local" />
+      </label>
+      <textarea id="capsule-body" rows="4" placeholder="寫下要封存到未來的信件內容..."></textarea>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <label class="plus-btn" style="width:auto; padding:0 10px; height:32px; font-size:0.78rem;">
+          🖼️ 附帶封存照片
+          <input type="file" id="capsule-img-input" accept="image/*" class="hidden" onchange="previewCapsuleImg(this)" />
+        </label>
+        <span id="capsule-img-label" style="font-size:0.76rem; color:var(--gold-bright);"></span>
+      </div>
+      <div id="capsule-error" style="color:#FB7185; font-size:0.8rem; text-align:center;"></div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button class="secondary" onclick="closeCapsuleModal()">取消</button>
+        <button id="btn-submit-capsule" onclick="submitTimeCapsule()">⏳ 加密封存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 10: Group Co-Unlock Vault Composer Modal (🔑 多人聯署金鑰保險庫) -->
+  <div id="vault-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeCreateVaultModal()">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="modal-title">🔑 建立多人聯署金鑰保險庫</div>
+      <div style="font-size:0.78rem; color:var(--muted); text-align:center;">
+        將機密文字或驚喜照片鎖進群組密盒，必須集滿指定人數按下「插入金鑰」才會轉動解鎖！
+      </div>
+      <input id="vault-title" type="text" maxlength="60" placeholder="保險庫標題（例如：秘密慶生企劃書）" />
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span style="font-size:0.82rem; color:var(--gold-bright); font-weight:700;">解鎖所需聯署人數：</span>
+        <input id="vault-req-keys" type="number" min="2" max="10" value="2" style="width:74px; text-align:center; font-weight:700;" />
+        <span style="font-size:0.76rem; color:var(--muted);">位成員</span>
+      </div>
+      <textarea id="vault-body" rows="4" placeholder="輸入要鎖進保險庫的機密內容..."></textarea>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <label class="plus-btn" style="width:auto; padding:0 10px; height:32px; font-size:0.78rem;">
+          🖼️ 封存機密圖片
+          <input type="file" id="vault-img-input" accept="image/*" class="hidden" onchange="previewVaultImg(this)" />
+        </label>
+        <span id="vault-img-label" style="font-size:0.76rem; color:var(--gold-bright);"></span>
+      </div>
+      <div id="vault-error" style="color:#FB7185; font-size:0.8rem; text-align:center;"></div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button class="secondary" onclick="closeCreateVaultModal()">取消</button>
+        <button id="btn-submit-vault" onclick="submitCreateVault()">🔑 上鎖封存</button>
       </div>
     </div>
   </div>
@@ -3828,9 +4416,9 @@
       currentRoom = name;
       socket.emit('join_channel', { room: currentRoom });
       await syncCurrentChannelKey(name);
-      document.getElementById('chat-box').innerHTML = `<div style="text-align:center; color:var(--gold-bright); font-weight:600; font-size:0.84rem;">已進入 #${name}（AES-256 自動加密 · 免貼密鑰 · 秒數 0 為永不自毀）</div>`;
       renderChannelList();
       autoCollapseMobileSidebar('#' + name);
+      await loadAndRenderRoomHistory(name, document.getElementById('chat-box'), currentChannelKey, `已進入 #${name}（AES-256 自動加密 · 支援無痕收回與獨家密技）`);
       syncRoundtableStatus(name);
     }
 
@@ -4654,8 +5242,7 @@
       document.getElementById('btn-voice-call').classList.remove('hidden');
       document.getElementById('btn-video-call').classList.remove('hidden');
       const box = document.getElementById('dm-chat-box');
-      box.innerHTML = `<div style="text-align:center; color:var(--gold-bright); font-weight:600; font-size:0.84rem;">與 ${friend.username} 的端對端加密私訊已建立</div>`;
-      // Flush any encrypted messages that arrived while in another tab/room
+      await loadAndRenderRoomHistory(currentDmRoom, box, currentDmKey, `與 ${friend.username} 的端對端加密私訊已建立`);
       const queued = pendingRoomMsgs[currentDmRoom] || [];
       pendingRoomMsgs[currentDmRoom] = [];
       for (const msg of queued) {
@@ -4701,7 +5288,7 @@
       renderGroupList();
       if (currentGroup) {
         const refreshed = cachedGroups.find(g => g.id === currentGroup.id);
-        if (refreshed) { currentGroup = refreshed; updateGroupStatusHeader(); }
+        if (refreshed) { currentGroup = refreshed; updateGroupStatusHeader(); applyGroupChatBackground(refreshed); }
       }
     }
 
@@ -4720,13 +5307,17 @@
       renderGroupList();
       updateGroupStatusHeader();
       document.getElementById('btn-group-manage').classList.remove('hidden');
+      const vaultBtn = document.getElementById('btn-group-vault');
+      if (vaultBtn) vaultBtn.classList.remove('hidden');
+      applyGroupChatBackground(grp);
       const box = document.getElementById('group-chat-box');
-      box.innerHTML = `<div style="text-align:center; color:var(--gold-bright); font-weight:600; font-size:0.84rem;">已進入私人群組「${grp.name}」（AES-256 自動加密 · 免貼密鑰）</div>`;
+      await loadAndRenderRoomHistory(currentGroupRoom, box, currentGroupKey, `已進入私人群組「${grp.name}」（AES-256 自動加密 · 支援金鑰保險庫）`);
       const queued = pendingRoomMsgs[currentGroupRoom] || [];
       pendingRoomMsgs[currentGroupRoom] = [];
       for (const msg of queued) {
         await renderEncryptedMessageToBox(msg, box, currentGroupKey);
       }
+      loadGroupVaults(grp.id);
       autoCollapseMobileSidebar('群組：' + grp.name);
     }
 
@@ -4796,6 +5387,7 @@
       document.getElementById('gm-delete-btn').classList.toggle('hidden', !currentGroup.is_owner);
       document.getElementById('gm-leave-btn').classList.toggle('hidden', currentGroup.is_owner);
       renderGroupManageMembers();
+      syncGroupBgModalUI();
       document.getElementById('group-manage-modal').classList.remove('hidden');
     }
     function closeGroupManageModal() { document.getElementById('group-manage-modal').classList.add('hidden'); }
@@ -5096,7 +5688,10 @@
       currentMailTab = tab;
       document.getElementById('btn-mail-inbox').className = tab === 'inbox' ? '' : 'secondary';
       document.getElementById('btn-mail-sent').className = tab === 'sent' ? '' : 'secondary';
-      loadMails();
+      const capBtn = document.getElementById('btn-mail-capsules');
+      if (capBtn) capBtn.className = tab === 'capsules' ? '' : 'secondary';
+      if (tab === 'capsules') loadTimeCapsules();
+      else loadMails();
     }
     function openMailModal(prefillTo = '') {
       document.getElementById('mail-error').textContent = '';
@@ -5211,95 +5806,383 @@
       return isNaN(raw) ? 0 : Math.max(0, raw);
     }
 
+    // --- Phase 10: Room Message Cache, Dedupe & Traceless Recall State ---
+    const roomRenderedIds = {};   // room -> Set(msg_id)
+    const roomLastDbId = {};      // room -> max db_id
+    const mySentMsgIds = new Set(); // tracks own messages even in anonymous roundtable for traceless recall
+    const activeBurningItems = new Set(); // single shared 1s ticker (zero per-message setInterval lag!)
+
+    function genMsgId() {
+      return 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
+    }
+
+    async function emitEncryptedPayload(mode, plaintext, msgType = 'text', extra = {}) {
+      const m = normalizeChatMode(mode);
+      const targetRoom = m === 'dm' ? currentDmRoom : (m === 'group' ? currentGroupRoom : currentRoom);
+      if (!targetRoom || !currentUser) throw new Error('請先選擇聊天對象或頻道');
+      const key = m === 'dm' ? currentDmKey : (m === 'group' ? currentGroupKey : await importChannelKey());
+      if (!key) throw new Error('尚未建立加密連線');
+      const { ciphertext, iv } = await encryptWithKey(key, plaintext);
+      const msgId = genMsgId();
+      mySentMsgIds.add(msgId);
+      socket.emit('encrypted_message', {
+        msg_id: msgId,
+        room: targetRoom,
+        sender: currentUser.username,
+        avatar: currentUser.avatar || '',
+        ciphertext, iv,
+        msg_type: msgType,
+        ttl: extra.max_reads ? 0 : (extra.ttl !== undefined ? extra.ttl : readTtlValue(m)),
+        max_reads: extra.max_reads || 0,
+        is_dm: m === 'dm',
+        is_group: m === 'group',
+        group_id: m === 'group' && currentGroup ? currentGroup.id : null
+      });
+      return msgId;
+    }
+
     async function sendEncryptedText(mode) {
       const m = normalizeChatMode(mode);
       const inputId = m === 'dm' ? 'dm-msg-input' : (m === 'group' ? 'group-msg-input' : 'msg-input');
       const input = document.getElementById(inputId);
       const text = input.value.trim();
-      const targetRoom = m === 'dm' ? currentDmRoom : (m === 'group' ? currentGroupRoom : currentRoom);
-      if (!text || !targetRoom || !currentUser) return;
+      if (!text) return;
       try {
-        const key = m === 'dm' ? currentDmKey : (m === 'group' ? currentGroupKey : await importChannelKey());
-        if (!key) throw new Error('尚未建立加密連線');
-        const { ciphertext, iv } = await encryptWithKey(key, text);
-        socket.emit('encrypted_message', {
-          room: targetRoom, sender: currentUser.username, avatar: currentUser.avatar || '',
-          ciphertext, iv, msg_type: 'text', ttl: readTtlValue(m),
-          is_dm: m === 'dm', is_group: m === 'group',
-          group_id: m === 'group' && currentGroup ? currentGroup.id : null
-        });
+        await emitEncryptedPayload(m, text, 'text');
         input.value = '';
       } catch (e) { alert(e.message || '加密失敗'); }
     }
 
     async function sendEncryptedImage(fileInput, mode) {
-      const m = normalizeChatMode(mode);
-      const targetRoom = m === 'dm' ? currentDmRoom : (m === 'group' ? currentGroupRoom : currentRoom);
-      if (!fileInput.files[0] || !targetRoom || !currentUser) return;
+      if (!fileInput.files[0]) return;
       try {
-        const key = m === 'dm' ? currentDmKey : (m === 'group' ? currentGroupKey : await importChannelKey());
-        if (!key) throw new Error('尚未建立加密連線');
-        const cleanDataUrl = await processImageClean(fileInput.files[0], 1280, 0.85, false, false);
-        const { ciphertext, iv } = await encryptWithKey(key, cleanDataUrl);
-        socket.emit('encrypted_message', {
-          room: targetRoom, sender: currentUser.username, avatar: currentUser.avatar || '',
-          ciphertext, iv, msg_type: 'image', ttl: readTtlValue(m),
-          is_dm: m === 'dm', is_group: m === 'group',
-          group_id: m === 'group' && currentGroup ? currentGroup.id : null
-        });
+        // Mobile-optimized 960px compression prevents JSON/crypto freeze on phones!
+        const cleanDataUrl = await processImageClean(fileInput.files[0], 960, 0.80, false, false);
+        await emitEncryptedPayload(mode, cleanDataUrl, 'image');
         fileInput.value = '';
       } catch (e) { alert(e.message || '圖片加密失敗'); }
     }
 
-    async function renderEncryptedMessageToBox(data, box, key) {
+    function recallMyMessage(room, msgId) {
+      if (!room || !msgId) return;
+      hapticTap(10);
+      socket.emit('recall_message', { room, msg_id: msgId });
+      removeMessageEverywhere(room, msgId);
+    }
+
+    function removeMessageEverywhere(room, msgId) {
+      if (!msgId) return;
+      if (room && roomRenderedIds[room]) roomRenderedIds[room].delete(msgId);
+      if (room && pendingRoomMsgs[room]) {
+        pendingRoomMsgs[room] = pendingRoomMsgs[room].filter(x => x.msg_id !== msgId);
+      }
+      document.querySelectorAll(`[data-msgid="${CSS.escape(msgId)}"]`).forEach(el => {
+        activeBurningItems.delete(el);
+        el.remove();
+      });
+    }
+
+    socket.on('message_recalled', (data) => {
+      if (!data || !data.msg_id) return;
+      removeMessageEverywhere(data.room, data.msg_id);
+    });
+
+    async function loadAndRenderRoomHistory(room, box, key, bannerText, incremental = false) {
+      if (!room || !box) return;
+      if (!incremental) {
+        roomRenderedIds[room] = new Set();
+        roomLastDbId[room] = 0;
+        box.innerHTML = `<div style="text-align:center; color:var(--gold-bright); font-weight:600; font-size:0.84rem; flex-shrink:0;">${bannerText}</div>`;
+      }
+      if (!currentUser) return;
+      try {
+        const sinceId = incremental ? (roomLastDbId[room] || 0) : 0;
+        const res = await fetch(`/api/chat/history?room=${encodeURIComponent(room)}&since_id=${sinceId}&limit=60`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const msgs = data.messages || [];
+        if (!msgs.length) return;
+        const frag = document.createDocumentFragment();
+        for (const msg of msgs) {
+          if (msg.db_id && msg.db_id > (roomLastDbId[room] || 0)) roomLastDbId[room] = msg.db_id;
+          const el = await buildEncryptedMessageElement(msg, key);
+          if (el) frag.appendChild(el);
+        }
+        box.appendChild(frag);
+        box.scrollTop = box.scrollHeight;
+      } catch {}
+    }
+
+    function wireSpotlightInteractions(chamber) {
+      const setSpot = (ev) => {
+        const rect = chamber.getBoundingClientRect();
+        const x = (ev.clientX !== undefined ? ev.clientX : (ev.touches && ev.touches[0] ? ev.touches[0].clientX : -200)) - rect.left;
+        const y = (ev.clientY !== undefined ? ev.clientY : (ev.touches && ev.touches[0] ? ev.touches[0].clientY : -200)) - rect.top;
+        chamber.style.setProperty('--sx', `${x}px`);
+        chamber.style.setProperty('--sy', `${y}px`);
+      };
+      const startPeek = (ev) => {
+        ev.preventDefault();
+        if (chamber.setPointerCapture && ev.pointerId !== undefined) {
+          try { chamber.setPointerCapture(ev.pointerId); } catch {}
+        }
+        chamber.classList.add('peeking');
+        setSpot(ev);
+        hapticTap(6);
+      };
+      const movePeek = (ev) => {
+        if (!chamber.classList.contains('peeking')) return;
+        ev.preventDefault();
+        setSpot(ev);
+      };
+      const endPeek = () => {
+        chamber.classList.remove('peeking');
+        chamber.style.setProperty('--sx', '-200px');
+        chamber.style.setProperty('--sy', '-200px');
+      };
+      chamber.addEventListener('pointerdown', startPeek);
+      chamber.addEventListener('pointermove', movePeek);
+      chamber.addEventListener('pointerup', endPeek);
+      chamber.addEventListener('pointercancel', endPeek);
+      chamber.addEventListener('pointerleave', endPeek);
+    }
+
+    function wireDecoyCard(container, surfaceText, secretText) {
+      container.innerHTML = `
+        <div class="decoy-wrap">
+          <div class="decoy-face surface"><div class="msg-text decoy-surf"></div></div>
+          <div class="decoy-face secret hidden">
+            <div style="font-size:0.7rem; color:var(--gold-bright); font-weight:700; margin-bottom:4px;">🪞 裡層暗語已翻開</div>
+            <div class="msg-text decoy-sec"></div>
+          </div>
+          <button class="decoy-seal-btn"><span class="decoy-seal-bar"></span><span class="decoy-seal-txt" style="position:relative; z-index:1;">🪞 長按 1 秒翻面</span></button>
+        </div>
+      `;
+      renderMentionText(container.querySelector('.decoy-surf'), surfaceText || '');
+      renderMentionText(container.querySelector('.decoy-sec'), secretText || '');
+      const surfEl = container.querySelector('.decoy-face.surface');
+      const secEl = container.querySelector('.decoy-face.secret');
+      const btn = container.querySelector('.decoy-seal-btn');
+      const bar = container.querySelector('.decoy-seal-bar');
+      const txt = container.querySelector('.decoy-seal-txt');
+      let flipped = false;
+      let holdTimer = null;
+      let autoHideTimer = null;
+
+      const setFlipped = (val) => {
+        flipped = val;
+        surfEl.classList.toggle('hidden', flipped);
+        secEl.classList.toggle('hidden', !flipped);
+        txt.textContent = flipped ? '↩️ 點擊翻回表層' : '🪞 長按 1 秒翻面';
+        bar.style.transition = 'none';
+        bar.style.width = '0%';
+        clearTimeout(autoHideTimer);
+        if (flipped) {
+          hapticTap(16);
+          autoHideTimer = setTimeout(() => setFlipped(false), 18000);
+        }
+      };
+
+      const startHold = (e) => {
+        e.preventDefault();
+        if (flipped) { setFlipped(false); return; }
+        bar.style.transition = 'width 0.95s linear';
+        requestAnimationFrame(() => { bar.style.width = '100%'; });
+        holdTimer = setTimeout(() => { setFlipped(true); }, 950);
+      };
+      const cancelHold = () => {
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        if (!flipped) {
+          bar.style.transition = 'width 0.15s ease';
+          bar.style.width = '0%';
+        }
+      };
+      btn.addEventListener('pointerdown', startHold);
+      btn.addEventListener('pointerup', cancelHold);
+      btn.addEventListener('pointerleave', cancelHold);
+      btn.addEventListener('pointercancel', cancelHold);
+    }
+
+    async function openLimitedEnvelope(msgId, room, btnEl, containerEl, key) {
+      if (btnEl.disabled) return;
+      btnEl.disabled = true;
+      btnEl.textContent = '⚡ 拆封解密中...';
+      try {
+        const res = await fetch('/api/chat/limited/' + encodeURIComponent(msgId) + '/read', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) {
+          containerEl.innerHTML = `<div style="font-size:0.8rem; color:var(--muted); font-style:italic;">✨ ${data.error || '此限量密件已銷毀'}</div>`;
+          setTimeout(() => removeMessageEverywhere(room, msgId), 2000);
+          return;
+        }
+        const plain = await decryptWithKey(key, data.ciphertext, data.iv);
+        hapticTap(14);
+        const env = containerEl.closest('.limited-envelope');
+        const msgEl = containerEl.closest('.msg-item');
+        env.innerHTML = `
+          <div style="display:flex; justify-content:space-between; font-size:0.74rem; color:var(--gold-bright); font-weight:700;">
+            <span>⚡ 限量密件已拆封（剩餘 ${data.reads_left}/${data.max_reads} 次）</span>
+            <span class="lim-self-cd">🔥 15s 後消散</span>
+          </div>
+          <div class="msg-text lim-body" style="color:#FFF7DF;"></div>
+        `;
+        renderMentionText(env.querySelector('.lim-body'), plain);
+        if (msgEl) {
+          msgEl.dataset.burnAt = String(Date.now() + 15000);
+          msgEl.dataset.burnTarget = '.lim-self-cd';
+          activeBurningItems.add(msgEl);
+        }
+      } catch (e) {
+        btnEl.disabled = false;
+        btnEl.textContent = '⚡ 解密失敗，請重試';
+      }
+    }
+
+    socket.on('limited_msg_update', (data) => {
+      if (!data || !data.msg_id) return;
+      document.querySelectorAll(`[data-msgid="${CSS.escape(data.msg_id)}"]`).forEach(el => {
+        const env = el.querySelector('.limited-envelope[data-sealed="1"]');
+        if (!env) return; // Already opened by this user — keep their 15s reading timer
+        if (data.destroyed || data.reads_left <= 0) {
+          env.classList.add('dissolving');
+          setTimeout(() => el.remove(), 460);
+        } else {
+          const lbl = env.querySelector('.lim-quota-lbl');
+          if (lbl) lbl.textContent = `剩餘 ${data.reads_left} / ${data.max_reads} 次拆閱`;
+        }
+      });
+    });
+
+    async function buildEncryptedMessageElement(data, key) {
+      const room = data.room || '';
+      const msgId = data.msg_id || genMsgId();
+      if (room) {
+        if (!roomRenderedIds[room]) roomRenderedIds[room] = new Set();
+        if (roomRenderedIds[room].has(msgId)) return null;
+        roomRenderedIds[room].add(msgId);
+      }
+
       const item = document.createElement('div');
       item.className = 'msg-item';
-      let decrypted = '', failed = false;
-      try {
-        if (!key) throw new Error('no key');
-        decrypted = await decryptWithKey(key, data.ciphertext, data.iv);
-      } catch { failed = true; }
+      item.dataset.msgid = msgId;
+      item.dataset.room = room;
+
+      const isLimited = !!data.is_limited;
       const isRt = !!data.is_roundtable;
       const avatarSrc = data.avatar || DEFAULT_AVATAR;
       const ttl = (data.ttl !== undefined && data.ttl !== null) ? parseInt(data.ttl) : 0;
-      const badgeText = ttl > 0 ? `🔥 ${ttl}s` : '∞ 永久保留';
-      const bodyHtml = failed
-        ? `<div class="msg-text" style="color:var(--muted); font-style:italic;">🔒 [無法解密此訊息]</div>`
-        : (data.msg_type === 'image' ? `<div class="media-frame"><img class="msg-img" alt="加密圖片" /></div>` : `<div class="msg-text"></div>`);
+      const isOwn = currentUser && (
+        mySentMsgIds.has(msgId) ||
+        (data.sender_id && data.sender_id === currentUser.id) ||
+        (!isRt && data.sender === currentUser.username)
+      );
+
+      let decrypted = '', failed = false;
+      if (!isLimited) {
+        try {
+          if (!key) throw new Error('no key');
+          decrypted = await decryptWithKey(key, data.ciphertext, data.iv);
+        } catch { failed = true; }
+      }
+
+      const badgeText = isLimited ? `⚡ 限讀 ${data.reads_left}/${data.max_reads}` : (ttl > 0 ? `🔥 ${ttl}s` : '∞ 永久');
       const rtColor = data.rt_color || '#E6CB90';
       const rtEmblem = data.rt_emblem || '🎭';
       const avatarHtml = isRt
         ? `<div class="rt-avatar-emblem" style="border-color:${rtColor};" title="匿名圓桌席位">${rtEmblem}</div>`
-        : `<img class="avatar-img" style="cursor:pointer;" src="${avatarSrc}" alt="頭像" onclick="openUserProfile('${data.sender}')" />`;
+        : `<img class="avatar-img" style="cursor:pointer;" src="${avatarSrc}" alt="頭像" loading="lazy" decoding="async" onclick="openUserProfile('${data.sender}')" />`;
       const senderHtml = isRt
         ? `<span style="color:${rtColor}; font-weight:700;">${data.sender}<span class="rt-msg-tag">🎭 圓桌匿名</span></span>`
         : `<span style="cursor:pointer;" onclick="openUserProfile('${data.sender}')">${data.sender}</span>`;
+      const recallHtml = isOwn ? `<button class="recall-btn" title="無痕收回（雙方與伺服器不留痕跡）">收回</button>` : '';
+
       item.innerHTML = `
         ${avatarHtml}
         <div class="msg-content">
           <div class="msg-header">
             ${senderHtml}
-            <span class="countdown">${badgeText}</span>
+            <span class="msg-actions-right">
+              ${recallHtml}
+              <span class="countdown">${badgeText}</span>
+            </span>
           </div>
-          ${bodyHtml}
+          <div class="msg-body-slot"></div>
         </div>
       `;
-      if (!failed && data.msg_type === 'text') renderMentionText(item.querySelector('.msg-text'), decrypted);
-      else if (!failed && data.msg_type === 'image') {
-        const imgEl = item.querySelector('.msg-img');
-        imgEl.src = decrypted; imgEl.onclick = () => openLightbox(decrypted);
+
+      if (isOwn) {
+        const rb = item.querySelector('.recall-btn');
+        if (rb) rb.onclick = () => recallMyMessage(room, msgId);
       }
-      box.appendChild(item);
+
+      const slot = item.querySelector('.msg-body-slot');
+      if (isLimited) {
+        slot.innerHTML = `
+          <div class="limited-envelope" data-sealed="1">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span style="font-weight:700; color:var(--gold-bright); font-size:0.84rem;">⚡ 限量閱覽密件</span>
+              <span class="lim-quota-lbl" style="font-size:0.74rem; color:var(--muted);">剩餘 ${data.reads_left} / ${data.max_reads} 次拆閱</span>
+            </div>
+            <button class="lim-open-btn" style="padding:6px 12px; font-size:0.8rem;">⚡ 點擊拆閱（閱完額度自動銷毀）</button>
+          </div>
+        `;
+        const openBtn = slot.querySelector('.lim-open-btn');
+        openBtn.onclick = () => openLimitedEnvelope(msgId, room, openBtn, slot, key);
+      } else if (failed) {
+        slot.innerHTML = `<div class="msg-text" style="color:var(--muted); font-style:italic;">🔒 [金鑰不同，無法解密此訊息]</div>`;
+      } else if (data.msg_type === 'image') {
+        slot.innerHTML = `<div class="media-frame"><img class="msg-img" alt="加密圖片" decoding="async" /></div>`;
+        const imgEl = slot.querySelector('.msg-img');
+        imgEl.src = decrypted;
+        imgEl.onclick = () => openLightbox(decrypted);
+      } else if (data.msg_type === 'sticker') {
+        slot.innerHTML = `<img class="sticker-msg-img" alt="去背貼圖" decoding="async" />`;
+        const stEl = slot.querySelector('.sticker-msg-img');
+        stEl.src = decrypted;
+        stEl.onclick = () => openLightbox(decrypted);
+      } else if (data.msg_type === 'spotlight') {
+        slot.innerHTML = `
+          <div class="spotlight-chamber">
+            <div class="spotlight-hint">🔦 按住並滑動手指照亮文字（放開即隱形）</div>
+            <div class="spotlight-glow"></div>
+            <div class="spotlight-secret"></div>
+          </div>
+        `;
+        slot.querySelector('.spotlight-secret').textContent = decrypted;
+        wireSpotlightInteractions(slot.querySelector('.spotlight-chamber'));
+      } else if (data.msg_type === 'decoy') {
+        let parsed = { surface: decrypted, secret: '' };
+        try { parsed = JSON.parse(decrypted); } catch {}
+        wireDecoyCard(slot, parsed.surface, parsed.secret);
+      } else {
+        slot.innerHTML = `<div class="msg-text"></div>`;
+        renderMentionText(slot.querySelector('.msg-text'), decrypted);
+      }
+
+      if (!isLimited && ttl > 0) {
+        item.dataset.burnAt = String(Date.now() + ttl * 1000);
+        item.dataset.burnTarget = '.countdown';
+        activeBurningItems.add(item);
+      }
+      return item;
+    }
+
+    async function renderEncryptedMessageToBox(data, box, key) {
+      if (!box) return;
+      if (data.db_id && data.room && data.db_id > (roomLastDbId[data.room] || 0)) {
+        roomLastDbId[data.room] = data.db_id;
+      }
+      const el = await buildEncryptedMessageElement(data, key);
+      if (!el) return;
+      box.appendChild(el);
+      // Cap DOM children to 100 to keep mobile scrolling butter-smooth!
+      while (box.children.length > 105) {
+        const second = box.children[1];
+        if (!second) break;
+        activeBurningItems.delete(second);
+        second.remove();
+      }
       box.scrollTop = box.scrollHeight;
-      if (ttl > 0) {
-        let left = ttl;
-        const timer = setInterval(() => {
-          left--;
-          const cd = item.querySelector('.countdown');
-          if (cd) cd.textContent = `🔥 ${left}s`;
-          if (left <= 0) { clearInterval(timer); item.remove(); }
-        }, 1000);
-      }
     }
 
     function bufferUnreadRoomMsg(room, data) {
@@ -5310,12 +6193,15 @@
     }
 
     socket.on('encrypted_message', async (data) => {
-      // Silently ignore messages from users in personal block list (#12)
       if (data.sender && blockedUsernamesSet.has(data.sender)) return;
 
       const isDm = !!data.is_dm;
       const isGroup = !!data.is_group;
-      const isSelf = currentUser && data.sender === currentUser.username;
+      const isSelf = currentUser && (
+        mySentMsgIds.has(data.msg_id) ||
+        (data.sender_id && data.sender_id === currentUser.id) ||
+        (!data.is_roundtable && data.sender === currentUser.username)
+      );
 
       if (isGroup) {
         if (currentView === 'groups' && data.room === currentGroupRoom) {
@@ -5350,7 +6236,6 @@
         return;
       }
 
-      // Public encrypted channel
       if (data.room !== currentRoom) return;
       if (!isSelf && currentView !== 'channels') {
         unreadChannelCount++;
@@ -5757,6 +6642,831 @@
         }
       });
     })();
+
+
+    // =========================================================================
+    // PHASE 10: SINGLE GLOBAL 1s TICKER + MOBILE SLEEP/RECONNECT MESSAGE SYNC
+    // =========================================================================
+    function formatCountdownHMS(sec) {
+      sec = Math.max(0, Math.floor(sec));
+      const d = Math.floor(sec / 86400);
+      const h = Math.floor((sec % 86400) / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      const pad = n => String(n).padStart(2, '0');
+      return d > 0 ? `${d} 天 ${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(h)}:${pad(m)}:${pad(s)}`;
+    }
+
+    setInterval(() => {
+      const now = Date.now();
+      // 1. Update burning chat messages
+      activeBurningItems.forEach(el => {
+        if (!el.isConnected) { activeBurningItems.delete(el); return; }
+        const burnAt = parseInt(el.dataset.burnAt || '0', 10);
+        const left = Math.ceil((burnAt - now) / 1000);
+        const targetSel = el.dataset.burnTarget || '.countdown';
+        const cd = el.querySelector(targetSel);
+        if (left <= 0) {
+          activeBurningItems.delete(el);
+          const r = el.dataset.room, mid = el.dataset.msgid;
+          if (r && mid && roomRenderedIds[r]) roomRenderedIds[r].delete(mid);
+          el.remove();
+        } else if (cd) {
+          cd.textContent = `🔥 ${left}s`;
+        }
+      });
+
+      // 2. Update visible Time Capsule countdowns
+      if (currentView === 'mail' && currentMailTab === 'capsules') {
+        let shouldReload = false;
+        document.querySelectorAll('.capsule-countdown[data-unlock-ms]').forEach(el => {
+          const unlockMs = parseInt(el.dataset.unlockMs || '0', 10);
+          const leftSec = Math.ceil((unlockMs - now) / 1000);
+          if (leftSec <= 0) {
+            el.textContent = '🔓 時間已到，正在解封...';
+            el.removeAttribute('data-unlock-ms');
+            shouldReload = true;
+          } else {
+            el.textContent = '⏳ 距離解封還剩 ' + formatCountdownHMS(leftSec);
+          }
+        });
+        if (shouldReload) setTimeout(loadTimeCapsules, 800);
+      }
+    }, 1000);
+
+    // Auto-sync missed encrypted messages when phone wakes from sleep / returns to PWA!
+    async function syncActiveRoomMissedMessages() {
+      if (!currentUser) return;
+      if (!socket.connected) { try { socket.connect(); } catch {} }
+      if (currentView === 'channels' && currentRoom && currentChannelKey) {
+        socket.emit('join_channel', { room: currentRoom });
+        await loadAndRenderRoomHistory(currentRoom, document.getElementById('chat-box'), currentChannelKey, '', true);
+        syncRoundtableStatus(currentRoom);
+      } else if (currentView === 'dm' && currentDmRoom && currentDmKey) {
+        socket.emit('join_channel', { room: currentDmRoom });
+        await loadAndRenderRoomHistory(currentDmRoom, document.getElementById('dm-chat-box'), currentDmKey, '', true);
+      } else if (currentView === 'groups' && currentGroupRoom && currentGroupKey) {
+        socket.emit('join_channel', { room: currentGroupRoom });
+        await loadAndRenderRoomHistory(currentGroupRoom, document.getElementById('group-chat-box'), currentGroupKey, '', true);
+        if (currentGroup) loadGroupVaults(currentGroup.id);
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        syncActiveRoomMissedMessages();
+      }
+    });
+    socket.on('connect', () => {
+      setTimeout(syncActiveRoomMissedMessages, 350);
+    });
+
+    // =========================================================================
+    // PHASE 10: ✨ SECRET POWERS POPOVER (SPOTLIGHT / DECOY / LIMITED / STICKER)
+    // =========================================================================
+    let magicTargetMode = 'channel';
+
+    function toggleMagicPopover(ev, mode) {
+      ev.stopPropagation();
+      magicTargetMode = mode;
+      const pop = document.getElementById('magic-popover');
+      const isHidden = pop.classList.contains('hidden');
+      pop.classList.toggle('hidden', !isHidden);
+      if (isHidden) hapticTap(8);
+    }
+    document.addEventListener('click', (ev) => {
+      const pop = document.getElementById('magic-popover');
+      if (pop && !pop.classList.contains('hidden') && !pop.contains(ev.target)) {
+        pop.classList.add('hidden');
+      }
+    });
+
+    function openSpotlightModal() {
+      document.getElementById('magic-popover').classList.add('hidden');
+      document.getElementById('spotlight-text').value = '';
+      document.getElementById('spotlight-modal').classList.remove('hidden');
+      document.getElementById('spotlight-text').focus();
+    }
+    function closeSpotlightModal() { document.getElementById('spotlight-modal').classList.add('hidden'); }
+    async function submitSpotlightMessage() {
+      const txt = document.getElementById('spotlight-text').value.trim();
+      if (!txt) return;
+      try {
+        await emitEncryptedPayload(magicTargetMode, txt, 'spotlight');
+        closeSpotlightModal();
+        hapticTap(12);
+      } catch (e) { alert(e.message || '傳送失敗'); }
+    }
+
+    function openDecoyModal() {
+      document.getElementById('magic-popover').classList.add('hidden');
+      document.getElementById('decoy-surface').value = '';
+      document.getElementById('decoy-secret').value = '';
+      document.getElementById('decoy-modal').classList.remove('hidden');
+      document.getElementById('decoy-surface').focus();
+    }
+    function closeDecoyModal() { document.getElementById('decoy-modal').classList.add('hidden'); }
+    async function submitDecoyMessage() {
+      const surface = document.getElementById('decoy-surface').value.trim();
+      const secret = document.getElementById('decoy-secret').value.trim();
+      if (!surface || !secret) { alert('請同時填寫「表層偽裝字」與「裡層真話」'); return; }
+      try {
+        await emitEncryptedPayload(magicTargetMode, JSON.stringify({ surface, secret }), 'decoy');
+        closeDecoyModal();
+        hapticTap(12);
+      } catch (e) { alert(e.message || '傳送失敗'); }
+    }
+
+    function openLimitedReadModal() {
+      document.getElementById('magic-popover').classList.add('hidden');
+      document.getElementById('limited-max-reads').value = '1';
+      document.getElementById('limited-text').value = '';
+      document.getElementById('limited-modal').classList.remove('hidden');
+      document.getElementById('limited-text').focus();
+    }
+    function closeLimitedReadModal() { document.getElementById('limited-modal').classList.add('hidden'); }
+    async function submitLimitedMessage() {
+      const txt = document.getElementById('limited-text').value.trim();
+      const maxReads = Math.max(1, Math.min(20, parseInt(document.getElementById('limited-max-reads').value) || 1));
+      if (!txt) return;
+      try {
+        await emitEncryptedPayload(magicTargetMode, txt, 'text', { max_reads: maxReads });
+        closeLimitedReadModal();
+        hapticTap(14);
+      } catch (e) { alert(e.message || '傳送失敗'); }
+    }
+
+    // =========================================================================
+    // PHASE 10: ✂️ STICKER CUTOUT STUDIO (CLIENT-SIDE SMART BG REMOVAL)
+    // =========================================================================
+    let stTool = 'wand';
+    let stUndoStack = [];
+    let stHasImage = false;
+    let stErasing = false;
+    const STICKER_PACK_KEY = 'imperium_my_stickers_v1';
+
+    function openStickerStudioModal() {
+      document.getElementById('magic-popover').classList.add('hidden');
+      setStickerTool('wand');
+      renderMyStickerPack();
+      document.getElementById('sticker-modal').classList.remove('hidden');
+    }
+    function closeStickerStudioModal() { document.getElementById('sticker-modal').classList.add('hidden'); }
+
+    function setStickerTool(tool) {
+      stTool = tool;
+      document.getElementById('btn-st-mode-wand').classList.toggle('secondary', tool !== 'wand');
+      document.getElementById('btn-st-mode-erase').classList.toggle('secondary', tool !== 'erase');
+    }
+
+    function pushStickerUndo() {
+      const canvas = document.getElementById('sticker-canvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      stUndoStack.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+      if (stUndoStack.length > 8) stUndoStack.shift();
+    }
+
+    function undoStickerEdit() {
+      if (!stUndoStack.length) { showToast('沒有可復原的步驟'); return; }
+      const canvas = document.getElementById('sticker-canvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.putImageData(stUndoStack.pop(), 0, 0);
+    }
+
+    async function loadPhotoIntoStickerStudio(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const cleanUrl = await processImageClean(file, 360, 0.92, false, false);
+      input.value = '';
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.getElementById('sticker-canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+        stUndoStack = [];
+        stHasImage = true;
+        document.getElementById('sticker-studio-status').textContent = '已載入照片！點擊「🪄 智慧去背」或輕點要消除的背景區塊。';
+      };
+      img.src = cleanUrl;
+    }
+
+    function floodFillRemoveAt(seeds) {
+      if (!stHasImage) { showToast('請先選擇一張照片'); return; }
+      const canvas = document.getElementById('sticker-canvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      pushStickerUndo();
+      const w = canvas.width, h = canvas.height;
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+      const tol = parseInt(document.getElementById('sticker-tol').value, 10) || 38;
+      const tolSq = tol * tol * 3;
+      const softSq = (tol + 16) * (tol + 16) * 3;
+      const visited = new Uint8Array(w * h);
+
+      for (const [sx, sy] of seeds) {
+        const x0 = Math.max(0, Math.min(w - 1, Math.round(sx)));
+        const y0 = Math.max(0, Math.min(h - 1, Math.round(sy)));
+        const idx0 = (y0 * w + x0) * 4;
+        if (d[idx0 + 3] === 0) continue;
+        const br = d[idx0], bg = d[idx0 + 1], bb = d[idx0 + 2];
+        const stack = [x0 + y0 * w];
+        visited[x0 + y0 * w] = 1;
+        while (stack.length) {
+          const p = stack.pop();
+          const pi = p * 4;
+          const dr = d[pi] - br, dg = d[pi + 1] - bg, db = d[pi + 2] - bb;
+          const distSq = dr * dr + dg * dg + db * db;
+          if (distSq <= tolSq) {
+            d[pi + 3] = 0;
+            const px = p % w, py = (p / w) | 0;
+            if (px > 0 && !visited[p - 1]) { visited[p - 1] = 1; stack.push(p - 1); }
+            if (px + 1 < w && !visited[p + 1]) { visited[p + 1] = 1; stack.push(p + 1); }
+            if (py > 0 && !visited[p - w]) { visited[p - w] = 1; stack.push(p - w); }
+            if (py + 1 < h && !visited[p + w]) { visited[p + w] = 1; stack.push(p + w); }
+          } else if (distSq <= softSq) {
+            // Smooth edge feathering so cutout looks clean
+            const ratio = (distSq - tolSq) / Math.max(1, softSq - tolSq);
+            d[pi + 3] = Math.min(d[pi + 3], Math.round(255 * ratio));
+          }
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      document.getElementById('sticker-studio-status').textContent = '✦ 已去背！如有殘留區域可點選「💧 點擊去背」或「🧽 橡皮擦」微調。';
+    }
+
+    function autoRemoveStickerBg() {
+      if (!stHasImage) { showToast('請先選擇一張照片'); return; }
+      const canvas = document.getElementById('sticker-canvas');
+      const w = canvas.width, h = canvas.height;
+      // Seed from all 4 corners + edge midpoints
+      const seeds = [
+        [1, 1], [w - 2, 1], [1, h - 2], [w - 2, h - 2],
+        [w >> 1, 1], [w >> 1, h - 2], [1, h >> 1], [w - 2, h >> 1]
+      ];
+      floodFillRemoveAt(seeds);
+    }
+
+    (function wireStickerCanvas() {
+      const canvas = document.getElementById('sticker-canvas');
+      if (!canvas) return;
+      const getXY = (ev) => {
+        const r = canvas.getBoundingClientRect();
+        return [
+          ((ev.clientX - r.left) / r.width) * canvas.width,
+          ((ev.clientY - r.top) / r.height) * canvas.height
+        ];
+      };
+      const eraseAt = (x, y) => {
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.save();
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.beginPath();
+        ctx.arc(x, y, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      };
+      canvas.addEventListener('pointerdown', (ev) => {
+        if (!stHasImage) return;
+        ev.preventDefault();
+        const [x, y] = getXY(ev);
+        if (stTool === 'wand') {
+          floodFillRemoveAt([[x, y]]);
+        } else {
+          pushStickerUndo();
+          stErasing = true;
+          eraseAt(x, y);
+        }
+      });
+      canvas.addEventListener('pointermove', (ev) => {
+        if (!stErasing || stTool !== 'erase') return;
+        ev.preventDefault();
+        const [x, y] = getXY(ev);
+        eraseAt(x, y);
+      });
+      const stopErase = () => { stErasing = false; };
+      canvas.addEventListener('pointerup', stopErase);
+      canvas.addEventListener('pointercancel', stopErase);
+      canvas.addEventListener('pointerleave', stopErase);
+    })();
+
+    function exportStickerPngDataUrl() {
+      const src = document.getElementById('sticker-canvas');
+      const w = src.width, h = src.height;
+      const ctx = src.getContext('2d', { willReadFrequently: true });
+      const data = ctx.getImageData(0, 0, w, h).data;
+      // Auto-crop transparent padding
+      let minX = w, minY = h, maxX = 0, maxY = 0;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (data[(y * w + x) * 4 + 3] > 20) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX <= minX || maxY <= minY) return src.toDataURL('image/png');
+      const pad = 10;
+      const cw = maxX - minX + 1;
+      const ch = maxY - minY + 1;
+      const out = document.createElement('canvas');
+      const scale = Math.min(1, 280 / Math.max(cw, ch));
+      out.width = Math.round(cw * scale) + pad * 2;
+      out.height = Math.round(ch * scale) + pad * 2;
+      const octx = out.getContext('2d');
+      if (document.getElementById('sticker-outline').checked) {
+        // Subtle crisp white-gold sticker border
+        octx.shadowColor = '#FAF0D7';
+        octx.shadowBlur = 4;
+        for (let i = 0; i < 3; i++) {
+          octx.drawImage(src, minX, minY, cw, ch, pad, pad, Math.round(cw * scale), Math.round(ch * scale));
+        }
+        octx.shadowBlur = 0;
+      }
+      octx.drawImage(src, minX, minY, cw, ch, pad, pad, Math.round(cw * scale), Math.round(ch * scale));
+      return out.toDataURL('image/png');
+    }
+
+    function getSavedStickers() {
+      try { return JSON.parse(localStorage.getItem(STICKER_PACK_KEY) || '[]'); } catch { return []; }
+    }
+    function setSavedStickers(arr) {
+      try { localStorage.setItem(STICKER_PACK_KEY, JSON.stringify(arr.slice(0, 20))); }
+      catch { showToast('本機儲存空間已滿，請刪除部分舊貼圖'); }
+    }
+
+    function saveCurrentStickerToPack() {
+      if (!stHasImage) { showToast('請先選擇並編輯照片'); return; }
+      const png = exportStickerPngDataUrl();
+      const list = getSavedStickers();
+      list.unshift(png);
+      setSavedStickers(list);
+      renderMyStickerPack();
+      showToast('✦ 已存入你的專屬貼圖庫！');
+    }
+
+    async function sendCurrentStickerNow() {
+      if (!stHasImage) { showToast('請先選擇一張照片'); return; }
+      const png = exportStickerPngDataUrl();
+      await sendSavedSticker(png);
+    }
+
+    async function sendSavedSticker(pngUrl) {
+      try {
+        await emitEncryptedPayload(magicTargetMode, pngUrl, 'sticker');
+        closeStickerStudioModal();
+        hapticTap(10);
+      } catch (e) { alert(e.message || '貼圖傳送失敗'); }
+    }
+
+    function renderMyStickerPack() {
+      const grid = document.getElementById('my-sticker-pack');
+      if (!grid) return;
+      const list = getSavedStickers();
+      if (!list.length) {
+        grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; font-size:0.75rem; color:var(--muted); padding:10px;">尚無貼圖，選擇照片去背後即可存入或直接傳送！</div>';
+        return;
+      }
+      grid.innerHTML = '';
+      list.forEach((png, idx) => {
+        const div = document.createElement('div');
+        div.className = 'sticker-thumb';
+        div.innerHTML = `<img src="${png}" alt="貼圖" /><button class="st-del" title="刪除">✕</button>`;
+        div.onclick = (e) => { if (e.target.classList.contains('st-del')) return; sendSavedSticker(png); };
+        div.querySelector('.st-del').onclick = (e) => {
+          e.stopPropagation();
+          const next = getSavedStickers();
+          next.splice(idx, 1);
+          setSavedStickers(next);
+          renderMyStickerPack();
+        };
+        grid.appendChild(div);
+      });
+    }
+
+    // =========================================================================
+    // PHASE 10: ⏳ TIME-LOCKED ENCRYPTED CAPSULES (跨時空加密時間膠囊)
+    // =========================================================================
+    let capsuleImgBase64 = '';
+
+    function openCapsuleModal() {
+      capsuleImgBase64 = '';
+      document.getElementById('capsule-to').value = '';
+      document.getElementById('capsule-title').value = '';
+      document.getElementById('capsule-body').value = '';
+      document.getElementById('capsule-img-input').value = '';
+      document.getElementById('capsule-img-label').textContent = '';
+      document.getElementById('capsule-error').textContent = '';
+      // Default to +1 hour from now in local datetime-local format
+      const dt = new Date(Date.now() + 3600 * 1000);
+      const localIso = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      document.getElementById('capsule-unlock-at').value = localIso;
+      document.getElementById('capsule-modal').classList.remove('hidden');
+    }
+    function closeCapsuleModal() { document.getElementById('capsule-modal').classList.add('hidden'); }
+    function fillCapsuleSelf() {
+      if (currentUser) document.getElementById('capsule-to').value = currentUser.username;
+    }
+    async function previewCapsuleImg(input) {
+      if (!input.files[0]) return;
+      capsuleImgBase64 = await processImageClean(input.files[0], 960, 0.80, false, false);
+      document.getElementById('capsule-img-label').textContent = '已選取圖片（將端對端加密封存）';
+    }
+
+    async function submitTimeCapsule() {
+      const toName = document.getElementById('capsule-to').value.trim();
+      const title = document.getElementById('capsule-title').value.trim() || '神秘時間膠囊';
+      const body = document.getElementById('capsule-body').value.trim();
+      const unlockLocal = document.getElementById('capsule-unlock-at').value;
+      const errEl = document.getElementById('capsule-error');
+      const btn = document.getElementById('btn-submit-capsule');
+      errEl.textContent = '';
+      if (!toName || !body || !unlockLocal) { errEl.textContent = '請填寫收件人、解鎖時間與膠囊內容'; return; }
+      const unlockDate = new Date(unlockLocal);
+      if (isNaN(unlockDate.getTime()) || unlockDate.getTime() <= Date.now() + 15000) {
+        errEl.textContent = '解鎖時間必須設在未來（至少 1 分鐘後）';
+        return;
+      }
+      btn.disabled = true;
+      try {
+        const lookup = await fetch('/api/users/lookup/' + encodeURIComponent(toName));
+        const peer = await lookup.json();
+        if (!lookup.ok) { errEl.textContent = peer.error || '找不到收件人'; return; }
+        const sharedKey = await deriveSharedAesKey(peer.public_key);
+        const bodyEnc = await encryptWithKey(sharedKey, body);
+        let imgCipher = '', imgIv = '';
+        if (capsuleImgBase64) {
+          const imgEnc = await encryptWithKey(sharedKey, capsuleImgBase64);
+          imgCipher = imgEnc.ciphertext; imgIv = imgEnc.iv;
+        }
+        const res = await fetch('/api/capsules', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            recipient_id: peer.id,
+            title,
+            content_cipher: bodyEnc.ciphertext,
+            content_iv: bodyEnc.iv,
+            image_cipher: imgCipher,
+            image_iv: imgIv,
+            unlock_at_utc: unlockDate.toISOString()
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) { errEl.textContent = data.error || '封存失敗'; return; }
+        closeCapsuleModal();
+        hapticTap(15);
+        showToast('⏳ 加密時間膠囊已成功封存！');
+        switchMailTab('capsules');
+      } finally { btn.disabled = false; }
+    }
+
+    async function loadTimeCapsules() {
+      const res = await fetch('/api/capsules');
+      if (!res.ok) return;
+      const list = await res.json();
+      const box = document.getElementById('mail-box');
+      if (!list.length) {
+        box.innerHTML = '<div style="text-align:center; color:var(--muted); margin:auto;">還沒有任何時間膠囊，點擊上方「⏳ 封存膠囊」寫一封信給未來的自己或好友！</div>';
+        return;
+      }
+      box.innerHTML = '';
+      for (const c of list) {
+        const card = document.createElement('div');
+        card.className = 'capsule-card' + (!c.locked ? ' ready' : '');
+        const unlockMs = Date.parse(c.unlock_at.replace(' ', 'T') + 'Z');
+        const unlockLocalStr = isNaN(unlockMs) ? c.unlock_at : new Date(unlockMs).toLocaleString();
+        const roleTag = c.is_self
+          ? '⏳ 給未來的自己'
+          : (c.is_sender ? `📤 寄給 ${c.recipient_name}` : `📥 來自 ${c.sender_name}`);
+
+        if (c.locked) {
+          card.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span style="font-size:0.78rem; color:var(--gold); font-weight:700;">${roleTag}</span>
+              <button class="secondary" style="padding:3px 8px; font-size:0.72rem;" onclick="deleteTimeCapsule(${c.id})">刪除</button>
+            </div>
+            <div style="font-weight:700; font-size:1rem; color:var(--gold-bright);" class="cap-title"></div>
+            <div class="capsule-countdown" data-unlock-ms="${unlockMs}">⏳ 距離解封還剩 ${formatCountdownHMS(c.seconds_left)}</div>
+            <div style="font-size:0.74rem; color:var(--muted); display:flex; justify-content:space-between;">
+              <span>預計解封：${unlockLocalStr}</span>
+              <span>${c.has_image ? '🖼️ 含加密照片' : '📜 加密信函'}</span>
+            </div>
+          `;
+          card.querySelector('.cap-title').textContent = '🔒 ' + c.title;
+        } else {
+          let plainBody = '🔒 [金鑰不符，無法解密]', plainImg = '';
+          try {
+            if (c.peer_public_key && c.content_cipher) {
+              const key = await deriveSharedAesKey(c.peer_public_key);
+              plainBody = await decryptWithKey(key, c.content_cipher, c.content_iv);
+              if (c.image_cipher && c.image_iv) plainImg = await decryptWithKey(key, c.image_cipher, c.image_iv);
+            }
+          } catch {}
+          card.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span style="font-size:0.78rem; color:#8BE4BC; font-weight:700;">🔓 已解封 · ${roleTag}</span>
+              <button class="secondary" style="padding:3px 8px; font-size:0.72rem;" onclick="deleteTimeCapsule(${c.id})">刪除</button>
+            </div>
+            <div style="font-weight:700; font-size:1.02rem; color:var(--gold-bright);" class="cap-title"></div>
+            <div class="msg-text cap-body"></div>
+            ${plainImg ? `<div class="media-frame"><img class="msg-img cap-img" alt="時間膠囊照片" /></div>` : ''}
+            <div style="font-size:0.72rem; color:var(--muted);">解封時刻：${unlockLocalStr}</div>
+          `;
+          card.querySelector('.cap-title').textContent = '✨ ' + c.title;
+          card.querySelector('.cap-body').textContent = plainBody;
+          if (plainImg) {
+            const im = card.querySelector('.cap-img');
+            im.src = plainImg; im.onclick = () => openLightbox(plainImg);
+          }
+          if (!c.opened_at && !c.is_sender) {
+            fetch(`/api/capsules/${c.id}/open`, { method: 'POST' }).catch(() => {});
+          }
+        }
+        box.appendChild(card);
+      }
+    }
+
+    async function deleteTimeCapsule(id) {
+      if (!confirm('確定要刪除此時間膠囊嗎？')) return;
+      const res = await fetch(`/api/capsules/${id}`, { method: 'DELETE' });
+      if (res.ok) loadTimeCapsules();
+    }
+
+    socket.on('capsule_received', (data) => {
+      if (userSettings.notify_mail) {
+        playNotifyChime();
+        showToast(`⏳ ${data.sender} 寄給你一顆跨時空時間膠囊：「${data.title}」`, () => { switchView('mail'); switchMailTab('capsules'); });
+      }
+    });
+
+    // =========================================================================
+    // PHASE 10: 🔑 GROUP CO-UNLOCK KEY VAULT (多人聯署金鑰保險庫)
+    // =========================================================================
+    let vaultImgBase64 = '';
+    let cachedGroupVaults = [];
+
+    function toggleGroupVaultDrawer(forceShow = null) {
+      const dr = document.getElementById('group-vault-drawer');
+      if (!dr) return;
+      const willShow = (forceShow !== null) ? forceShow : dr.classList.contains('hidden');
+      dr.classList.toggle('hidden', !willShow);
+      if (willShow && currentGroup) loadGroupVaults(currentGroup.id);
+    }
+
+    function openCreateVaultModal() {
+      if (!currentGroup) return;
+      vaultImgBase64 = '';
+      document.getElementById('vault-title').value = '';
+      document.getElementById('vault-body').value = '';
+      document.getElementById('vault-req-keys').value = String(Math.max(2, Math.min(3, currentGroup.member_count || 2)));
+      document.getElementById('vault-img-input').value = '';
+      document.getElementById('vault-img-label').textContent = '';
+      document.getElementById('vault-error').textContent = '';
+      document.getElementById('vault-modal').classList.remove('hidden');
+    }
+    function closeCreateVaultModal() { document.getElementById('vault-modal').classList.add('hidden'); }
+    async function previewVaultImg(input) {
+      if (!input.files[0]) return;
+      vaultImgBase64 = await processImageClean(input.files[0], 960, 0.80, false, false);
+      document.getElementById('vault-img-label').textContent = '已選取圖片（將以群組金鑰加密）';
+    }
+
+    async function submitCreateVault() {
+      if (!currentGroup || !currentGroupKey) return;
+      const title = document.getElementById('vault-title').value.trim();
+      const body = document.getElementById('vault-body').value.trim();
+      const reqKeys = Math.max(2, Math.min(10, parseInt(document.getElementById('vault-req-keys').value) || 2));
+      const errEl = document.getElementById('vault-error');
+      const btn = document.getElementById('btn-submit-vault');
+      errEl.textContent = '';
+      if (!title || !body) { errEl.textContent = '請填寫保險庫標題與機密內容'; return; }
+      btn.disabled = true;
+      try {
+        const bodyEnc = await encryptWithKey(currentGroupKey, body);
+        let imgC = '', imgIv = '';
+        if (vaultImgBase64) {
+          const ie = await encryptWithKey(currentGroupKey, vaultImgBase64);
+          imgC = ie.ciphertext; imgIv = ie.iv;
+        }
+        const res = await fetch(`/api/groups/${currentGroup.id}/vaults`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title, required_keys: reqKeys,
+            content_cipher: bodyEnc.ciphertext, content_iv: bodyEnc.iv,
+            image_cipher: imgC, image_iv: imgIv,
+            creator_auto_sign: true
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) { errEl.textContent = data.error || '建立失敗'; return; }
+        closeCreateVaultModal();
+        toggleGroupVaultDrawer(true);
+        hapticTap(14);
+        showToast('🔑 已鎖入多人聯署金鑰保險庫！');
+      } finally { btn.disabled = false; }
+    }
+
+    async function loadGroupVaults(groupId) {
+      if (!groupId || !currentGroup || currentGroup.id !== groupId) return;
+      try {
+        const res = await fetch(`/api/groups/${groupId}/vaults`);
+        if (!res.ok) return;
+        cachedGroupVaults = await res.json();
+        const btn = document.getElementById('btn-group-vault');
+        const lockedCnt = cachedGroupVaults.filter(v => !v.is_unlocked).length;
+        if (btn) btn.textContent = lockedCnt > 0 ? `🔑 保險庫 (${lockedCnt})` : '🔑 金鑰保險庫';
+        await renderGroupVaults();
+      } catch {}
+    }
+
+    async function renderGroupVaults() {
+      const listEl = document.getElementById('group-vault-list');
+      if (!listEl) return;
+      if (!cachedGroupVaults.length) {
+        listEl.innerHTML = '<div style="text-align:center; font-size:0.78rem; color:var(--muted); padding:8px;">群組尚無保險庫，點擊「＋ 封存新密盒」體驗多人聯署解鎖！</div>';
+        return;
+      }
+      listEl.innerHTML = '';
+      for (const v of cachedGroupVaults) {
+        const card = document.createElement('div');
+        card.className = 'vault-card' + (v.is_unlocked ? ' unlocked' : '');
+        const pct = Math.min(100, Math.round((v.signed_count / Math.max(1, v.required_keys)) * 100));
+        const canDel = currentUser && (currentGroup && currentGroup.is_owner || v.creator_id === currentUser.id);
+        if (!v.is_unlocked) {
+          card.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span style="font-weight:700; color:var(--gold-bright); font-size:0.86rem;" class="v-title"></span>
+              ${canDel ? `<button class="secondary" style="padding:2px 7px; font-size:0.7rem;" onclick="deleteVault(${v.id})">刪除</button>` : ''}
+            </div>
+            <div class="vault-progress-track"><div class="vault-progress-bar" style="width:${pct}%;"></div></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="font-size:0.74rem; color:var(--muted);">已插鑰：${v.signed_count} / ${v.required_keys}（${v.signers.join('、') || '尚無人'}）</span>
+              ${v.i_signed
+                ? `<span style="font-size:0.74rem; color:#8BE4BC; font-weight:700;">✓ 你已插入金鑰</span>`
+                : `<button style="padding:4px 10px; font-size:0.76rem;" onclick="insertVaultKey(${v.id})">🗝️ 插入我的金鑰</button>`}
+            </div>
+          `;
+          card.querySelector('.v-title').textContent = '🔒 ' + v.title;
+        } else {
+          let plain = '🔒 [無法解密]', imgUrl = '';
+          try {
+            if (currentGroupKey && v.content_cipher) {
+              plain = await decryptWithKey(currentGroupKey, v.content_cipher, v.content_iv);
+              if (v.image_cipher && v.image_iv) imgUrl = await decryptWithKey(currentGroupKey, v.image_cipher, v.image_iv);
+            }
+          } catch {}
+          card.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span style="font-weight:700; color:#8BE4BC; font-size:0.86rem;" class="v-title"></span>
+              ${canDel ? `<button class="secondary" style="padding:2px 7px; font-size:0.7rem;" onclick="deleteVault(${v.id})">刪除</button>` : ''}
+            </div>
+            <div class="msg-text v-body" style="font-size:0.88rem;"></div>
+            ${imgUrl ? `<div class="media-frame"><img class="msg-img v-img" alt="保險庫機密圖片" /></div>` : ''}
+            <div style="font-size:0.71rem; color:var(--muted);">聯署解鎖成員：${v.signers.join('、')}</div>
+          `;
+          card.querySelector('.v-title').innerHTML = `<span class="vault-gear-spin">⚙️</span> 已解鎖 · ` + v.title.replace(/</g, '&lt;');
+          card.querySelector('.v-body').textContent = plain;
+          if (imgUrl) {
+            const im = card.querySelector('.v-img');
+            im.src = imgUrl; im.onclick = () => openLightbox(imgUrl);
+          }
+        }
+        listEl.appendChild(card);
+      }
+    }
+
+    async function insertVaultKey(vaultId) {
+      if (!currentGroup) return;
+      hapticTap(16);
+      const res = await fetch(`/api/groups/${currentGroup.id}/vaults/${vaultId}/insert-key`, { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) { showToast(data.error || '操作失敗'); return; }
+      if (data.vaults) {
+        cachedGroupVaults = data.vaults;
+        await renderGroupVaults();
+      }
+      if (data.just_unlocked) {
+        playNotifyChime();
+        showToast('⚙️ 金鑰集滿！群組保險庫已隆重解鎖！');
+      } else {
+        showToast('🗝️ 已插入你的金鑰，等待其他成員聯署！');
+      }
+    }
+
+    async function deleteVault(vaultId) {
+      if (!currentGroup || !confirm('確定要刪除此保險庫嗎？')) return;
+      const res = await fetch(`/api/groups/${currentGroup.id}/vaults/${vaultId}`, { method: 'DELETE' });
+      if (res.ok) loadGroupVaults(currentGroup.id);
+    }
+
+    socket.on('vault_updated', (data) => {
+      if (!currentGroup || !data || data.group_id !== currentGroup.id) return;
+      loadGroupVaults(currentGroup.id);
+      if (data.just_unlocked) {
+        playNotifyChime();
+        showToast(`⚙️ 群組「${currentGroup.name}」的聯署保險庫已解鎖！`);
+      }
+    });
+
+    // =========================================================================
+    // PHASE 10: 🎨 CUSTOM PRIVATE GROUP BACKGROUND (自訂群組背景)
+    // =========================================================================
+    const GROUP_BG_PRESETS = {
+      'default': '',
+      'obsidian-gold': 'radial-gradient(circle at 20% 20%, rgba(201,169,106,0.22), transparent 55%), linear-gradient(155deg, #0D1420 0%, #1B1813 55%, #090E16 100%)',
+      'hallstatt-night': 'radial-gradient(circle at 50% 10%, rgba(125,211,252,0.18), transparent 50%), linear-gradient(180deg, #081224 0%, #10243E 60%, #070D17 100%)',
+      'marble-rose': 'radial-gradient(circle at 80% 15%, rgba(244,114,182,0.16), transparent 50%), linear-gradient(150deg, #1E1521 0%, #151826 55%, #0D111A 100%)',
+      'emerald-vault': 'radial-gradient(circle at 25% 80%, rgba(52,211,153,0.16), transparent 55%), linear-gradient(160deg, #0A1D1B 0%, #102329 55%, #081217 100%)'
+    };
+
+    function applyGroupChatBackground(grp) {
+      const box = document.getElementById('group-chat-box');
+      if (!box) return;
+      if (!grp || (!grp.bg_url && !grp.bg_preset)) {
+        box.classList.remove('has-custom-bg');
+        box.style.backgroundImage = '';
+        return;
+      }
+      const dim = Math.max(20, Math.min(88, grp.bg_dim || 55)) / 100;
+      if (grp.bg_url) {
+        box.classList.add('has-custom-bg');
+        box.style.backgroundImage = `linear-gradient(rgba(7,12,19,${dim}), rgba(7,12,19,${dim})), url("${grp.bg_url}")`;
+      } else if (grp.bg_preset && GROUP_BG_PRESETS[grp.bg_preset]) {
+        box.classList.add('has-custom-bg');
+        box.style.backgroundImage = GROUP_BG_PRESETS[grp.bg_preset];
+      } else {
+        box.classList.remove('has-custom-bg');
+        box.style.backgroundImage = '';
+      }
+    }
+
+    function syncGroupBgModalUI() {
+      if (!currentGroup) return;
+      const dimEl = document.getElementById('gm-bg-dim');
+      if (dimEl) dimEl.value = String(currentGroup.bg_dim || 55);
+      const stEl = document.getElementById('gm-bg-status');
+      if (stEl) stEl.textContent = '';
+    }
+
+    async function applyGroupBgPreset(preset) {
+      if (!currentGroup) return;
+      const dim = parseInt(document.getElementById('gm-bg-dim').value, 10) || 55;
+      const res = await fetch(`/api/groups/${currentGroup.id}/background`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bg_preset: preset === 'default' ? '' : preset, reset: preset === 'default', bg_dim: dim })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        currentGroup.bg_url = data.bg_url;
+        currentGroup.bg_preset = data.bg_preset;
+        currentGroup.bg_dim = data.bg_dim;
+        applyGroupChatBackground(currentGroup);
+        document.getElementById('gm-bg-status').textContent = '✦ 群組背景已套用並同步給所有成員！';
+      }
+    }
+
+    async function uploadGroupCustomBg(input) {
+      if (!currentGroup || !input.files[0]) return;
+      const st = document.getElementById('gm-bg-status');
+      st.textContent = '背景圖片壓縮與上傳中...';
+      try {
+        const up = await uploadMediaFileToServer(input.files[0], 'image');
+        const dim = parseInt(document.getElementById('gm-bg-dim').value, 10) || 55;
+        const res = await fetch(`/api/groups/${currentGroup.id}/background`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ media_id: up.media_id, bg_dim: dim })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '設定失敗');
+        currentGroup.bg_url = data.bg_url;
+        currentGroup.bg_preset = '';
+        currentGroup.bg_dim = data.bg_dim;
+        applyGroupChatBackground(currentGroup);
+        st.textContent = '✦ 自訂圖片背景已套用（EXIF 已自動抹除）！';
+      } catch (e) {
+        st.textContent = e.message || '上傳失敗';
+      } finally {
+        input.value = '';
+      }
+    }
+
+    async function updateGroupBgDim(val) {
+      if (!currentGroup) return;
+      currentGroup.bg_dim = parseInt(val, 10) || 55;
+      applyGroupChatBackground(currentGroup);
+      fetch(`/api/groups/${currentGroup.id}/background`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bg_preset: currentGroup.bg_preset || '', bg_dim: currentGroup.bg_dim })
+      }).catch(() => {});
+    }
+
+    async function resetGroupBg() {
+      await applyGroupBgPreset('default');
+    }
 
   </script>
 </body>

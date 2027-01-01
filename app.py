@@ -546,8 +546,80 @@ def init_db():
             description TEXT DEFAULT '',
             creator_id INTEGER NOT NULL,
             group_key TEXT NOT NULL,
+            bg_media_id INTEGER,
+            bg_preset TEXT DEFAULT '',
+            bg_dim INTEGER DEFAULT 55,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY(creator_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+    _safe_add_column(db, 'private_groups', 'bg_media_id', 'INTEGER')
+    _safe_add_column(db, 'private_groups', 'bg_preset', "TEXT DEFAULT ''")
+    _safe_add_column(db, 'private_groups', 'bg_dim', 'INTEGER DEFAULT 55')
+
+    db.execute(f"""
+        CREATE TABLE IF NOT EXISTS chat_messages (
+            id {pk},
+            msg_id TEXT UNIQUE NOT NULL,
+            room TEXT NOT NULL,
+            sender_id INTEGER NOT NULL,
+            sender_name TEXT NOT NULL,
+            ciphertext TEXT NOT NULL,
+            iv TEXT NOT NULL,
+            msg_type TEXT NOT NULL DEFAULT 'text',
+            is_dm INTEGER DEFAULT 0,
+            is_group INTEGER DEFAULT 0,
+            group_id INTEGER,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(sender_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+
+    db.execute(f"""
+        CREATE TABLE IF NOT EXISTS time_capsules (
+            id {pk},
+            sender_id INTEGER NOT NULL,
+            recipient_id INTEGER NOT NULL,
+            title TEXT NOT NULL DEFAULT '神秘時間膠囊',
+            content_cipher TEXT NOT NULL,
+            content_iv TEXT NOT NULL,
+            image_cipher TEXT DEFAULT '',
+            image_iv TEXT DEFAULT '',
+            unlock_at TIMESTAMP NOT NULL,
+            opened_at TIMESTAMP,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(sender_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY(recipient_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+
+    db.execute(f"""
+        CREATE TABLE IF NOT EXISTS group_vaults (
+            id {pk},
+            group_id INTEGER NOT NULL,
+            creator_id INTEGER NOT NULL,
+            title TEXT NOT NULL,
+            content_cipher TEXT NOT NULL,
+            content_iv TEXT NOT NULL,
+            image_cipher TEXT DEFAULT '',
+            image_iv TEXT DEFAULT '',
+            required_keys INTEGER NOT NULL DEFAULT 2,
+            is_unlocked INTEGER DEFAULT 0,
+            unlocked_at TIMESTAMP,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(group_id) REFERENCES private_groups(id) ON DELETE CASCADE,
+            FOREIGN KEY(creator_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS group_vault_keys (
+            vault_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            inserted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (vault_id, user_id),
+            FOREIGN KEY(vault_id) REFERENCES group_vaults(id) ON DELETE CASCADE,
+            FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
         )
     """)
 
@@ -582,7 +654,12 @@ def init_db():
         'CREATE INDEX IF NOT EXISTS idx_mentions_user ON mentions(mentioned_user_id, is_read)',
         'CREATE INDEX IF NOT EXISTS idx_friends_pair ON friends(requester_id, addressee_id, status)',
         'CREATE INDEX IF NOT EXISTS idx_blocks_pair ON user_blocks(blocker_id, blocked_id)',
-        'CREATE INDEX IF NOT EXISTS idx_grp_members_user ON private_group_members(user_id, group_id)'
+        'CREATE INDEX IF NOT EXISTS idx_grp_members_user ON private_group_members(user_id, group_id)',
+        'CREATE INDEX IF NOT EXISTS idx_chat_room_id ON chat_messages(room, id DESC)',
+        'CREATE INDEX IF NOT EXISTS idx_chat_msgid ON chat_messages(msg_id)',
+        'CREATE INDEX IF NOT EXISTS idx_capsules_rec ON time_capsules(recipient_id, unlock_at)',
+        'CREATE INDEX IF NOT EXISTS idx_capsules_snd ON time_capsules(sender_id, unlock_at)',
+        'CREATE INDEX IF NOT EXISTS idx_vaults_grp ON group_vaults(group_id, id DESC)'
     ):
         try:
             db.execute(idx_sql)
@@ -756,7 +833,8 @@ def _broadcast_presence_to_friends(uid: int, username: str, online: bool):
 
 def _fetch_user_groups(db, uid: int):
     groups = db.fetchall("""
-        SELECT g.id, g.name, g.description, g.creator_id, g.group_key, g.created_at,
+        SELECT g.id, g.name, g.description, g.creator_id, g.group_key,
+               g.bg_media_id, g.bg_preset, g.bg_dim, g.created_at,
                m.role AS my_role
         FROM private_groups g
         JOIN private_group_members m ON g.id = m.group_id
@@ -799,6 +877,9 @@ def _fetch_user_groups(db, uid: int):
             'is_owner': g['creator_id'] == uid,
             'member_count': len(mems),
             'members': mems,
+            'bg_url': f"/media/{g['bg_media_id']}" if g.get('bg_media_id') else '',
+            'bg_preset': g.get('bg_preset') or '',
+            'bg_dim': int(g.get('bg_dim') if g.get('bg_dim') is not None else 55),
             'created_at': g['created_at']
         })
     return result
@@ -1256,7 +1337,7 @@ def pwa_offline():
 
 @app.route('/sw.js', methods=['GET'])
 def pwa_service_worker():
-    sw_js = """const CACHE_NAME = 'imperium-shell-v3';
+    sw_js = """const CACHE_NAME = 'imperium-shell-v4';
 const AVATAR_CACHE = 'imperium-avatars-v1';
 const PRECACHE_URLS = [
   '/offline',
@@ -1360,7 +1441,7 @@ self.addEventListener('fetch', (event) => {
 def health():
     return jsonify({
         'status': 'ok',
-        'phase': '9-roundtable-pwa',
+        'phase': '10-mega-vault-capsule',
         'database': 'postgresql' if USE_PG else 'sqlite',
         'media_storage': 'supabase_storage' if USE_SUPABASE_STORAGE else 'database_stream'
     })
@@ -1684,6 +1765,10 @@ def admin_delete_user(target_id):
         db.execute('DELETE FROM private_group_members WHERE user_id = ?', (target_id,))
         db.execute('DELETE FROM private_groups WHERE creator_id = ?', (target_id,))
         db.execute('DELETE FROM friends WHERE requester_id = ? OR addressee_id = ?', (target_id, target_id))
+        db.execute('DELETE FROM chat_messages WHERE sender_id = ?', (target_id,))
+        db.execute('DELETE FROM time_capsules WHERE sender_id = ? OR recipient_id = ?', (target_id, target_id))
+        db.execute('DELETE FROM group_vault_keys WHERE user_id = ?', (target_id,))
+        db.execute('DELETE FROM group_vaults WHERE creator_id = ?', (target_id,))
         db.execute('DELETE FROM mails WHERE sender_id = ? OR recipient_id = ?', (target_id, target_id))
         db.execute('DELETE FROM users WHERE id = ?', (target_id,))
         db.commit()
@@ -3135,6 +3220,563 @@ def delete_private_group(group_id):
 
 
 
+
+
+# ==============================================================================
+# PHASE 10: PERSISTENT E2EE CHAT HISTORY, TRACELESS RECALL, LIMITED-READ RAM,
+#           CUSTOM GROUP BACKGROUNDS, TIME-LOCKED CAPSULES & CO-UNLOCK VAULTS
+# ==============================================================================
+_limited_lock = threading.Lock()
+_limited_msgs = OrderedDict()  # msg_id -> {room, sender_id, ciphertext, iv, msg_type, max_reads, reads_left, readers, created_at}
+_msg_owners_lock = threading.Lock()
+_msg_owners = OrderedDict()    # msg_id -> {'sender_id': uid, 'room': room}
+
+
+def _remember_msg_owner(msg_id: str, sender_id: int, room: str):
+    if not msg_id or not sender_id:
+        return
+    with _msg_owners_lock:
+        _msg_owners[msg_id] = {'sender_id': sender_id, 'room': room}
+        _msg_owners.move_to_end(msg_id)
+        while len(_msg_owners) > 4000:
+            _msg_owners.popitem(last=False)
+
+
+def _prune_limited_msgs_locked():
+    cutoff = time.time() - 86400
+    stale = [k for k, v in _limited_msgs.items() if v['created_at'] < cutoff or v['reads_left'] <= 0]
+    for k in stale:
+        _limited_msgs.pop(k, None)
+    while len(_limited_msgs) > 800:
+        _limited_msgs.popitem(last=False)
+
+
+def _user_can_access_room(db, uid: int, room: str) -> bool:
+    if not room:
+        return False
+    if room.startswith('dm_'):
+        parts = room.split('_')
+        if len(parts) == 3 and parts[1].isdigit() and parts[2].isdigit():
+            return uid in (int(parts[1]), int(parts[2]))
+        return False
+    if room.startswith('grp_'):
+        gid_str = room[4:]
+        if gid_str.isdigit():
+            row = db.fetchone(
+                'SELECT 1 AS hit FROM private_group_members WHERE group_id = ? AND user_id = ?',
+                (int(gid_str), uid)
+            )
+            return bool(row)
+        return False
+    return True
+
+
+@app.route('/api/chat/history', methods=['GET'])
+@login_required
+def get_chat_history():
+    uid = session['user_id']
+    room = (request.args.get('room') or '').strip()
+    try:
+        since_id = int(request.args.get('since_id', 0) or 0)
+    except (TypeError, ValueError):
+        since_id = 0
+    try:
+        limit = min(80, max(10, int(request.args.get('limit', 60) or 60)))
+    except (TypeError, ValueError):
+        limit = 60
+
+    db = get_db()
+    try:
+        if not _user_can_access_room(db, uid, room):
+            return jsonify({'error': '無權限讀取此聊天室歷史'}), 403
+        by_me, _, _ = _get_block_sets(db, uid)
+        if since_id > 0:
+            rows = db.fetchall("""
+                SELECT m.id, m.msg_id, m.room, m.sender_id, m.sender_name, m.ciphertext, m.iv,
+                       m.msg_type, m.is_dm, m.is_group, m.group_id, m.created_at,
+                       u.avatar_version, CASE WHEN u.avatar != '' THEN 1 ELSE 0 END AS has_av
+                FROM chat_messages m
+                LEFT JOIN users u ON m.sender_id = u.id
+                WHERE m.room = ? AND m.id > ?
+                ORDER BY m.id ASC LIMIT ?
+            """, (room, since_id, limit))
+        else:
+            rows = db.fetchall("""
+                SELECT m.id, m.msg_id, m.room, m.sender_id, m.sender_name, m.ciphertext, m.iv,
+                       m.msg_type, m.is_dm, m.is_group, m.group_id, m.created_at,
+                       u.avatar_version, CASE WHEN u.avatar != '' THEN 1 ELSE 0 END AS has_av
+                FROM chat_messages m
+                LEFT JOIN users u ON m.sender_id = u.id
+                WHERE m.room = ?
+                ORDER BY m.id DESC LIMIT ?
+            """, (room, limit))
+            rows.reverse()
+    finally:
+        db.close()
+
+    out = []
+    for r in rows:
+        if r['sender_id'] in by_me:
+            continue
+        out.append({
+            'db_id': r['id'],
+            'msg_id': r['msg_id'],
+            'room': r['room'],
+            'sender_id': r['sender_id'],
+            'sender': r['sender_name'],
+            'avatar': avatar_url_for(r['sender_id'], r.get('avatar_version'), bool(r.get('has_av'))),
+            'ciphertext': r['ciphertext'],
+            'iv': r['iv'],
+            'msg_type': r['msg_type'],
+            'ttl': 0,
+            'is_dm': bool(r['is_dm']),
+            'is_group': bool(r['is_group']),
+            'group_id': r['group_id'],
+            'is_roundtable': False,
+            'created_at': r['created_at']
+        })
+    return jsonify({'room': room, 'messages': out})
+
+
+@app.route('/api/chat/limited/<msg_id>/read', methods=['POST'])
+@login_required
+def read_limited_message(msg_id):
+    uid = session['user_id']
+    msg_id = (msg_id or '').strip()
+    room_to_notify = None
+    with _limited_lock:
+        _prune_limited_msgs_locked()
+        rec = _limited_msgs.get(msg_id)
+        if not rec:
+            return jsonify({'error': '此限量密件已達閱覽上限並自動銷毀'}), 410
+        if uid in rec['readers']:
+            return jsonify({'error': '你已經拆閱過此限量密件'}), 409
+        if rec['reads_left'] <= 0:
+            _limited_msgs.pop(msg_id, None)
+            return jsonify({'error': '此限量密件已達閱覽上限並自動銷毀'}), 410
+        rec['readers'].add(uid)
+        rec['reads_left'] -= 1
+        reads_left = rec['reads_left']
+        max_reads = rec['max_reads']
+        payload = {
+            'msg_id': msg_id,
+            'ciphertext': rec['ciphertext'],
+            'iv': rec['iv'],
+            'msg_type': rec['msg_type'],
+            'reads_left': reads_left,
+            'max_reads': max_reads,
+            'destroyed': reads_left <= 0
+        }
+        room_to_notify = rec['room']
+        if reads_left <= 0:
+            _limited_msgs.pop(msg_id, None)
+
+    if room_to_notify:
+        socketio.emit('limited_msg_update', {
+            'room': room_to_notify,
+            'msg_id': msg_id,
+            'reads_left': payload['reads_left'],
+            'max_reads': payload['max_reads'],
+            'destroyed': payload['destroyed']
+        }, room=room_to_notify)
+    return jsonify(payload)
+
+
+# --- Custom Private Group Background ---
+ALLOWED_GROUP_PRESETS = {'', 'default', 'obsidian-gold', 'hallstatt-night', 'marble-rose', 'emerald-vault'}
+
+
+@app.route('/api/groups/<int:group_id>/background', methods=['POST'])
+@login_required
+def update_group_background(group_id):
+    uid = session['user_id']
+    data = request.get_json() or {}
+    preset = (data.get('bg_preset') or '').strip()
+    if preset not in ALLOWED_GROUP_PRESETS:
+        preset = ''
+    media_id = data.get('media_id')
+    reset = bool(data.get('reset', False))
+    try:
+        bg_dim = max(20, min(88, int(data.get('bg_dim', 55))))
+    except (TypeError, ValueError):
+        bg_dim = 55
+
+    db = get_db()
+    try:
+        mem = db.fetchone('SELECT role FROM private_group_members WHERE group_id = ? AND user_id = ?', (group_id, uid))
+        if not mem:
+            return jsonify({'error': '你不是此私人群組成員'}), 403
+        grp = db.fetchone('SELECT bg_media_id FROM private_groups WHERE id = ?', (group_id,))
+        if not grp:
+            return jsonify({'error': '找不到群組'}), 404
+        old_mid = grp.get('bg_media_id')
+
+        if reset:
+            new_mid = None
+            preset = ''
+            bg_dim = 55
+        elif media_id:
+            new_mid = int(media_id)
+            preset = ''
+        else:
+            new_mid = None if preset else old_mid
+
+        db.execute(
+            'UPDATE private_groups SET bg_media_id = ?, bg_preset = ?, bg_dim = ? WHERE id = ?',
+            (new_mid, preset, bg_dim, group_id)
+        )
+        if old_mid and old_mid != new_mid:
+            db.execute('DELETE FROM media_files WHERE id = ?', (old_mid,))
+            media_ram_cache.delete(old_mid)
+        members = db.fetchall(
+            'SELECT u.username FROM private_group_members m JOIN users u ON m.user_id = u.id WHERE m.group_id = ?',
+            (group_id,)
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    for m in members:
+        socketio.emit('group_updated', {'group_id': group_id, 'action': 'bg_updated'}, room=f"user_{m['username']}")
+    return jsonify({
+        'ok': True,
+        'bg_url': f'/media/{new_mid}' if new_mid else '',
+        'bg_preset': preset,
+        'bg_dim': bg_dim
+    })
+
+
+# --- Time-Locked Encrypted Capsules (⏳ 跨時空加密時間膠囊) ---
+def _parse_utc_dt(s):
+    if isinstance(s, datetime):
+        return s
+    s = str(s or '').strip().replace('T', ' ').replace('Z', '')
+    if '.' in s:
+        s = s.split('.', 1)[0]
+    for fmt in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M'):
+        try:
+            return datetime.strptime(s, fmt)
+        except ValueError:
+            pass
+    return None
+
+
+@app.route('/api/capsules', methods=['GET'])
+@login_required
+def list_time_capsules():
+    uid = session['user_id']
+    now_utc = datetime.utcnow()
+    db = get_db()
+    try:
+        rows = db.fetchall("""
+            SELECT c.*,
+                   s.username AS sender_name, s.public_key AS sender_pub,
+                   r.username AS recipient_name, r.public_key AS recipient_pub
+            FROM time_capsules c
+            JOIN users s ON c.sender_id = s.id
+            JOIN users r ON c.recipient_id = r.id
+            WHERE c.recipient_id = ? OR c.sender_id = ?
+            ORDER BY c.unlock_at ASC, c.id DESC LIMIT 60
+        """, (uid, uid))
+    finally:
+        db.close()
+
+    out = []
+    for row in rows:
+        unlock_dt = _parse_utc_dt(row['unlock_at'])
+        secs_left = int((unlock_dt - now_utc).total_seconds()) if unlock_dt else 0
+        is_locked = secs_left > 0
+        is_self = (row['sender_id'] == row['recipient_id'])
+        is_sender = (row['sender_id'] == uid)
+        peer_pub = row['recipient_pub'] if is_sender else row['sender_pub']
+        item = {
+            'id': row['id'],
+            'title': row['title'],
+            'sender_id': row['sender_id'],
+            'sender_name': row['sender_name'],
+            'recipient_id': row['recipient_id'],
+            'recipient_name': row['recipient_name'],
+            'is_self': is_self,
+            'is_sender': is_sender,
+            'peer_public_key': peer_pub,
+            'unlock_at': row['unlock_at'],
+            'created_at': row['created_at'],
+            'opened_at': row.get('opened_at') or '',
+            'locked': is_locked,
+            'seconds_left': max(0, secs_left),
+            'has_image': bool(row.get('image_cipher'))
+        }
+        if not is_locked:
+            item['content_cipher'] = row['content_cipher']
+            item['content_iv'] = row['content_iv']
+            item['image_cipher'] = row.get('image_cipher') or ''
+            item['image_iv'] = row.get('image_iv') or ''
+        out.append(item)
+    return jsonify(out)
+
+
+@app.route('/api/capsules', methods=['POST'])
+@login_required
+def create_time_capsule():
+    uid = session['user_id']
+    data = request.get_json() or {}
+    recipient_id = data.get('recipient_id')
+    title = (data.get('title') or '神秘時間膠囊').strip()[:60] or '神秘時間膠囊'
+    content_cipher = data.get('content_cipher') or ''
+    content_iv = data.get('content_iv') or ''
+    image_cipher = data.get('image_cipher') or ''
+    image_iv = data.get('image_iv') or ''
+    unlock_iso = (data.get('unlock_at_utc') or '').strip()
+
+    if not recipient_id or not content_cipher or not content_iv:
+        return jsonify({'error': '膠囊內容或收件人不完整'}), 400
+    if len(image_cipher) > 1800000:
+        return jsonify({'error': '膠囊圖片過大'}), 400
+
+    unlock_dt = _parse_utc_dt(unlock_iso)
+    if not unlock_dt:
+        return jsonify({'error': '請選擇有效的解鎖日期與時間'}), 400
+    if unlock_dt <= datetime.utcnow() + timedelta(seconds=10):
+        return jsonify({'error': '解鎖時間必須在未來（至少 1 分鐘後）'}), 400
+
+    unlock_str = unlock_dt.strftime('%Y-%m-%d %H:%M:%S')
+    db = get_db()
+    try:
+        if int(recipient_id) != uid and _is_blocked_pair(db, uid, int(recipient_id)):
+            return jsonify({'error': '無法寄送時間膠囊給此使用者（已封鎖）'}), 403
+        cid = db.insert_returning_id("""
+            INSERT INTO time_capsules (sender_id, recipient_id, title, content_cipher, content_iv, image_cipher, image_iv, unlock_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """, (uid, int(recipient_id), title, content_cipher, content_iv, image_cipher, image_iv, unlock_str))
+        rec = db.fetchone('SELECT username FROM users WHERE id = ?', (int(recipient_id),))
+        snd = db.fetchone('SELECT username FROM users WHERE id = ?', (uid,))
+        db.commit()
+    finally:
+        db.close()
+
+    if rec and int(recipient_id) != uid:
+        socketio.emit('capsule_received', {
+            'id': cid,
+            'title': title,
+            'sender': snd['username'] if snd else '',
+            'unlock_at': unlock_str
+        }, room=f"user_{rec['username']}")
+
+    return jsonify({'ok': True, 'id': cid})
+
+
+@app.route('/api/capsules/<int:capsule_id>/open', methods=['POST'])
+@login_required
+def mark_capsule_opened(capsule_id):
+    uid = session['user_id']
+    db = get_db()
+    try:
+        row = db.fetchone('SELECT recipient_id, sender_id, unlock_at, opened_at FROM time_capsules WHERE id = ?', (capsule_id,))
+        if not row or uid not in (row['recipient_id'], row['sender_id']):
+            return jsonify({'error': '找不到此時間膠囊'}), 404
+        unlock_dt = _parse_utc_dt(row['unlock_at'])
+        if unlock_dt and datetime.utcnow() < unlock_dt:
+            return jsonify({'error': '尚未到達解鎖時間，封印無法開啟'}), 403
+        if not row.get('opened_at') and uid == row['recipient_id']:
+            db.execute('UPDATE time_capsules SET opened_at = CURRENT_TIMESTAMP WHERE id = ?', (capsule_id,))
+            db.commit()
+    finally:
+        db.close()
+    return jsonify({'ok': True})
+
+
+@app.route('/api/capsules/<int:capsule_id>', methods=['DELETE'])
+@login_required
+def delete_time_capsule(capsule_id):
+    uid = session['user_id']
+    db = get_db()
+    try:
+        row = db.fetchone('SELECT sender_id, recipient_id FROM time_capsules WHERE id = ?', (capsule_id,))
+        if not row or uid not in (row['sender_id'], row['recipient_id']):
+            return jsonify({'error': '找不到此時間膠囊'}), 404
+        db.execute('DELETE FROM time_capsules WHERE id = ?', (capsule_id,))
+        db.commit()
+    finally:
+        db.close()
+    return jsonify({'ok': True})
+
+
+# --- Multi-Member Co-Unlock Key Vault (🔑 多人聯署金鑰保險庫) ---
+def _serialize_group_vaults(db, group_id: int, uid: int):
+    vaults = db.fetchall("""
+        SELECT v.*, u.username AS creator_name
+        FROM group_vaults v
+        JOIN users u ON v.creator_id = u.id
+        WHERE v.group_id = ?
+        ORDER BY v.id DESC LIMIT 20
+    """, (group_id,))
+    if not vaults:
+        return []
+    vids = [v['id'] for v in vaults]
+    ph = ','.join(['?'] * len(vids))
+    key_rows = db.fetchall(f"""
+        SELECT k.vault_id, k.user_id, u.username
+        FROM group_vault_keys k
+        JOIN users u ON k.user_id = u.id
+        WHERE k.vault_id IN ({ph})
+        ORDER BY k.inserted_at ASC
+    """, tuple(vids))
+    keys_by_vid = {vid: [] for vid in vids}
+    for kr in key_rows:
+        keys_by_vid[kr['vault_id']].append({'user_id': kr['user_id'], 'username': kr['username']})
+
+    out = []
+    for v in vaults:
+        signers = keys_by_vid.get(v['id'], [])
+        unlocked = bool(v['is_unlocked']) or (len(signers) >= int(v['required_keys']))
+        item = {
+            'id': v['id'],
+            'group_id': v['group_id'],
+            'creator_id': v['creator_id'],
+            'creator_name': v['creator_name'],
+            'title': v['title'],
+            'required_keys': int(v['required_keys']),
+            'signed_count': len(signers),
+            'signers': [s['username'] for s in signers],
+            'i_signed': any(s['user_id'] == uid for s in signers),
+            'is_unlocked': unlocked,
+            'has_image': bool(v.get('image_cipher')),
+            'created_at': v['created_at'],
+            'unlocked_at': v.get('unlocked_at') or ''
+        }
+        if unlocked:
+            item['content_cipher'] = v['content_cipher']
+            item['content_iv'] = v['content_iv']
+            item['image_cipher'] = v.get('image_cipher') or ''
+            item['image_iv'] = v.get('image_iv') or ''
+        out.append(item)
+    return out
+
+
+@app.route('/api/groups/<int:group_id>/vaults', methods=['GET'])
+@login_required
+def list_group_vaults(group_id):
+    uid = session['user_id']
+    db = get_db()
+    try:
+        mem = db.fetchone('SELECT 1 AS hit FROM private_group_members WHERE group_id = ? AND user_id = ?', (group_id, uid))
+        if not mem:
+            return jsonify({'error': '你不是此群組成員'}), 403
+        vaults = _serialize_group_vaults(db, group_id, uid)
+    finally:
+        db.close()
+    return jsonify(vaults)
+
+
+@app.route('/api/groups/<int:group_id>/vaults', methods=['POST'])
+@login_required
+def create_group_vault(group_id):
+    uid = session['user_id']
+    data = request.get_json() or {}
+    title = (data.get('title') or '').strip()[:60]
+    content_cipher = data.get('content_cipher') or ''
+    content_iv = data.get('content_iv') or ''
+    image_cipher = data.get('image_cipher') or ''
+    image_iv = data.get('image_iv') or ''
+    try:
+        required_keys = max(2, min(10, int(data.get('required_keys', 2))))
+    except (TypeError, ValueError):
+        required_keys = 2
+
+    if not title or not content_cipher or not content_iv:
+        return jsonify({'error': '請填寫保險庫標題與機密內容'}), 400
+    if len(image_cipher) > 1800000:
+        return jsonify({'error': '保險庫圖片過大'}), 400
+
+    db = get_db()
+    try:
+        mem = db.fetchone('SELECT 1 AS hit FROM private_group_members WHERE group_id = ? AND user_id = ?', (group_id, uid))
+        if not mem:
+            return jsonify({'error': '你不是此群組成員'}), 403
+        cnt_row = db.fetchone('SELECT COUNT(*) AS cnt FROM private_group_members WHERE group_id = ?', (group_id,))
+        mem_count = int(cnt_row['cnt']) if cnt_row else 1
+        if mem_count < 2:
+            required_keys = 1
+        else:
+            required_keys = min(required_keys, mem_count)
+
+        vid = db.insert_returning_id("""
+            INSERT INTO group_vaults (group_id, creator_id, title, content_cipher, content_iv, image_cipher, image_iv, required_keys, is_unlocked)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
+        """, (group_id, uid, title, content_cipher, content_iv, image_cipher, image_iv, required_keys))
+        if data.get('creator_auto_sign', True):
+            db.execute('INSERT INTO group_vault_keys (vault_id, user_id) VALUES (?, ?)', (vid, uid))
+            if required_keys <= 1:
+                db.execute('UPDATE group_vaults SET is_unlocked = 1, unlocked_at = CURRENT_TIMESTAMP WHERE id = ?', (vid,))
+        db.commit()
+    finally:
+        db.close()
+
+    socketio.emit('vault_updated', {'group_id': group_id, 'vault_id': vid, 'action': 'created'}, room=f'grp_{group_id}')
+    return jsonify({'ok': True, 'id': vid})
+
+
+@app.route('/api/groups/<int:group_id>/vaults/<int:vault_id>/insert-key', methods=['POST'])
+@login_required
+def insert_vault_key(group_id, vault_id):
+    uid = session['user_id']
+    just_unlocked = False
+    db = get_db()
+    try:
+        mem = db.fetchone('SELECT 1 AS hit FROM private_group_members WHERE group_id = ? AND user_id = ?', (group_id, uid))
+        if not mem:
+            return jsonify({'error': '你不是此群組成員'}), 403
+        v = db.fetchone('SELECT id, required_keys, is_unlocked, title FROM group_vaults WHERE id = ? AND group_id = ?', (vault_id, group_id))
+        if not v:
+            return jsonify({'error': '找不到此保險庫'}), 404
+        if db.is_pg:
+            db.execute(
+                'INSERT INTO group_vault_keys (vault_id, user_id) VALUES (?, ?) ON CONFLICT (vault_id, user_id) DO NOTHING',
+                (vault_id, uid)
+            )
+        else:
+            db.execute('INSERT OR IGNORE INTO group_vault_keys (vault_id, user_id) VALUES (?, ?)', (vault_id, uid))
+        cnt_row = db.fetchone('SELECT COUNT(*) AS cnt FROM group_vault_keys WHERE vault_id = ?', (vault_id,))
+        signed_cnt = int(cnt_row['cnt']) if cnt_row else 0
+        if not v['is_unlocked'] and signed_cnt >= int(v['required_keys']):
+            db.execute('UPDATE group_vaults SET is_unlocked = 1, unlocked_at = CURRENT_TIMESTAMP WHERE id = ?', (vault_id,))
+            just_unlocked = True
+        db.commit()
+        vaults = _serialize_group_vaults(db, group_id, uid)
+    finally:
+        db.close()
+
+    socketio.emit('vault_updated', {
+        'group_id': group_id,
+        'vault_id': vault_id,
+        'action': 'unlocked' if just_unlocked else 'key_inserted',
+        'just_unlocked': just_unlocked
+    }, room=f'grp_{group_id}')
+    return jsonify({'ok': True, 'just_unlocked': just_unlocked, 'vaults': vaults})
+
+
+@app.route('/api/groups/<int:group_id>/vaults/<int:vault_id>', methods=['DELETE'])
+@login_required
+def delete_group_vault(group_id, vault_id):
+    uid = session['user_id']
+    db = get_db()
+    try:
+        grp = db.fetchone('SELECT creator_id FROM private_groups WHERE id = ?', (group_id,))
+        v = db.fetchone('SELECT creator_id FROM group_vaults WHERE id = ? AND group_id = ?', (vault_id, group_id))
+        if not v:
+            return jsonify({'error': '找不到保險庫'}), 404
+        if v['creator_id'] != uid and (not grp or grp['creator_id'] != uid):
+            return jsonify({'error': '僅保險庫建立者或群組建立者可刪除'}), 403
+        db.execute('DELETE FROM group_vault_keys WHERE vault_id = ?', (vault_id,))
+        db.execute('DELETE FROM group_vaults WHERE id = ?', (vault_id,))
+        db.commit()
+    finally:
+        db.close()
+
+    socketio.emit('vault_updated', {'group_id': group_id, 'vault_id': vault_id, 'action': 'deleted'}, room=f'grp_{group_id}')
+    return jsonify({'ok': True})
+
+
 # ==============================================================================
 # PHASE 9: ANONYMOUS ROUNDTABLE COUNCIL (匿名圓桌議會 — E2EE + 匿名投票)
 # ==============================================================================
@@ -3495,35 +4137,49 @@ def on_encrypted_message(data):
         ttl = max(0, int(raw_ttl))
     except (TypeError, ValueError):
         ttl = 0
+    try:
+        max_reads = max(0, min(50, int(data.get('max_reads', 0) or 0)))
+    except (TypeError, ValueError):
+        max_reads = 0
+
     is_dm = bool(data.get('is_dm', False))
     is_group = bool(data.get('is_group', False))
     sender_name = data.get('sender', '匿名')
     avatar_val = data.get('avatar', '')
+    msg_type = str(data.get('msg_type') or 'text')[:24]
+    ciphertext = data.get('ciphertext') or ''
+    iv = data.get('iv') or ''
+    msg_id = str(data.get('msg_id') or f"m_{int(time.time()*1000)}_{secrets.token_hex(4)}")[:48]
+
+    uid = session.get('user_id')
+    if not uid:
+        with _presence_lock:
+            sinfo = _sid_to_user.get(request.sid)
+            if sinfo:
+                uid = sinfo.get('id')
+                if not sender_name or sender_name == '匿名':
+                    sender_name = sinfo.get('username', '匿名')
 
     payload = {
+        'msg_id': msg_id,
         'room': room,
+        'sender_id': uid,
         'sender': sender_name,
         'avatar': avatar_val,
-        'ciphertext': data.get('ciphertext'),
-        'iv': data.get('iv'),
-        'msg_type': data.get('msg_type', 'text'),
+        'ciphertext': ciphertext,
+        'iv': iv,
+        'msg_type': msg_type,
         'ttl': ttl,
+        'max_reads': max_reads,
+        'reads_left': max_reads,
+        'is_limited': max_reads > 0,
         'is_dm': is_dm,
         'is_group': is_group,
         'group_id': data.get('group_id'),
         'is_roundtable': False
     }
 
-    # If this public channel is currently in Anonymous Roundtable mode, mask identity server-side!
     if not is_dm and not is_group:
-        uid = session.get('user_id')
-        if not uid:
-            with _presence_lock:
-                sinfo = _sid_to_user.get(request.sid)
-                if sinfo:
-                    uid = sinfo.get('id')
-                    if not sender_name or sender_name == '匿名':
-                        sender_name = sinfo.get('username', '匿名')
         with _roundtable_lock:
             rt = _roundtables.get(room)
             if rt:
@@ -3532,12 +4188,91 @@ def on_encrypted_message(data):
                 persona['spoke'] = True
                 payload['sender'] = persona['alias']
                 payload['avatar'] = ''
+                payload['sender_id'] = None
                 payload['is_roundtable'] = True
                 payload['rt_emblem'] = persona['emblem']
                 payload['rt_color'] = persona['color']
                 payload['rt_session_id'] = rt['id']
 
+    if uid:
+        _remember_msg_owner(msg_id, uid, room)
+
+    if max_reads > 0:
+        with _limited_lock:
+            _prune_limited_msgs_locked()
+            _limited_msgs[msg_id] = {
+                'room': room,
+                'sender_id': uid,
+                'ciphertext': ciphertext,
+                'iv': iv,
+                'msg_type': msg_type,
+                'max_reads': max_reads,
+                'reads_left': max_reads,
+                'readers': set(),
+                'created_at': time.time()
+            }
+        payload['ciphertext'] = ''
+        payload['iv'] = ''
+    elif ttl == 0 and not payload['is_roundtable'] and uid and ciphertext and iv:
+        if len(ciphertext) <= 1800000:
+            db = get_db()
+            try:
+                db_id = db.insert_returning_id("""
+                    INSERT INTO chat_messages (msg_id, room, sender_id, sender_name, ciphertext, iv, msg_type, is_dm, is_group, group_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    msg_id, room, uid, sender_name, ciphertext, iv, msg_type,
+                    1 if is_dm else 0, 1 if is_group else 0, data.get('group_id')
+                ))
+                db.commit()
+                payload['db_id'] = db_id
+            except Exception:
+                db.rollback()
+            finally:
+                db.close()
+
     emit('encrypted_message', payload, room=room)
+
+
+@socketio.on('recall_message')
+def on_recall_message(data):
+    room = str(data.get('room') or '').strip()
+    msg_id = str(data.get('msg_id') or '').strip()
+    if not room or not msg_id:
+        return
+    uid = session.get('user_id')
+    if not uid:
+        with _presence_lock:
+            sinfo = _sid_to_user.get(request.sid)
+            uid = sinfo.get('id') if sinfo else None
+    if not uid:
+        return
+
+    allowed = False
+    with _msg_owners_lock:
+        owner_rec = _msg_owners.get(msg_id)
+        if owner_rec and owner_rec['sender_id'] == uid and owner_rec['room'] == room:
+            allowed = True
+            _msg_owners.pop(msg_id, None)
+
+    db = get_db()
+    try:
+        row = db.fetchone('SELECT sender_id, room FROM chat_messages WHERE msg_id = ?', (msg_id,))
+        if row and row['sender_id'] == uid and row['room'] == room:
+            allowed = True
+            db.execute('DELETE FROM chat_messages WHERE msg_id = ? AND sender_id = ?', (msg_id, uid))
+            db.commit()
+    finally:
+        db.close()
+
+    with _limited_lock:
+        rec = _limited_msgs.get(msg_id)
+        if rec and rec.get('sender_id') == uid and rec.get('room') == room:
+            allowed = True
+            _limited_msgs.pop(msg_id, None)
+
+    if allowed:
+        emit('message_recalled', {'room': room, 'msg_id': msg_id}, room=room)
 
 
 @socketio.on('webrtc_offer')
